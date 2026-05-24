@@ -1,22 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { GraduationCap, MapPin, Calendar } from "lucide-react";
 import GlowCard from "@/components/effects/GlowCard";
 import FloatingOrbs from "@/components/effects/FloatingOrbs";
 import AuroraBeams from "@/components/effects/AuroraBeams";
 
-const GridBackground = dynamic(() => import("@/components/effects/GridBackground"), {
-  ssr: false,
-});
-
 export default function Education() {
   return (
     <section id="education" className="relative py-24 overflow-hidden">
-      {/* Interactive grid — cyan variant */}
-      <GridBackground cellSize={60} color="34, 211, 238" glowRadius={170} />
-
       {/* Aurora beams */}
       <AuroraBeams variant="cyan" intensity={0.4} />
 

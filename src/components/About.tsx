@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { Briefcase, MapPin } from "lucide-react";
@@ -8,16 +7,9 @@ import GlowCard from "@/components/effects/GlowCard";
 import FloatingOrbs from "@/components/effects/FloatingOrbs";
 import AuroraBeams from "@/components/effects/AuroraBeams";
 
-const GridBackground = dynamic(() => import("@/components/effects/GridBackground"), {
-  ssr: false,
-});
-
 export default function About() {
   return (
     <section id="about" className="relative py-24 overflow-hidden">
-      {/* Interactive grid background */}
-      <GridBackground cellSize={60} color="74, 222, 128" glowRadius={180} />
-
       {/* Aurora beams */}
       <AuroraBeams variant="green" intensity={0.6} />
 

@@ -1,14 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import SkillIcon from "@/components/skills/SkillIcon";
 import FloatingOrbs from "@/components/effects/FloatingOrbs";
 import AuroraBeams from "@/components/effects/AuroraBeams";
-
-const GridBackground = dynamic(() => import("@/components/effects/GridBackground"), {
-  ssr: false,
-});
 
 const skillGroups = [
   {
@@ -58,9 +53,6 @@ const itemVariant = {
 export default function Skills() {
   return (
     <section id="skills" className="relative py-24 overflow-hidden">
-      {/* Interactive grid — cyan variant for visual contrast */}
-      <GridBackground cellSize={55} color="34, 211, 238" glowRadius={200} />
-
       {/* Aurora beams — cyan */}
       <AuroraBeams variant="cyan" intensity={0.5} />
 

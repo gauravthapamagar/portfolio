@@ -12,10 +12,6 @@ const ParticleField = dynamic(() => import("@/components/effects/ParticleField")
   ssr: false,
 });
 
-const GridBackground = dynamic(() => import("@/components/effects/GridBackground"), {
-  ssr: false,
-});
-
 const container = {
   hidden: { opacity: 0 },
   show: {
@@ -32,9 +28,6 @@ const item = {
 export default function Hero() {
   return (
     <section className="relative flex min-h-screen items-center justify-center overflow-hidden">
-      {/* Interactive grid — lights up where mouse moves */}
-      <GridBackground cellSize={50} glowRadius={250} />
-
       {/* Particle network — interactive, pushes away from mouse */}
       <ParticleField count={60} interactive />
 

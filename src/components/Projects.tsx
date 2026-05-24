@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { ExternalLink, Calendar } from "lucide-react";
 import { GithubIcon } from "@/components/icons";
@@ -9,10 +8,6 @@ import { Button } from "@/components/ui/button";
 import { useCallback } from "react";
 import FloatingOrbs from "@/components/effects/FloatingOrbs";
 import AuroraBeams from "@/components/effects/AuroraBeams";
-
-const GridBackground = dynamic(() => import("@/components/effects/GridBackground"), {
-  ssr: false,
-});
 
 const projects = [
   {
@@ -100,9 +95,6 @@ function TiltCard({ children, index }: { children: React.ReactNode; index: numbe
 export default function Projects() {
   return (
     <section id="projects" className="relative py-24 overflow-hidden">
-      {/* Interactive grid — green variant */}
-      <GridBackground cellSize={55} color="74, 222, 128" glowRadius={180} />
-
       {/* Aurora beams */}
       <AuroraBeams variant="green" intensity={0.5} />
 
