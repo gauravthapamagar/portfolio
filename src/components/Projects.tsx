@@ -45,7 +45,7 @@ const projects = [
       "Deployed and maintained in production",
     ],
     github: "#",
-    live: "#",
+    live: "https://www.candeohimalayatreks.com",
   },
 ];
 

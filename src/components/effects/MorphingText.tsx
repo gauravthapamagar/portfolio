@@ -6,8 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 const roles = [
   "Full Stack Developer",
   "Backend Engineer",
-  "Microservices Architect",
-  "Next.js Specialist",
+  "Software Engineer",
 ];
 
 export default function MorphingText() {

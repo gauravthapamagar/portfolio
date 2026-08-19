@@ -56,7 +56,7 @@ export default function Hero() {
         variants={container}
         initial="hidden"
         animate="show"
-        className="relative z-10 mx-auto max-w-3xl px-6 text-center"
+        className="relative z-10 mx-auto max-w-4xl px-6 text-center"
       >
         <motion.div variants={item}>
           <Badge
@@ -82,7 +82,7 @@ export default function Hero() {
 
         <motion.p
           variants={item}
-          className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-neutral-400 sm:text-lg"
+          className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-neutral-400 sm:text-lg"
         >
           Final-year Software Engineering student building scalable backend
           systems and clean frontend experiences — from Spring Boot
