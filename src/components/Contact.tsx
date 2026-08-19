@@ -44,7 +44,7 @@ export default function Contact() {
       <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent z-[1]" />
       <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent z-[1]" />
 
-      <div className="relative z-10 mx-auto max-w-5xl px-6">
+      <div className="relative z-10 mx-auto max-w-7xl px-6">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -60,7 +60,7 @@ export default function Contact() {
           </h2>
           <p className="mx-auto mt-4 max-w-lg text-neutral-400 leading-relaxed">
             I&apos;m currently open to new opportunities. Whether you have a
-            question, a project idea, or just want to say hi — my inbox is
+            question, a project idea, or just want to say hi, my inbox is
             always open.
           </p>
         </motion.div>

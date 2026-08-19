@@ -20,7 +20,7 @@ export default function About() {
       <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent z-[1]" />
       <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent z-[1]" />
 
-      <div className="relative z-10 mx-auto max-w-5xl px-6">
+      <div className="relative z-10 mx-auto max-w-7xl px-6">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -36,7 +36,7 @@ export default function About() {
         </motion.div>
 
         <div className="mt-12 grid gap-12 md:grid-cols-2">
-          {/* Left — Avatar + Text */}
+          {/* Left: Avatar + Text */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -70,15 +70,14 @@ export default function About() {
 
             <div className="space-y-4 text-neutral-400 leading-relaxed">
               <p>
-                I&apos;m a final-year BSc Software Engineering student at Nepal
-                College of Information Technology (2022–2026), passionate about
+                I&apos;m a BSc Software Engineering graduate from Nepal
+                College of Information Technology (2022-2026), passionate about
                 building real-world products that solve real problems.
               </p>
               <p>
-                I&apos;ve worked across the full stack — designing gRPC
-                microservices in Java, building event-driven pipelines with
-                Kafka, and crafting pixel-perfect interfaces with Next.js and
-                React.
+                I&apos;ve worked across the full stack, designing distributed
+                microservices in Java, building event-driven data pipelines,
+                and crafting pixel-perfect interfaces with Next.js and React.
               </p>
               <p>
                 Beyond code, I&apos;ve taught web development to beginners and
@@ -89,7 +88,7 @@ export default function About() {
             </div>
           </motion.div>
 
-          {/* Right — Currently card */}
+          {/* Right: Currently card */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -110,11 +109,11 @@ export default function About() {
                     </div>
                     <div>
                       <p className="font-medium text-white">
-                        Full Stack Developer Intern
+                        Software Engineer
                       </p>
                       <p className="text-sm text-neutral-400">CareGene AI</p>
                       <p className="mt-1 text-xs text-neutral-500">
-                        Feb 2026 – May 2026
+                        May 2026 - Present
                       </p>
                     </div>
                   </div>

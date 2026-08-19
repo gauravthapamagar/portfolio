@@ -4,7 +4,7 @@ import { GithubIcon, LinkedinIcon } from "@/components/icons";
 export default function Footer() {
   return (
     <footer className="border-t border-neon-green/10 py-8">
-      <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 px-6">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-6">
         <div className="flex items-center gap-4">
           <a
             href="https://github.com/gauravthapamagar"

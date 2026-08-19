@@ -35,7 +35,7 @@ export default function AuroraBeams({
 
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      {/* Beam 1 — wide sweep */}
+      {/* Beam 1: wide sweep */}
       <motion.div
         animate={{
           rotate: [0, 8, -5, 0],
@@ -49,7 +49,7 @@ export default function AuroraBeams({
         }}
       />
 
-      {/* Beam 2 — narrower, offset */}
+      {/* Beam 2: narrower, offset */}
       <motion.div
         animate={{
           rotate: [5, -3, 8, 5],
@@ -63,7 +63,7 @@ export default function AuroraBeams({
         }}
       />
 
-      {/* Beam 3 — subtle accent */}
+      {/* Beam 3: subtle accent */}
       <motion.div
         animate={{
           rotate: [-3, 5, -8, -3],

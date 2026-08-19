@@ -75,7 +75,7 @@ export default function Navbar() {
           : "bg-transparent"
       )}
     >
-      <nav className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
         <motion.a
           href="#"
           onClick={(e) => {

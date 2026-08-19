@@ -28,7 +28,7 @@ const item = {
 export default function Hero() {
   return (
     <section className="relative flex min-h-screen items-center justify-center overflow-hidden">
-      {/* Particle network — interactive, pushes away from mouse */}
+      {/* Particle network: interactive, pushes away from mouse */}
       <ParticleField count={60} interactive />
 
       {/* Floating gradient orbs */}
@@ -56,7 +56,7 @@ export default function Hero() {
         variants={container}
         initial="hidden"
         animate="show"
-        className="relative z-10 mx-auto max-w-4xl px-6 text-center"
+        className="relative z-10 mx-auto max-w-7xl px-6 text-center"
       >
         <motion.div variants={item}>
           <Badge
@@ -82,11 +82,11 @@ export default function Hero() {
 
         <motion.p
           variants={item}
-          className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-neutral-400 sm:text-lg"
+          className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-neutral-400 sm:text-lg"
         >
-          Final-year Software Engineering student building scalable backend
-          systems and clean frontend experiences — from Spring Boot
-          microservices to Next.js interfaces.
+          Software Engineering graduate building scalable backend systems and
+          clean frontend experiences, from Spring Boot microservices to
+          Next.js interfaces.
         </motion.p>
 
         <motion.div

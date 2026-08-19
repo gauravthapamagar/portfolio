@@ -9,21 +9,31 @@ import AuroraBeams from "@/components/effects/AuroraBeams";
 const experiences = [
   {
     company: "CareGene AI",
-    role: "Full Stack Developer Intern",
-    duration: "Feb 2026 – May 2026",
+    role: "Software Engineer",
+    duration: "May 2026 - Present",
     location: "Teku, Kathmandu",
     bullets: [
-      "Developed a Spring Boot microservice using Java within a microservices-based architecture",
-      "Implemented gRPC communication using Protocol Buffers for type-safe inter-service data exchange",
-      "Integrated Apache Kafka for asynchronous, event-driven communication",
-      "Implemented secure authentication, token introspection, and API rate limiting",
-      "Containerized services using Docker, deployed on Kubernetes, configured CI/CD pipelines",
+      "Build and maintain backend services in Java and Spring Boot across a distributed, microservices-based platform",
+      "Design asynchronous, event-driven workflows that keep services decoupled and resilient under load",
+      "Implement secure authentication, token introspection, and API rate limiting across services",
+      "Containerize services with Docker, deploy on Kubernetes, and maintain CI/CD pipelines",
+    ],
+  },
+  {
+    company: "CareGene AI",
+    role: "Full Stack Developer Intern",
+    duration: "Feb 2026 - Apr 2026",
+    location: "Teku, Kathmandu",
+    bullets: [
+      "Developed backend services in Java and Spring Boot within a microservices-based architecture",
+      "Built type-safe service-to-service communication for reliable data exchange between internal systems",
+      "Contributed to shared backend components used across multiple services",
     ],
   },
   {
     company: "Sriyog Consulting",
     role: "Next.js Intern",
-    duration: "May 2025 – Sep 2025",
+    duration: "May 2025 - Sep 2025",
     location: "Kamalpokhari, Kathmandu",
     bullets: [
       "Developed and maintained a full-stack marketing website using Next.js",
@@ -35,7 +45,7 @@ const experiences = [
   {
     company: "Crystal Aims Academy",
     role: "Web Development Instructor",
-    duration: "June 2024 – Aug 2024",
+    duration: "June 2024 - Aug 2024",
     location: "Gongabu, Kathmandu",
     bullets: [
       "Delivered a 2-month web development course covering HTML, CSS, JavaScript",
@@ -59,7 +69,7 @@ export default function Experience() {
       <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent z-[1]" />
       <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent z-[1]" />
 
-      <div className="relative z-10 mx-auto max-w-5xl px-6">
+      <div className="relative z-10 mx-auto max-w-7xl px-6">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -89,7 +99,7 @@ export default function Experience() {
           <div className="space-y-10">
             {experiences.map((exp, index) => (
               <motion.div
-                key={exp.company}
+                key={`${exp.company}-${exp.role}`}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}

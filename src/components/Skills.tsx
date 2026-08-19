@@ -8,7 +8,7 @@ import AuroraBeams from "@/components/effects/AuroraBeams";
 const skillGroups = [
   {
     label: "Languages",
-    skills: ["Java", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3"],
+    skills: ["Java", "Python", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3"],
   },
   {
     label: "Backend",
@@ -16,11 +16,13 @@ const skillGroups = [
       "Spring Boot",
       "Node.js",
       "Express.js",
+      "Django",
       "REST API",
       "Microservices Architecture",
       "gRPC",
       "Protocol Buffers",
       "Apache Kafka",
+      "Payload CMS",
     ],
   },
   {
@@ -53,7 +55,7 @@ const itemVariant = {
 export default function Skills() {
   return (
     <section id="skills" className="relative py-24 overflow-hidden">
-      {/* Aurora beams — cyan */}
+      {/* Aurora beams: cyan */}
       <AuroraBeams variant="cyan" intensity={0.5} />
 
       {/* Floating orbs */}
@@ -63,7 +65,7 @@ export default function Skills() {
       <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent z-[1]" />
       <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent z-[1]" />
 
-      <div className="relative z-10 mx-auto max-w-5xl px-6">
+      <div className="relative z-10 mx-auto max-w-7xl px-6">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}

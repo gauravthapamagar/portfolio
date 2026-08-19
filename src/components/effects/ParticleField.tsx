@@ -14,7 +14,7 @@ interface Particle {
 
 interface ParticleFieldProps {
   count?: number;
-  /** Mouse interaction — particles get pushed away and connections brighten */
+  /** Mouse interaction: particles get pushed away and connections brighten */
   interactive?: boolean;
   /** Color as r,g,b */
   color?: string;
@@ -74,7 +74,7 @@ export default function ParticleField({
       const mouseRadius2 = mouseRadius * mouseRadius;
 
       particles.forEach((p) => {
-        // Mouse interaction — push particles away and brighten
+        // Mouse interaction: push particles away and brighten
         if (interactive && mx > -500) {
           const dx = p.x - mx;
           const dy = p.y - my;
