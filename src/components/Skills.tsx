@@ -110,7 +110,7 @@ export default function Skills() {
                     <div className="absolute inset-0 rounded-xl bg-gradient-to-b from-neon-green/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
                     {/* Icon */}
-                    <div className="relative z-10 h-8 w-8 text-neutral-400 transition-colors duration-300 group-hover:text-neon-green group-hover:drop-shadow-[0_0_4px_#4ade8030]">
+                    <div className="relative z-10 h-8 w-8 opacity-80 transition-opacity duration-300 group-hover:opacity-100">
                       <SkillIcon name={skill} />
                     </div>
 

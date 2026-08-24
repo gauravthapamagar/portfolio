@@ -70,7 +70,7 @@ export default function About() {
 
             <div className="space-y-4 text-neutral-400 leading-relaxed">
               <p>
-                I&apos;m a BSc Software Engineering graduate from Nepal
+                I&apos;m a BE Software Engineering graduate from Nepal
                 College of Information Technology (2022-2026), passionate about
                 building real-world products that solve real problems.
               </p>
