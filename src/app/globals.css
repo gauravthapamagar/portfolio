@@ -203,3 +203,10 @@ body {
     animation: none;
   }
 }
+
+/* Cursor glow is pointer-only */
+@media (pointer: coarse) {
+  .cursor-glow {
+    display: none;
+  }
+}

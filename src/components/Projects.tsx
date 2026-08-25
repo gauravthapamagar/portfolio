@@ -11,6 +11,31 @@ import AuroraBeams from "@/components/effects/AuroraBeams";
 
 const projects = [
   {
+    title: "CandeoHimalayaTreks Travel Website",
+    tech: ["Next.js", "Payload CMS", "PostgreSQL"],
+    date: "September 2025",
+    bullets: [
+      "Full-stack trekking website managing treks, destinations, blogs, and inquiries",
+      "Altitude charts, galleries, itinerary sections, and inquiry flows",
+      "Deployed and maintained in production",
+    ],
+    github: "#",
+    live: "https://www.candeohimalayatreks.com",
+  },
+  {
+    title: "SRIYOG Services Marketplace",
+    tech: ["Next.js", "MongoDB"],
+    date: "September 2025",
+    bullets: [
+      "Local services marketplace connecting people across Nepal with tradespeople in 160+ professions",
+      "Location and profession based search, with professional profiles and direct contact",
+      "Top Professionals and Recently Joined listings plus a request-callback flow",
+      "Built end to end during an internship and running in production",
+    ],
+    github: "#",
+    live: "https://www.shramsansar.com",
+  },
+  {
     title: "Digital Mental Health Platform",
     tech: ["Next.js", "Django", "PostgreSQL"],
     date: "February 2026",
@@ -19,7 +44,7 @@ const projects = [
       "Therapist-matching system generating personalized recommendations from patient assessments",
       "Secure authentication, payment processing, and automated email notifications",
     ],
-    github: "#",
+    github: "https://github.com/gauravthapamagar/Mental-Health-Support-System",
     live: "#",
   },
   {
@@ -32,20 +57,8 @@ const projects = [
       "Employer dashboard to post vacancies and manage candidate submissions",
       "Role-based access control and secure authentication",
     ],
-    github: "#",
+    github: "https://github.com/gauravthapamagar/JobMania-JobPortal",
     live: "#",
-  },
-  {
-    title: "CandeoHimalayaTreks Travel Website",
-    tech: ["Next.js", "Payload CMS"],
-    date: "September 2025",
-    bullets: [
-      "Full-stack trekking website managing treks, destinations, blogs, and inquiries",
-      "Altitude charts, galleries, itinerary sections, and inquiry flows",
-      "Deployed and maintained in production",
-    ],
-    github: "#",
-    live: "https://www.candeohimalayatreks.com",
   },
 ];
 
@@ -85,7 +98,7 @@ function TiltCard({ children, index }: { children: React.ReactNode; index: numbe
       style={{ rotateX, rotateY, transformPerspective: 1000 }}
       onMouseMove={onMouseMove}
       onMouseLeave={onMouseLeave}
-      className="will-change-transform"
+      className="h-full will-change-transform"
     >
       {children}
     </motion.div>
@@ -123,11 +136,11 @@ export default function Projects() {
         <div className="mt-12 grid gap-6 md:grid-cols-2">
           {projects.map((project, index) => (
             <TiltCard key={project.title} index={index}>
-              <div className="group relative rounded-xl border border-white/10 bg-white/[0.02] p-6 transition-all duration-300 hover:border-neon-green/30 hover:shadow-[0_0_30px_-10px_#4ade8033]">
+              <div className="group relative flex h-full flex-col rounded-xl border border-white/10 bg-white/[0.02] p-6 transition-all duration-300 hover:border-neon-green/30 hover:shadow-[0_0_30px_-10px_#4ade8033]">
                 {/* Subtle glow overlay on hover */}
                 <div className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br from-neon-green/5 via-transparent to-neon-cyan/5 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 
-                <div className="relative z-10">
+                <div className="relative z-10 flex flex-1 flex-col">
                   <div className="flex items-start justify-between">
                     <h3 className="text-lg font-semibold text-white">
                       {project.title}
@@ -163,41 +176,46 @@ export default function Projects() {
                     ))}
                   </ul>
 
-                  <div className="mt-5 flex gap-3">
-                    <Button
-                      nativeButton={false}
-                      variant="outline"
-                      size="sm"
-                      render={
-                        <a
-                          href={project.github}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        />
-                      }
-                      className="border-white/10 text-neutral-400 hover:text-neon-green hover:border-neon-green/30 h-8"
-                    >
-                      <GithubIcon className="mr-1.5 h-3.5 w-3.5" />
-                      Code
-                    </Button>
-                    <Button
-                      nativeButton={false}
-                      variant="outline"
-                      size="sm"
-                      render={
-                        <a
-                          href={project.live}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        />
-                      }
-                      className="border-white/10 text-neutral-400 hover:text-neon-cyan hover:border-neon-cyan/30 h-8"
-                    >
-                      <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                      Live
-                    </Button>
-                  </div>
-                </div>
+                  {(project.github !== "#" || project.live !== "#") && (
+                    <div className="mt-auto flex gap-3 pt-5">
+                      {project.github !== "#" && (
+                        <Button
+                          nativeButton={false}
+                          variant="outline"
+                          size="sm"
+                          render={
+                            <a
+                              href={project.github}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            />
+                          }
+                          className="border-white/10 text-neutral-400 hover:text-neon-green hover:border-neon-green/30 h-8"
+                        >
+                          <GithubIcon className="mr-1.5 h-3.5 w-3.5" />
+                          Code
+                        </Button>
+                      )}
+                      {project.live !== "#" && (
+                        <Button
+                          nativeButton={false}
+                          variant="outline"
+                          size="sm"
+                          render={
+                            <a
+                              href={project.live}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            />
+                          }
+                          className="border-white/10 text-neutral-400 hover:text-neon-cyan hover:border-neon-cyan/30 h-8"
+                        >
+                          <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                          Live
+                        </Button>
+                      )}
+                    </div>
+                  )}                </div>
               </div>
             </TiltCard>
           ))}

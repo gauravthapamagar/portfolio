@@ -1,6 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { motion, useInView } from "framer-motion";
 
 interface AuroraBeamsProps {
   /** Which color scheme */
@@ -14,6 +15,10 @@ export default function AuroraBeams({
   intensity = 0.5,
 }: AuroraBeamsProps) {
   const opacity = 0.03 * intensity;
+  const ref = useRef<HTMLDivElement>(null);
+  // These are 60-90px blurred layers; animating them off screen costs a
+  // re-raster per frame for something nobody can see.
+  const inView = useInView(ref, { margin: "200px 0px" });
 
   const colors = {
     green: {
@@ -34,13 +39,12 @@ export default function AuroraBeams({
   }[variant];
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+    <div ref={ref} className="absolute inset-0 overflow-hidden pointer-events-none">
       {/* Beam 1: wide sweep */}
       <motion.div
-        animate={{
-          rotate: [0, 8, -5, 0],
-          x: ["-10%", "5%", "-8%", "-10%"],
-        }}
+        animate={
+          inView ? { rotate: [0, 8, -5, 0], x: ["-10%", "5%", "-8%", "-10%"] } : undefined
+        }
         transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
         className="absolute -top-1/2 left-1/4 h-[200%] w-[300px]"
         style={{
@@ -51,10 +55,9 @@ export default function AuroraBeams({
 
       {/* Beam 2: narrower, offset */}
       <motion.div
-        animate={{
-          rotate: [5, -3, 8, 5],
-          x: ["10%", "-5%", "15%", "10%"],
-        }}
+        animate={
+          inView ? { rotate: [5, -3, 8, 5], x: ["10%", "-5%", "15%", "10%"] } : undefined
+        }
         transition={{ duration: 18, repeat: Infinity, ease: "easeInOut", delay: 3 }}
         className="absolute -top-1/2 right-1/3 h-[200%] w-[200px]"
         style={{
@@ -65,10 +68,9 @@ export default function AuroraBeams({
 
       {/* Beam 3: subtle accent */}
       <motion.div
-        animate={{
-          rotate: [-3, 5, -8, -3],
-          x: ["-5%", "10%", "0%", "-5%"],
-        }}
+        animate={
+          inView ? { rotate: [-3, 5, -8, -3], x: ["-5%", "10%", "0%", "-5%"] } : undefined
+        }
         transition={{ duration: 20, repeat: Infinity, ease: "easeInOut", delay: 6 }}
         className="absolute -top-1/4 left-2/3 h-[150%] w-[250px]"
         style={{

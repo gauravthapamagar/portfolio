@@ -27,7 +27,7 @@ const item = {
 
 export default function Hero() {
   return (
-    <section className="relative flex min-h-screen items-center justify-center overflow-hidden">
+    <section id="home" className="relative flex min-h-screen items-center justify-center overflow-hidden">
       {/* Particle network: interactive, pushes away from mouse */}
       <ParticleField count={60} interactive />
 

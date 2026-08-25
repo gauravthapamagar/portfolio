@@ -37,7 +37,8 @@ export default function ParticleField({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let animId: number;
+    let animId = 0;
+    let onScreen = true;
     let particles: Particle[] = [];
     let width = 0;
     let height = 0;
@@ -72,10 +73,11 @@ export default function ParticleField({
       const my = mouseRef.current.y;
       const mouseRadius = 150;
       const mouseRadius2 = mouseRadius * mouseRadius;
+      const mouseOn = interactive && mx > -500;
 
       particles.forEach((p) => {
         // Mouse interaction: push particles away and brighten
-        if (interactive && mx > -500) {
+        if (mouseOn) {
           const dx = p.x - mx;
           const dy = p.y - my;
           const dist2 = dx * dx + dy * dy;
@@ -110,45 +112,61 @@ export default function ParticleField({
         ctx.fill();
       });
 
-      // Connection lines
+      // Connection lines: compare squared distances so the square root
+      // only runs for the few pairs that are actually close enough to draw.
       const maxDist = 160;
+      const maxDist2 = maxDist * maxDist;
+      ctx.lineWidth = 0.5;
       for (let i = 0; i < particles.length; i++) {
+        const pi = particles[i];
         for (let j = i + 1; j < particles.length; j++) {
-          const dx = particles[i].x - particles[j].x;
-          const dy = particles[i].y - particles[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < maxDist) {
-            const lineOpacity = 0.06 * (1 - dist / maxDist);
-            let lineColor = color;
+          const pj = particles[j];
+          const dx = pi.x - pj.x;
+          const dy = pi.y - pj.y;
+          const dist2 = dx * dx + dy * dy;
+          if (dist2 >= maxDist2) continue;
 
-            // Lines near mouse use secondary color and get brighter
-            if (interactive && mx > -500) {
-              const midX = (particles[i].x + particles[j].x) / 2;
-              const midY = (particles[i].y + particles[j].y) / 2;
-              const mouseDist = Math.sqrt(
-                (midX - mx) ** 2 + (midY - my) ** 2
-              );
-              if (mouseDist < mouseRadius) {
-                const blend = 1 - mouseDist / mouseRadius;
-                lineColor = secondaryColor;
-                ctx.strokeStyle = `rgba(${lineColor}, ${lineOpacity + blend * 0.12})`;
-              } else {
-                ctx.strokeStyle = `rgba(${lineColor}, ${lineOpacity})`;
-              }
+          const lineOpacity = 0.06 * (1 - Math.sqrt(dist2) / maxDist);
+
+          // Lines near mouse use secondary color and get brighter
+          if (mouseOn) {
+            const mdx = (pi.x + pj.x) / 2 - mx;
+            const mdy = (pi.y + pj.y) / 2 - my;
+            const mouseDist2 = mdx * mdx + mdy * mdy;
+            if (mouseDist2 < mouseRadius2) {
+              const blend = 1 - Math.sqrt(mouseDist2) / mouseRadius;
+              ctx.strokeStyle = `rgba(${secondaryColor}, ${lineOpacity + blend * 0.12})`;
             } else {
-              ctx.strokeStyle = `rgba(${lineColor}, ${lineOpacity})`;
+              ctx.strokeStyle = `rgba(${color}, ${lineOpacity})`;
             }
-
-            ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
+          } else {
+            ctx.strokeStyle = `rgba(${color}, ${lineOpacity})`;
           }
+
+          ctx.beginPath();
+          ctx.moveTo(pi.x, pi.y);
+          ctx.lineTo(pj.x, pj.y);
+          ctx.stroke();
         }
       }
+    };
 
-      animId = requestAnimationFrame(draw);
+    const loop = () => {
+      draw();
+      animId = requestAnimationFrame(loop);
+    };
+
+    // Only burn frames while the canvas is on screen and the tab is focused.
+    const start = () => {
+      if (!animId && onScreen && !document.hidden) {
+        animId = requestAnimationFrame(loop);
+      }
+    };
+    const stop = () => {
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
     };
 
     const handleMouse = (e: MouseEvent) => {
@@ -165,13 +183,30 @@ export default function ParticleField({
 
     resize();
     init();
-    draw();
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry.isIntersecting;
+        if (onScreen) start();
+        else stop();
+      },
+      { threshold: 0 }
+    );
+    observer.observe(canvas);
+
+    const handleVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
 
     const handleResize = () => {
       resize();
       init();
     };
 
+    start();
+
+    document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("resize", handleResize);
     if (interactive && parent) {
       parent.addEventListener("mousemove", handleMouse);
@@ -179,7 +214,9 @@ export default function ParticleField({
     }
 
     return () => {
-      cancelAnimationFrame(animId);
+      stop();
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("resize", handleResize);
       if (interactive && parent) {
         parent.removeEventListener("mousemove", handleMouse);
@@ -192,7 +229,6 @@ export default function ParticleField({
     <canvas
       ref={canvasRef}
       className="absolute inset-0 h-full w-full pointer-events-none"
-      style={{ willChange: "transform" }}
     />
   );
 }

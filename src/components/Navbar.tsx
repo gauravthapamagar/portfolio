@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 
 const navLinks = [
+  { label: "Home", href: "#home" },
   { label: "About", href: "#about" },
   { label: "Skills", href: "#skills" },
   { label: "Experience", href: "#experience" },
@@ -31,7 +32,7 @@ export default function Navbar() {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -75,21 +76,9 @@ export default function Navbar() {
           : "bg-transparent"
       )}
     >
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <motion.a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-          whileHover={{ scale: 1.03 }}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-neon-green/20 bg-neon-green/5 text-sm font-bold text-neon-green transition-colors hover:border-neon-green/50"
-        >
-          GT
-        </motion.a>
-
+      <nav className="mx-auto flex max-w-7xl items-center justify-center px-6 py-4">
         {/* Desktop Nav */}
-        <ul className="hidden items-center gap-1 md:flex">
+        <ul className="hidden items-center gap-8 md:flex lg:gap-12">
           {navLinks.map((link) => (
             <li key={link.href} className="relative">
               <a
@@ -99,7 +88,7 @@ export default function Navbar() {
                   handleClick(link.href);
                 }}
                 className={cn(
-                  "relative rounded-md px-3 py-2 text-sm transition-colors",
+                  "relative py-2 text-sm transition-colors",
                   activeSection === link.href
                     ? "text-neon-green"
                     : "text-neutral-400 hover:text-white"
@@ -109,7 +98,7 @@ export default function Navbar() {
                 {activeSection === link.href && (
                   <motion.span
                     layoutId="navbar-indicator"
-                    className="absolute -bottom-1 left-1 right-1 h-0.5 rounded-full bg-neon-green"
+                    className="absolute -bottom-1 left-0 right-0 h-0.5 rounded-full bg-neon-green"
                     style={{ boxShadow: "0 0 6px #4ade8040" }}
                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                   />
@@ -123,7 +112,7 @@ export default function Navbar() {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger
             render={
-              <Button variant="ghost" size="icon" className="md:hidden text-white" />
+              <Button variant="ghost" size="icon" className="ml-auto md:hidden text-white" />
             }
           >
             <Menu className="h-5 w-5" />

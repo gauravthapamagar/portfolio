@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Gaurav Thapa | Full Stack Developer",
+  title: "Gaurav Thapa | Software Engineer",
   description:
     "Software Engineering graduate building scalable backend systems and clean frontend experiences, from Spring Boot microservices to Next.js interfaces.",
   keywords: [
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Gaurav Thapa" }],
   openGraph: {
-    title: "Gaurav Thapa | Full Stack Developer",
+    title: "Gaurav Thapa | Software Engineer",
     description:
       "Software Engineering graduate building scalable backend systems and clean frontend experiences.",
     type: "website",

@@ -1,6 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { motion, useInView } from "framer-motion";
 
 interface Orb {
   color: string;
@@ -33,18 +34,21 @@ const orbConfigs: Record<string, Orb[]> = {
 
 export default function FloatingOrbs({ variant = "green" }: FloatingOrbsProps) {
   const orbs = orbConfigs[variant];
+  const ref = useRef<HTMLDivElement>(null);
+  // Animating a 100px-blurred layer forces a re-raster every frame, so idle
+  // while the section is off screen. The margin resumes it just before entry.
+  const inView = useInView(ref, { margin: "200px 0px" });
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+    <div ref={ref} className="absolute inset-0 overflow-hidden pointer-events-none">
       {orbs.map((orb, i) => (
         <motion.div
           key={i}
-          animate={{
-            y: [0, -30, 0],
-            x: [0, 15, 0],
-            scale: [1, 1.1, 1],
-            opacity: [0.6, 1, 0.6],
-          }}
+          animate={
+            inView
+              ? { y: [0, -30, 0], x: [0, 15, 0], scale: [1, 1.1, 1], opacity: [0.6, 1, 0.6] }
+              : undefined
+          }
           transition={{
             duration: orb.duration,
             repeat: Infinity,

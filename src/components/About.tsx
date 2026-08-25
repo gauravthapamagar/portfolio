@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from "framer-motion";
-import Image from "next/image";
 import { Briefcase, MapPin } from "lucide-react";
 import GlowCard from "@/components/effects/GlowCard";
 import FloatingOrbs from "@/components/effects/FloatingOrbs";
@@ -36,7 +35,7 @@ export default function About() {
         </motion.div>
 
         <div className="mt-12 grid gap-12 md:grid-cols-2">
-          {/* Left: Avatar + Text */}
+          {/* Left: Text */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -44,30 +43,6 @@ export default function About() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="space-y-6"
           >
-            {/* Avatar with rotating glow ring */}
-            <div className="relative mx-auto h-48 w-48 md:mx-0">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-                className="absolute -inset-1 rounded-2xl"
-                style={{
-                  background: "conic-gradient(from 0deg, #4ade80, #22d3ee, transparent, transparent, #4ade80)",
-                  filter: "blur(4px)",
-                  opacity: 0.35,
-                }}
-              />
-              <div className="relative h-full w-full overflow-hidden rounded-2xl border border-neon-green/20">
-                <Image
-                  src="/gaurav_professional_image.jpg"
-                  alt="Gaurav Thapa"
-                  fill
-                  sizes="192px"
-                  className="object-cover"
-                  priority
-                />
-              </div>
-            </div>
-
             <div className="space-y-4 text-neutral-400 leading-relaxed">
               <p>
                 I&apos;m a BE Software Engineering graduate from Nepal
