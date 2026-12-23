@@ -69,8 +69,9 @@ tests/                  Playwright; unit tests sit beside the code they test
 - Direction goes to ecctrl through `useCustomForward` and `setForwardDir()`, so the trail can bend the walk (`steer` in `trail.ts`).
 - The start screen must never import `src/game/state/store.ts` or anything in `world/`: they pull in three.
 - The game draws through `EffectComposer`, so colours stay linear until its last step. Fog and sky need no colour fixes of their own. Only colours above 2 bloom; they are in `GLOW` (`build.ts`).
-- Props come from `part()` and `merge()` in `src/game/world/build.ts`: one mesh per place, one draw call. Copies of one shape go through `Copies` in `Trailhead.tsx`.
-- `finished(x)` in `build.ts` says where the mountain has its final colours. Widen it as stops are built.
+- Props come from `part()` and `merge()` in `src/game/world/build.ts`: one mesh per place, one draw call. Plants, rocks and lamp posts go through `Plants` in `Woods.tsx`: one draw call per kind, off-screen ones skipped, and a simpler shape for shadows.
+- The bridge's rules are in `stops/bridge/payment.ts`. `Bridge.tsx` only sends events and draws the step. Stops read the trekker's place from `state/trekker.ts`.
+- Only one `next dev` can run per folder. A leftover one makes `pnpm test:e2e` fail with "not able to start".
 - Draw calls are the tight limit (80 on phones), not triangles. More terrain pieces cost calls, fewer cost triangles; 6 x 6 is the balance.
 - Vitest fails with "reading 'config'" when the terminal folder starts with a lowercase `c:\`. Open it as `C:\`.
 

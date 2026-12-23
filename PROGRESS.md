@@ -6,7 +6,7 @@
 | 1. Start screen and resume page | Done, 23 Dec 2026. Hand checks on a real laptop and Android still open |
 | 2. Grey world | Built, 23 Dec 2026. Gaurav still has to say if the walk is fun, and read the frame rate on his laptop and phone |
 | 3. Trailhead village | Built, 23 Dec 2026. Gaurav still has to read the frame rate on his laptop and phone |
-| 4. Broken bridge | Not started |
+| 4. Broken bridge | Built, 23 Dec 2026. Gaurav still has to confirm the new wording, and read the frame rate on his laptop and phone |
 | 5. Summit and trail map | Not started |
 | 6. Sound | Not started |
 | 7. Phones and speed | Not started |
@@ -24,6 +24,27 @@
 - Phase 1 on a real Android phone, in Safari or Firefox, and with a screen reader.
 - "Hire me" and "Start a project" opening a real mail app.
 
+## Phase 4 numbers
+
+Run from start to summit with one fall and one retry, shadows included, in Chrome with a GPU, on the production build.
+
+| | 1440x900 | 390x844 | 844x390, sideways | Phone limit |
+| --- | --- | --- | --- | --- |
+| Most triangles | 111,011 | 96,708 | 115,573 | 120,000 |
+| Most draw calls | 72 | 65 | 78 | 80 |
+| Download, start screen and game | 1.8 MB | 1.9 MB | 1.9 MB | 3 MB |
+
+The busiest place is still the village, 12 m along. The bridge itself needs at most 61 calls.
+
+## Open after phase 4
+
+- Gaurav to confirm the new lines under `game.bridge` in `profile.ts`, above all the closing one: "If a reply gets lost, people can safely try again. Nobody pays twice."
+- A sideways phone still has only 2 draw calls and about 4,400 triangles to spare, at the village. Phase 5 must stay out of that view or free some first.
+- A bridge post passes in front of the trekker for a moment as the camera swings out.
+- The payment story is not saved. Reloading the page puts the parcel back at the start of the bridge.
+- A visitor can jump the gap instead of retrying. "Retry payment" then works from the far side and the parcel arrives.
+- The teahouse, tents, Candeo camp, stupa and summit cairn are still grey blocks, for phase 5.
+
 ## Phase 3 numbers
 
 Run from start to summit, shadows included, in Chrome with a GPU. Download is from the production build.
@@ -40,8 +61,6 @@ Gaurav's laptop: 60 fps standing by the trail sign, 1536x748 at 1.25x, 98,334 tr
 
 ## Open after phase 3
 
-- Landscape phones have almost no room left: 2 draw calls and 3,000 triangles. Phase 4 must free some, or load stops only when near.
-- The mountain past the village is still grey. Phase 4 colours the ground, woods and lamps; phase 5 finishes the remaining buildings.
 - The controls panel covers the red bush in the opening view on a laptop. On a phone the trail sign is off screen until the trekker walks.
 - The browser prints two deprecation warnings from inside the 3D libraries (`THREE.Clock` and the physics start-up). They are not errors, and our code cannot remove them.
 
@@ -58,9 +77,8 @@ Run from start to summit, shadows included, in Chrome with a GPU.
 ## Open after phase 2
 
 - Tap to walk was planned for phase 7. A simple version is in now, because the phone cannot be tested without it.
-- Jump has no use yet; the bridge in phase 4 is the first place that needs it.
 - "Show debug panel" is in the pause menu for everyone. Decide in phase 8 whether visitors should see it.
-- E (use or talk) and M (trail map) are left out of the controls list until they do something.
+- M (trail map) is left out of the controls list until it does something.
 
 ## Open after phase 1
 

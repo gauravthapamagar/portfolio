@@ -30,6 +30,9 @@ export function useKeys() {
         if (!e.repeat) useGame.setState({ paused: true })
       } else if (e.code === 'KeyR') {
         if (!e.repeat) game.goBack()
+      } else if (e.code === 'KeyE' || e.code === 'Enter') {
+        // Enter still presses a focused button or link
+        if (!e.repeat && !(e.code === 'Enter' && (e.target as Element).closest?.('button,a'))) game.use()
       } else if (KEYS[e.code]) {
         // Space still presses a focused button or link
         if (e.code === 'Space' && (e.target as Element).closest?.('button,a')) return

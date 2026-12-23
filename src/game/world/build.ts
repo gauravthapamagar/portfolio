@@ -1,7 +1,6 @@
 // Builds props from simple shapes. Everything static in one place becomes one mesh, so it costs one draw call.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { smooth } from './terrain'
 
 /** The shared colours, from reference/concept-scene.js. */
 export const COLOURS = {
@@ -57,9 +56,6 @@ export function merge(parts: THREE.BufferGeometry[], place?: Place) {
 }
 export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d)
 
-/** 1 where the final art is, 0 where the mountain is still grey. Later phases widen it. */
-export const finished = (x: number) => 1 - smooth(-28, -21, x)
-
 /** Seconds, for everything that sways or flickers. */
 export const wind = { value: 0 }
 /** Instanced plants lean in the wind, more towards the top. */
@@ -73,6 +69,18 @@ export function sways(material: THREE.Material | null, amount: number) {
       transformed.z += lean * .6 * sin(wind * 1.1 + own * 1.7);`)}`
   }
   material.customProgramCacheKey = () => `sways${amount}`
+}
+/** Flags on a rope. The `drop` attribute is 0 at the rope and 1 at the loose edge. */
+export function flutters(material: THREE.Material | null) {
+  if (!material) return
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.wind = wind
+    shader.vertexShader = `uniform float wind;\nattribute float drop;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float gust = .7 + .3 * sin(wind * .8 + position.x * .4);
+      transformed.z += (.02 + .13 * drop) * sin(position.x * 7. - wind * 5.) * gust + drop * .1 * gust;
+      transformed.y += drop * .05 * sin(position.x * 5. - wind * 6.);`)}`
+  }
+  material.customProgramCacheKey = () => 'flutters'
 }
 /** Lamp flames flicker, each in its own time. */
 export function flickers(material: THREE.Material | null) {

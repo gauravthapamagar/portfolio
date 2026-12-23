@@ -18,14 +18,16 @@ const deckX = BRIDGE.to.x - BRIDGE.from.x
 const deckZ = BRIDGE.to.z - BRIDGE.from.z
 /** Deck height at `t`, 0 to 1 across the gorge. */
 export const deckHeight = (t: number) => BRIDGE.from.y + (BRIDGE.to.y - BRIDGE.from.y) * t - Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * 1.5
+const deckLength = Math.hypot(deckX, deckZ)
+/** How far over the gorge a point is: 0 at the near posts, 1 at the far ones. */
+export const crossed = (x: number, z: number) => ((x - BRIDGE.from.x) * deckX + (z - BRIDGE.from.z) * deckZ) / deckLength ** 2
 // The deck starts a little early (`landing`), because the ground dips before the gorge.
 /** Deck height under a point, or null when the point is not over the bridge. */
 export function deckAt(x: number, z: number, room = 0) {
   const dx = x - BRIDGE.from.x
   const dz = z - BRIDGE.from.z
-  const length = Math.hypot(deckX, deckZ)
-  const t = (dx * deckX + dz * deckZ) / length ** 2
-  const side = Math.abs(dx * deckZ - dz * deckX) / length
+  const t = crossed(x, z)
+  const side = Math.abs(dx * deckZ - dz * deckX) / deckLength
   return t >= -BRIDGE.landing && t <= 1 && side <= BRIDGE.halfWidth + room ? deckHeight(t) : null
 }
 

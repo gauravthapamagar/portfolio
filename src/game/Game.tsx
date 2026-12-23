@@ -9,6 +9,7 @@ import { profile } from '@/content/profile'
 import Player from './player/Player'
 import { input, useKeys } from './player/input'
 import { loadCheckpoint, useGame } from './state/store'
+import { newPayment } from './stops/bridge/payment'
 import Hud from './ui/Hud'
 import Loading from './ui/Loading'
 import { stats } from './ui/stats'
@@ -82,7 +83,7 @@ function LostContext({ onFail }: { onFail: () => void }) {
 }
 
 // Set before the first render, so the trekker starts at the saved checkpoint
-const begin = () => useGame.setState({ ready: false, moved: false, paused: false, message: '', checkpoint: loadCheckpoint() })
+const begin = () => useGame.setState({ ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, checkpoint: loadCheckpoint() })
 
 export default function Game({ onLeave, onFail }: { onLeave: () => void; onFail: () => void }) {
   useState(begin)

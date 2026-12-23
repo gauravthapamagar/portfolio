@@ -7,8 +7,9 @@ import { Ecctrl, type EcctrlHandle } from 'ecctrl'
 import { profile } from '@/content/profile'
 import { CHECKPOINTS, hasFallen, reach } from '../state/checkpoints'
 import { useGame } from '../state/store'
-import { groundAt, terrainAt } from '../world/terrain'
-import { progressAt, steer, toCentre, trailAt } from '../world/trail'
+import { trekker } from '../state/trekker'
+import { groundAt, smooth, terrainAt } from '../world/terrain'
+import { crossed, progressAt, steer, toCentre, trailAt } from '../world/trail'
 import { cyclePerMetre, newPose, pose } from './pose'
 import Trekker, { apply, type Rig } from './Trekker'
 import { stats } from '../ui/stats'
@@ -31,12 +32,13 @@ const UP = new THREE.Vector3(0, 1, 0)
 const move = { forward: false, run: false, jump: false }
 
 /** Puts `goal` behind and above the trekker, over the trail, with a clear view past the rock. */
-function aimCamera(p: THREE.Vector3, progress: number) {
+function aimCamera(p: THREE.Vector3, progress: number, bridge: number, lift: number) {
   trailAt(progress, spot)
   trailAt(progress - BEHIND, goal)
   goal.x += (p.x - spot.x) * 0.7
   goal.z += (p.z - spot.z) * 0.7
-  goal.y = Math.max(p.y + 2.3, groundAt(goal.x, goal.z) + 1.6)
+  goal.y = Math.max(p.y + 2.3, groundAt(goal.x, goal.z) + 1.6) + lift
+  goal.z += bridge * 3.6 // out over the gorge, so the planks ahead are in view
   for (let tries = 0; tries < 12 && !sees(p, goal); tries++) goal.y += 0.5
 }
 function sees(p: THREE.Vector3, from: THREE.Vector3) {
@@ -54,7 +56,7 @@ const GLIDE_SECONDS = 2.2
 export default function Player() {
   const body = useRef<EcctrlHandle>(null)
   const figure = useRef<THREE.Group>(null)
-  const fast = useRef({ progress: 0, snap: true, squash: 0, air: 0, still: 0, stuck: 0, cycle: 0, glide: 1, calm: false })
+  const fast = useRef({ progress: 0, snap: 3, squash: 0, air: 0, still: 0, stuck: 0, cycle: 0, glide: 1, calm: false })
   const rig = useRef<Rig | null>(null)
   const joints = useRef(newPose())
   const { world } = useRapier()
@@ -77,7 +79,7 @@ export default function Player() {
       const opening = checkpoint === 0 && !moved && !query.matches // no camera sweep with reduced motion
       if (opening) ahead.set(OPENING.temple.x, 0, OPENING.temple.z) // look at the temple, otherwise up the trail
       h.body.setRotation(turned.setFromAxisAngle(UP, Math.atan2(ahead.x - spot.x, ahead.z - spot.z)), true)
-      Object.assign(fast.current, { progress: s, snap: true, still: 0, glide: opening ? 0 : 1 })
+      Object.assign(fast.current, { progress: s, snap: 3, still: 0, glide: opening ? 0 : 1 })
     }
     place()
     const unsubscribe = useGame.subscribe((now, before) => { if (now.returns !== before.returns) place() })
@@ -91,15 +93,15 @@ export default function Player() {
     const game = useGame.getState()
     if (!h || game.paused) return
     const dt = Math.min(delta, 0.1)
-    const p = h.currPos
+    const p = trekker.copy(h.currPos)
 
     f.progress = progressAt(p.x, p.y - STAND, p.z, f.progress)
     const distance = toCentre(p.x, p.z, f.progress, toTrail)
     trailAt(f.progress - 0.5, spot)
     trailAt(f.progress + 1.5, ahead)
-    const step = Math.hypot(ahead.x - spot.x, ahead.z - spot.z)
-    tangent.x = (ahead.x - spot.x) / step
-    tangent.z = (ahead.z - spot.z) / step
+    const apart = Math.hypot(ahead.x - spot.x, ahead.z - spot.z)
+    tangent.x = (ahead.x - spot.x) / apart
+    tangent.z = (ahead.z - spot.z) / apart
 
     // Which way does the visitor want to go?
     const up = Number(input.has('forward')) - Number(input.has('back'))
@@ -132,7 +134,7 @@ export default function Player() {
     // Rules
     const reached = reach(game.checkpoint, f.progress, distance)
     if (reached !== game.checkpoint) game.arrive(reached)
-    if (!f.snap && hasFallen(p.y - STAND, distance)) game.goBack(profile.game.fell)
+    if (!f.snap && hasFallen(p.y - STAND, distance)) game.goBack(game.payment.step === 'crashed' ? profile.game.bridge.broke : profile.game.fell)
     if (move.forward || move.jump) {
       f.still = 0
       if (!game.moved) useGame.setState({ moved: true })
@@ -151,9 +153,15 @@ export default function Player() {
     }
 
     // Camera
-    aimCamera(p, f.progress)
+    // Out only between the posts, so neither pair stands in front of the trekker for long
+    const t = crossed(p.x, p.z), bridge = p.z > 24 ? smooth(0.1, 0.26, t) * (1 - smooth(0.8, 1.05, t)) : 0
+    // After the crash, look over the trekker's head at the gap and the new planks
+    const { step } = game.payment, gap = (step === 'crashed' || step === 'answered') && p.z > 24 && t > -0.6 && t < 0.5 ? 2.8 : 0
+    const lift = gap + (1.7 - gap) * bridge
+    aimCamera(p, f.progress, bridge, lift)
     trailAt(f.progress + 5, ahead)
-    look.set(p.x + (ahead.x - p.x) * 0.45, p.y + 0.7 + (ahead.y + STAND - p.y) * 0.3, p.z + (ahead.z - p.z) * 0.45)
+    // On an upright phone the scene sits lower, clear of the trace panel
+    look.set(p.x + (ahead.x - p.x) * 0.45, p.y + 0.7 + (ahead.y + STAND - p.y) * 0.3 - lift * 0.3 + (portrait ? gap * (1 - bridge) * 0.8 : 0), p.z + (ahead.z - p.z) * 0.45)
     const fov = (portrait ? 62 : 50) + (f.calm ? 0 : Math.max(0, h.moveSpeed - 2) * 2)
     if (f.glide < 1 && !game.moved) {
       goal.copy(OPENING.from)
@@ -163,7 +171,7 @@ export default function Player() {
       camera.position.copy(goal)
       aimed.copy(look)
       camera.fov = fov
-      f.snap = false
+      f.snap-- // a few frames, until the physics has moved the body too
     } else {
       camera.position.lerp(goal, 1 - Math.exp(-4 * f.glide * dt))
       const wide = Math.hypot(camera.position.x - p.x, camera.position.z - p.z)
@@ -191,7 +199,7 @@ export default function Player() {
       const ray = { origin: from, dir: { x: (to.x - from.x) / far, y: (to.y - from.y) / far, z: (to.z - from.z) / far } }
       Object.assign(window, { __trek: {
         x: p.x, y: p.y, z: p.z, speed: h!.moveSpeed, grounded: h!.isOnGround, progress: f.progress, distance,
-        checkpoint: useGame.getState().checkpoint, returns: useGame.getState().returns,
+        checkpoint: useGame.getState().checkpoint, payment: useGame.getState().payment, atBridge: useGame.getState().atBridge, returns: useGame.getState().returns,
         seen: !world.castRay(ray as never, far, true, undefined, undefined, undefined, h!.body), triangles: stats.triangles, calls: stats.calls, frames: stats.frames,
       } })
     }

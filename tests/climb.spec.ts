@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 import { profile } from '../src/content/profile'
+import type { Payment } from '../src/game/stops/bridge/payment'
 
-type Trek = { x: number; z: number; speed: number; grounded: boolean; progress: number; checkpoint: number; returns: number; seen: boolean; triangles: number; calls: number }
+type Trek = { x: number; z: number; speed: number; grounded: boolean; progress: number; checkpoint: number; returns: number; seen: boolean; triangles: number; calls: number; payment: Payment; atBridge: boolean }
 type TrekWindow = Window & { __trek?: Trek; __log?: Trek[] }
 const { game, start, stops } = profile
 
@@ -21,6 +22,17 @@ const begin = async (page: Page, checkpoint?: number) => {
   await expect(page.getByText(game.loading)).toHaveCount(0)
 }
 
+const step = (page: Page, now: Payment['step']) => page.waitForFunction((s) => (window as TrekWindow).__trek!.payment.step === s, now, { timeout: 60_000 })
+/** Runs onto the bridge until the planks drop, and lands back at the checkpoint. */
+const crash = async (page: Page) => {
+  await page.keyboard.down('ShiftLeft')
+  await page.keyboard.down('KeyW')
+  await step(page, 'crashed')
+  await page.waitForFunction(() => { const t = (window as TrekWindow).__trek!; return t.returns === 1 && t.grounded })
+  await page.keyboard.up('KeyW')
+  await page.keyboard.up('ShiftLeft')
+}
+
 test('held keys run from the start to the summit, in view and inside the phone limits', async ({ page }) => {
   test.setTimeout(240_000) // about 40 s with a GPU, slower without
   await begin(page)
@@ -29,6 +41,8 @@ test('held keys run from the start to the summit, in view and inside the phone l
     w.__log = []
     setInterval(() => w.__log!.push(w.__trek!), 100)
   })
+  await crash(page)
+  await page.keyboard.press('KeyE')
   await page.keyboard.down('ShiftLeft')
   await page.keyboard.down('KeyW')
   let last = 0
@@ -41,12 +55,39 @@ test('held keys run from the start to the summit, in view and inside the phone l
   await page.keyboard.up('KeyW')
   await page.keyboard.up('ShiftLeft')
   const log = await page.evaluate(() => (window as TrekWindow).__log!)
-  expect(log.at(-1)!.returns, 'never fell').toBe(0)
+  expect(log.at(-1)!.returns, 'fell only with the planks').toBe(1)
+  expect(log.at(-1)!.payment.step).toBe('delivered')
   expect([...new Set(log.map((t) => t.checkpoint))], 'every checkpoint, in order').toEqual(stops.map((_, i) => i))
-  expect(log.filter((t) => !t.seen).map((t) => t.progress), 'places where rock hid the trekker').toEqual([])
+  // A bridge post passes in front as the camera swings out, and the gorge hides the fall
+  expect(log.filter((t) => !t.seen && !t.atBridge && t.payment.step !== 'crashed').map((t) => t.progress), 'places where rock hid the trekker').toEqual([])
+  expect(log.filter((t) => !t.seen && t.atBridge && t.payment.step !== 'crashed').length, 'tenths of a second behind a post').toBeLessThan(15)
   expect(Math.max(...log.map((t) => t.triangles))).toBeLessThan(120_000)
   expect(Math.max(...log.map((t) => t.calls))).toBeLessThan(80)
   await expect(page.getByText(game.summit)).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('the bridge breaks once, and ten retries with real keys move the money once', async ({ page }) => {
+  test.setTimeout(120_000)
+  const { bridge } = game
+  await begin(page, 2)
+  await expect(page.getByText(bridge.goals.waiting)).toBeVisible()
+  await crash(page)
+  const trace = page.getByRole('region', { name: bridge.trace })
+  await expect(trace).toContainText(bridge.simulation)
+  await expect(trace).toContainText(bridge.status)
+  await expect(trace).toContainText(bridge.noReply)
+  await expect(page.getByText(bridge.goals.crashed)).toBeVisible()
+  for (let i = 0; i < 9; i++) await page.keyboard.press(i % 2 ? 'Enter' : 'KeyE')
+  await page.getByRole('button', { name: bridge.again }).click()
+  await expect(trace).toContainText(`attempt 11${bridge.sameKey}`)
+  await expect(trace).toContainText(bridge.entries(1))
+  expect((await read(page)).payment.ledger).toEqual([{ key: 'trek-0042', amount: 1500 }])
+  await page.keyboard.down('KeyW')
+  await step(page, 'delivered')
+  await page.keyboard.up('KeyW')
+  await expect(page.getByText(bridge.goals.delivered)).toBeVisible()
+  expect((await read(page)).returns).toBe(1)
   expect(errors).toEqual([])
 })
 

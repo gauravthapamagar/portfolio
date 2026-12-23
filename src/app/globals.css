@@ -1,11 +1,17 @@
 @import "tailwindcss";
 
+/* Phones, upright or sideways */
+@custom-variant compact (@media not ((min-width: 640px) and (min-height: 501px)));
+@custom-variant short (@media (max-height: 500px) and (min-width: 640px));
+
 @theme {
   --font-sans: var(--font-bricolage), sans-serif;
+  --font-mono: var(--font-jetbrains), monospace;
   --color-ink: #2a2340;
   --color-muted: #5b5273;
   --color-lilac: #dcd3ee;
   --color-sun: #ffc62e;
+  --color-reply: #6fe3f2;
   --color-dirt: #e4b98a;
   --color-paper: #fffafa;
 }

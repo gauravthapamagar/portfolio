@@ -1,12 +1,12 @@
 'use client'
-// Stop 1: a pagoda temple, two brick houses, a signpost and the woods around them.
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+// Stop 1: a pagoda temple, two brick houses and a signpost.
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { profile } from '@/content/profile'
-import { COLOURS, GLOW, box, finished, flickers, merge, part, sways } from '../../world/build'
-import { groundAt, hash, height, noise, terrainAt } from '../../world/terrain'
+import { COLOURS, GLOW, box, merge, part } from '../../world/build'
+import { groundAt, hash, height } from '../../world/terrain'
 
 const { brick, roof, wood, stone, gold } = COLOURS
 const TEMPLE = { x: -38.6, z: 28.6, turn: 0.15, size: 1.02 }
@@ -136,64 +136,7 @@ const SOLID = [
   [SIGN.x, SIGN.z, SIGN.turn, 2.2, 2.6, 0.3],
 ]
 
-export type Spot = { x: number; y: number; z: number; size: number; turn: number }
 const spare = new THREE.Object3D()
-const tint = new THREE.Color()
-
-/** Copies of one plant or rock in a single draw call, each a slightly different shade. */
-export function Copies({ spots, geometry, wave = 0 }: { spots: Spot[]; geometry: THREE.BufferGeometry; wave?: number }) {
-  const mesh = useRef<THREE.InstancedMesh>(null)
-  useLayoutEffect(() => {
-    spots.forEach(({ x, y, z, size, turn }, i) => {
-      spare.position.set(x, y, z)
-      spare.rotation.set(0, turn, 0)
-      spare.scale.setScalar(size)
-      spare.updateMatrix()
-      mesh.current!.setMatrixAt(i, spare.matrix)
-      mesh.current!.setColorAt(i, tint.setScalar(0.72 + hash(i, 3) * 0.4))
-    })
-    mesh.current!.instanceMatrix.needsUpdate = true
-    mesh.current!.computeBoundingSphere()
-  }, [spots])
-  useEffect(() => () => geometry.dispose(), [geometry])
-  return (
-    <instancedMesh ref={mesh} args={[geometry, undefined, spots.length]} castShadow receiveShadow>
-      <meshStandardMaterial ref={(m) => sways(m, wave)} vertexColors flatShading roughness={0.92} />
-    </instancedMesh>
-  )
-}
-
-const pine = () => merge([
-  part(new THREE.CylinderGeometry(0.12, 0.18, 1, 5, 1, true), '#6b4436', { at: [0, 0.4, 0] }),
-  ...[[1.05, 1.5, 1.4, 0], [0.82, 1.35, 2.2, 1], [0.55, 1.2, 2.95, 0]].map(([r, h, y, light], i) => part(new THREE.ConeGeometry(r, h, 7), light ? COLOURS.pineLight : COLOURS.pine, { at: [0, y, 0], turn: [0, i, 0] })),
-])
-const rhododendron = () => merge([
-  part(new THREE.CylinderGeometry(0.12, 0.2, 1.3, 5, 1, true), '#6b4436', { at: [0, 0.5, 0] }),
-  ...[[0, 1.6, 0, 0.95], [0.6, 1.35, 0.2, 0.65], [-0.5, 1.3, 0.35, 0.7]].map(([x, y, z, r], i) => part(new THREE.IcosahedronGeometry(r, 1), i ? COLOURS.flowerLight : COLOURS.flower, { at: [x, y, z] })),
-])
-const boulder = () => merge([part(new THREE.DodecahedronGeometry(1, 0), '#9c8890', { size: [1, 0.7, 0.85], turn: [0.3, 0, 0.2] })])
-
-const near = (x: number, z: number, spots: number[][]) => spots.some(([a, b, r]) => Math.hypot(a - x, b - z) < r)
-/** Woods on the slopes round the village, never on the trail, in a doorway or in front of the view. */
-function plant(trailDistanceAt: (x: number, z: number) => number) {
-  const pines: Spot[] = [], flowers: Spot[] = [], rocks: Spot[] = []
-  const spot = (x: number, z: number, size: number, sink = 0): Spot => ({ x, y: terrainAt(x, z) - sink, z, size, turn: x * 7 })
-  for (let i = 0; i < 2600; i++) {
-    const x = -54 + hash(i, 61) * 32, z = -22 + hash(i, 62) * 66, y = terrainAt(x, z)
-    if (y < 0.2 || y > 25 || finished(x) < 0.5) continue
-    const away = trailDistanceAt(x, z), slope = Math.abs(terrainAt(x + 0.8, z) - y) + Math.abs(terrainAt(x, z + 0.8) - y)
-    if (away < 2.8 || slope > 1.9 || near(x, z, [[TEMPLE.x, 29.2, 5.6], [HOUSES[0].x, HOUSES[0].z, 3.2], [HOUSES[1].x, HOUSES[1].z, 3.2], [SIGN.x, SIGN.z, 2.6], [-32, 39, 7.5]])) continue
-    if (i % 9 === 0) { if (rocks.length < 34) rocks.push(spot(x, z, 0.25 + hash(i, 63) * 0.6)) ; continue }
-    if (noise(x * 0.1 + 9, z * 0.1) < 0.3 || [...pines, ...flowers].some((p) => Math.hypot(p.x - x, p.z - z) < 1.25)) continue
-    const list = hash(i, 64) < 0.16 && y < 17 ? flowers : pines
-    if (list.length < (list === pines ? 110 : 15)) list.push(spot(x, z, 0.75 + hash(i, 65) * 0.7))
-  }
-  // Placed by hand to frame the first view, as in reference/3-trailhead.png
-  flowers.push(spot(-34.6, 40.6, 0.78, 0.35), spot(-29.6, 26.6, 0.95))
-  rocks.push(spot(-28.6, 33, 0.6), spot(-28.4, 30.4, 0.5), spot(-41.2, 36.8, 0.35))
-  return { pines, flowers, rocks }
-}
-
 /** Smoke from both chimneys. Puffs rise, drift, then shrink away. */
 const PUFFS = 36
 function Smoke() {
@@ -218,35 +161,9 @@ function Smoke() {
   )
 }
 
-/** Lamps beside the trail. `spots` are the feet of the posts. */
-function Lamps({ spots }: { spots: Spot[] }) {
-  const post = useMemo(() => merge([
-    part(new THREE.CylinderGeometry(0.045, 0.06, 1.1, 5, 1, true), '#5a3b34', { at: [0, 0.4, 0] }),
-    part(new THREE.CylinderGeometry(0.1, 0.05, 0.06, 5), '#5a3b34', { at: [0, 0.93, 0] }),
-  ]), [])
-  const flames = useRef<THREE.InstancedMesh>(null)
-  useLayoutEffect(() => {
-    spots.forEach(({ x, y, z }, i) => flames.current!.setMatrixAt(i, spare.matrix.makeTranslation(x, y + 1.1, z)))
-    flames.current!.instanceMatrix.needsUpdate = true
-    flames.current!.computeBoundingSphere()
-  }, [spots])
-  return (
-    <>
-      <Copies spots={spots} geometry={post} />
-      <instancedMesh ref={flames} args={[undefined, undefined, spots.length]}>
-        <octahedronGeometry args={[0.17]} />
-        <meshBasicMaterial ref={flickers} color={GLOW.lamp} />
-      </instancedMesh>
-    </>
-  )
-}
-
-export default function Trailhead({ lamps, trailDistanceAt }: { lamps: Spot[]; trailDistanceAt: (x: number, z: number) => number }) {
+export default function Trailhead() {
   const { solid, glow } = useMemo(() => buildVillage(), [])
   const sign = useMemo(() => drawSign(), [])
-  const { pines, flowers, rocks } = useMemo(() => plant(trailDistanceAt), [trailDistanceAt])
-  const woods = useMemo(() => [pines.filter((p) => p.z < 12), pines.filter((p) => p.z >= 12)], [pines])
-  const shapes = useMemo(() => ({ pine: pine(), rhododendron: rhododendron(), boulder: boulder() }), [])
   useEffect(() => () => { solid.dispose(); glow.dispose(); sign.dispose() }, [solid, glow, sign])
   return (
     <>
@@ -258,11 +175,6 @@ export default function Trailhead({ lamps, trailDistanceAt }: { lamps: Spot[]; t
       <group position={[SIGN.x, height(SIGN.x, SIGN.z), SIGN.z]} rotation-y={SIGN.turn}>
         <mesh position={[0, 1.78, 0.14]} receiveShadow><planeGeometry args={[2.2, 0.825]} /><meshStandardMaterial map={sign} roughness={0.9} /></mesh>
       </group>
-      {/* In two groups, so the high woods are skipped when they are off screen */}
-      {woods.map((spots, i) => <Copies key={i} spots={spots} geometry={shapes.pine} wave={0.035} />)}
-      <Copies spots={flowers} geometry={shapes.rhododendron} wave={0.03} />
-      <Copies spots={rocks} geometry={shapes.boulder} />
-      <Lamps spots={lamps} />
       <Smoke />
     </>
   )

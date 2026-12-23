@@ -5,9 +5,11 @@ import { useEffect, useRef } from 'react'
 import { profile } from '@/content/profile'
 import { useGame } from '../state/store'
 import { input } from '../player/input'
+import { AMOUNT, KEY, canRetry } from '../stops/bridge/payment'
 import { stats } from './stats'
 
 const { game: copy, stops, start } = profile
+const BRIDGE = 2 // its place in `stops`
 const panel = 'rounded-xl bg-ink text-white'
 
 function Controls({ touch }: { touch: boolean }) {
@@ -31,7 +33,7 @@ function Message() {
     return () => clearTimeout(timer)
   }, [message])
   return (
-    <p role="status" className="pointer-events-none absolute inset-x-4 bottom-28 text-center">
+    <p role="status" className="pointer-events-none absolute inset-x-4 bottom-28 text-center short:bottom-5">
       {message && <span className={`${panel} inline-block px-5 py-3 text-lg font-bold`}>{message}</span>}
     </p>
   )
@@ -78,28 +80,68 @@ function Debug() {
     }, 500)
     return () => clearInterval(timer)
   }, [])
-  return <pre ref={box} className={`${panel} absolute top-20 right-4 px-4 py-3 font-mono text-sm leading-relaxed`} />
+  return <pre ref={box} className={`${panel} absolute top-80 right-4 px-4 py-3 font-mono text-sm leading-relaxed`} />
+}
+
+/** What the pretend payment server did, row by row. */
+function Trace() {
+  const { step, attempts, ledger } = useGame((s) => s.payment)
+  const { rows, ...words } = copy.bridge
+  const last = attempts.length
+  const list: [string, string, string?][] = [
+    [rows.payment, `NPR ${AMOUNT.toLocaleString('en')}`],
+    [rows.key, KEY],
+    [`${rows.attempt} 1`, last ? words.noReply : words.sending, last ? 'text-sun' : ''],
+  ]
+  if (last > 1) list.push([`${rows.attempt} ${last}`, words.sameKey, 'text-reply'])
+  if (last) list.push([rows.ledger, words.entries(ledger.length)])
+  if (last > 1) list.push([rows.result, words.once, 'text-reply'])
+  if (step === 'waiting') return null
+  return (
+    <section aria-label={words.trace} className={`${panel} absolute top-20 right-4 w-88 px-4 py-3 short:w-80 short:py-2 max-sm:top-41 max-sm:left-4 max-sm:w-auto`}>
+      <h2 className="font-extrabold">{words.trace} <span className="font-medium text-lilac">{words.simulation}</span></h2>
+      <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-[0.8rem] leading-relaxed compact:text-xs">
+        {list.map(([name, value, colour = '']) => <div key={name} className={`contents ${name === rows.result ? 'compact:hidden' : ''}`}><dt>{name}</dt><dd className={colour}>{value}</dd></div>)}
+      </dl>
+      <p className="mt-1.5 text-sm text-lilac compact:mt-0.5 compact:text-xs">{words.status}</p>
+    </section>
+  )
 }
 
 export default function Hud({ onLeave }: { onLeave: () => void }) {
-  const { ready, moved, paused, checkpoint, debug } = useGame()
+  const { ready, moved, paused, checkpoint, debug, atBridge, payment } = useGame()
+  const { bridge } = copy
   const touch = matchMedia('(pointer: coarse)').matches
+  const { use, goBack } = useGame.getState()
   if (!ready) return null
   const summit = checkpoint === stops.length - 1
   return (
     <div className="pointer-events-none absolute inset-0 text-white [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
-      <div className={`${panel} absolute top-4 left-4 flex items-center gap-3 py-2.5 pr-4 pl-2.5 leading-tight`}>
-        <b className="grid size-9 place-items-center rounded-lg bg-sun text-lg font-extrabold text-ink">{checkpoint + 1}</b>
-        <span>
-          <b className="block">{stops[checkpoint].name}</b>
-          <span className="block text-sm text-lilac">{summit ? copy.top : `${copy.next} ${stops[checkpoint + 1].name}`}</span>
-        </span>
+      <div className={`${panel} absolute top-4 left-4 max-w-80 py-2.5 pr-4 pl-2.5 leading-tight max-sm:right-24`}>
+        <div className="flex items-center gap-3">
+          <b className="grid size-9 shrink-0 place-items-center rounded-lg bg-sun text-lg font-extrabold text-ink">{(atBridge ? BRIDGE : checkpoint) + 1}</b>
+          <span>
+            <b className="block">{stops[atBridge ? BRIDGE : checkpoint].name}</b>
+            <span className="block text-sm text-lilac">{summit ? copy.top : `${copy.next} ${stops[checkpoint + 1].name}`}</span>
+          </span>
+        </div>
+        <p role="status" className={atBridge ? 'mt-2 pl-0.5 leading-snug' : 'sr-only'}>{atBridge && bridge.goals[payment.step]}</p>
       </div>
       <button className={`${panel} absolute top-4 right-4 min-h-12 px-4 font-bold hover:text-sun`} onClick={() => useGame.setState({ paused: true })}>{copy.menu}</button>
       {debug && <Debug />}
       {!moved && !paused && <div className={`${panel} absolute bottom-6 left-4 p-4 max-sm:right-4`}><Controls touch={touch} /></div>}
       {touch && moved && <button className={`${panel} absolute right-4 bottom-6 size-20 rounded-full! font-bold select-none`} onPointerDown={() => { input.jump = true }}>{copy.jump}</button>}
-      {summit && <div className={`${panel} absolute bottom-6 left-4 grid gap-3 p-4 max-sm:right-28`}><b>{copy.summit}</b><Link className="btn btn-main" href="/resume">{start.resume}</Link></div>}
+      {atBridge && <Trace />}
+      {atBridge && moved && canRetry(payment) && (
+        <div className="absolute bottom-6 left-4 flex flex-wrap gap-2 max-sm:right-28">
+          {([['E', payment.step === 'crashed' ? bridge.retry : bridge.again, use], ['R', copy.back, () => goBack()]] as const).slice(0, touch ? 1 : 2).map(([key, label, action]) => (
+            <button key={key} className={`${panel} flex min-h-12 items-center gap-2 px-3 font-bold hover:text-sun`} onClick={(e) => { e.currentTarget.blur(); action() }}>
+              {!touch && <kbd className="rounded-md bg-white px-2 py-0.5 font-sans text-sm font-extrabold text-ink">{key}</kbd>}{label}
+            </button>
+          ))}
+        </div>
+      )}
+      {summit && !atBridge && <div className={`${panel} absolute bottom-6 left-4 grid gap-3 p-4 max-sm:right-28`}><b>{copy.summit}</b><Link className="btn btn-main" href="/resume">{start.resume}</Link></div>}
       {checkpoint === 0 && <p className="sr-only">{copy.sign.join(' ')}</p>}
       <Message />
       <Pause touch={touch} onLeave={onLeave} />
