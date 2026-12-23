@@ -3,7 +3,7 @@
 | Phase | Status |
 | --- | --- |
 | Setup: upgrade, 3D stack, movement proof, plan | Done, 23 Dec 2026 |
-| 1. Start screen and resume page | Not started, waiting for Gaurav's go |
+| 1. Start screen and resume page | Done, 23 Dec 2026. Hand checks on a real laptop and Android still open |
 | 2. Grey world | Not started |
 | 3. Trailhead village | Not started |
 | 4. Broken bridge | Not started |
@@ -20,6 +20,15 @@
 ## Not verified yet
 
 - Frame rate on a real laptop or phone. Tests run without a GPU.
+- Phase 1 on a real Android phone, in Safari or Firefox, and with a screen reader.
+- "Hire me" and "Start a project" opening a real mail app.
+
+## Open after phase 1
+
+- "Start the climb" goes to `/resume` until phase 2 gives it a game to start. Keep `/resume` as its link for visitors without JavaScript.
+- Gaurav to confirm two new lines in `profile.ts`: "For a remote software engineering role." and "For a website or app you need built."
+- `public/avatar.jpg` is no longer used. It was not on the delete list, so it is still there.
+- The start screen pictures come from `node reference/render-stills.mjs` (needs Chrome, about 12 seconds).
 
 ## Decisions, 23 Dec 2026
 

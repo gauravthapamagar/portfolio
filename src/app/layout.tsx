@@ -1,49 +1,25 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque } from "next/font/google";
+import { profile } from "@/content/profile";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const title = profile.pageTitle;
+const description = `${profile.start.lead} ${profile.availability}`;
 
 export const metadata: Metadata = {
-  title: "Gaurav Thapa | Software Engineer",
-  description:
-    "Software Engineering graduate building scalable backend systems and clean frontend experiences, from Spring Boot microservices to Next.js interfaces.",
-  keywords: [
-    "Gaurav Thapa",
-    "Full Stack Developer",
-    "Software Engineer",
-    "Next.js",
-    "Spring Boot",
-    "React",
-    "Nepal",
-  ],
-  authors: [{ name: "Gaurav Thapa" }],
-  openGraph: {
-    title: "Gaurav Thapa | Software Engineer",
-    description:
-      "Software Engineering graduate building scalable backend systems and clean frontend experiences.",
-    type: "website",
-  },
+  title,
+  description,
+  authors: [{ name: profile.name }],
+  openGraph: { title, description, type: "website" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: "#2a2340" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable}`}
-    >
+    <html lang="en" className={bricolage.variable}>
       <body className="antialiased">{children}</body>
     </html>
   );

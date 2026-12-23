@@ -19,6 +19,30 @@ export const profile = {
     play: 'Start the climb',
     resume: 'View resume',
     contact: 'Contact',
+    sceneAlt: 'A mountain trail at sunrise, climbing from a village past pines and a rope bridge to a summit strung with prayer flags.',
+  },
+
+  // In trail order, the same order as `stops` in src/app/_start/positions.json
+  stopsLabel: 'Stops on the trail',
+  stops: [
+    { name: 'Trailhead', about: 'Start here' },
+    { name: 'Teahouse', about: 'CareGene Health app' },
+    { name: 'Broken bridge', about: 'Ekchoti payments' },
+    { name: 'Base camp', about: 'Kubernetes pods' },
+    { name: 'Candeo camp', about: 'Trekking website' },
+    { name: 'Summit', about: 'Resume and contact' },
+  ],
+
+  resumePage: {
+    title: 'Gaurav Thapa | Resume',
+    back: 'Back to The Climb',
+    download: 'Download resume (PDF)',
+    work: 'Work',
+    code: 'More projects',
+    experience: 'Experience',
+    skills: 'Skills',
+    education: 'Education',
+    contact: 'Contact',
   },
 
   availability: 'Open to remote roles and client projects.',
@@ -29,10 +53,12 @@ export const profile = {
     linkedin: 'https://linkedin.com/in/gauravthapamagar',
     hireMe: {
       label: 'Hire me',
+      text: 'For a remote software engineering role.',
       href: mailto('Software engineer role', ['Hi Gaurav,', 'Company and role:', 'Team and time zone:', 'Link to the job post:']),
     },
     startProject: {
       label: 'Start a project',
+      text: 'For a website or app you need built.',
       href: mailto('New project', ['Hi Gaurav,', 'What I need built:', 'When I need it:', 'Budget range:']),
     },
   },

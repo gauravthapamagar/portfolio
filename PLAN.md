@@ -19,6 +19,7 @@ The old site stays live from `main` until launch.
 src/
   app/
     page.tsx            start screen, server-rendered HTML
+    _start/             the still, its CSS movement and stop labels; made by reference/render-stills.mjs
     resume/page.tsx     resume, projects, contact; works without JavaScript
     credits/page.tsx    asset credits (phase 8)
     dev/movement/       temporary proof of the controls
