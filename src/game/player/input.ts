@@ -1,0 +1,54 @@
+// Keys and taps end up here. Player reads it every frame; nothing here touches React state while walking.
+import { useEffect } from 'react'
+import { useGame } from '../state/store'
+
+const KEYS: Record<string, 'forward' | 'back' | 'left' | 'right' | 'run' | 'jump'> = {
+  ArrowUp: 'forward', KeyW: 'forward', ArrowDown: 'back', KeyS: 'back',
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump',
+}
+
+const held = new Set<string>()
+export const input = {
+  has: (action: string) => { for (const code of held) if (KEYS[code] === action) return true; return false },
+  /** Set by the Jump button; Player clears it once used. */
+  jump: false,
+  /** Where a tap asked the trekker to go. */
+  tap: { on: false, run: false, x: 0, z: 0 },
+}
+export const clearInput = () => { held.clear(); input.jump = false; input.tap.on = false }
+
+export function useKeys() {
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const game = useGame.getState()
+      const typing = (e.target as Element).closest?.('input,textarea,select,dialog,[role=dialog]')
+      if (game.paused || typing) return
+      if (e.code === 'Escape') {
+        e.preventDefault()
+        if (!e.repeat) useGame.setState({ paused: true })
+      } else if (e.code === 'KeyR') {
+        if (!e.repeat) game.goBack()
+      } else if (KEYS[e.code]) {
+        // Space still presses a focused button or link
+        if (e.code === 'Space' && (e.target as Element).closest?.('button,a')) return
+        e.preventDefault() // stops the page scrolling
+        held.add(e.code)
+        input.tap.on = false
+      }
+    }
+    const up = (e: KeyboardEvent) => { held.delete(e.code) }
+    const unsubscribe = useGame.subscribe((now, before) => { if (now.paused !== before.paused || now.returns !== before.returns) clearInput() })
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', clearInput) // no stuck keys after switching tab
+    return () => {
+      clearInput()
+      unsubscribe()
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', clearInput)
+    }
+  }, [])
+}

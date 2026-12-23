@@ -1,0 +1,107 @@
+'use client'
+// Panels over the canvas. Real HTML, so keyboards and screen readers can use it.
+import Link from 'next/link'
+import { useEffect, useRef } from 'react'
+import { profile } from '@/content/profile'
+import { useGame } from '../state/store'
+import { input } from '../player/input'
+import { stats } from './stats'
+
+const { game: copy, stops, start } = profile
+const panel = 'rounded-xl bg-ink text-white'
+
+function Controls({ touch }: { touch: boolean }) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-left">
+      {(touch ? copy.touchControls : copy.controls).map(([keys, action]) => (
+        <div key={keys} className="contents">
+          <dt><kbd className="inline-block rounded-md bg-white px-2 py-0.5 font-sans text-sm font-extrabold text-ink">{keys}</kbd></dt>
+          <dd className="text-lilac">{action}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Message() {
+  const message = useGame((s) => s.message)
+  useEffect(() => {
+    if (!message) return
+    const timer = setTimeout(() => useGame.setState({ message: '' }), 4000)
+    return () => clearTimeout(timer)
+  }, [message])
+  return (
+    <p role="status" className="pointer-events-none absolute inset-x-4 bottom-28 text-center">
+      {message && <span className={`${panel} inline-block px-5 py-3 text-lg font-bold`}>{message}</span>}
+    </p>
+  )
+}
+
+function Pause({ touch, onLeave }: { touch: boolean; onLeave: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const paused = useGame((s) => s.paused)
+  const debug = useGame((s) => s.debug)
+  const { goBack, restart } = useGame.getState()
+  useEffect(() => {
+    if (paused) dialog.current?.showModal()
+    else dialog.current?.close()
+  }, [paused])
+  return (
+    <dialog ref={dialog} aria-label={copy.paused} onClose={() => useGame.setState({ paused: false })} className={`${panel} m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100vw-2rem))] overflow-auto p-6 backdrop:bg-ink/60`}>
+      <h2 className="mb-4 text-2xl font-extrabold">{copy.paused}</h2>
+      <Controls touch={touch} />
+      <div className="mt-5 grid gap-2.5">
+        <button className="btn btn-main" onClick={() => useGame.setState({ paused: false })}>{copy.resume}</button>
+        <Link className="btn" href="/resume">{start.resume}</Link>
+        <Link className="btn" href="/resume#contact">{start.contact}</Link>
+        <div className="grid gap-1 pt-2 text-left font-semibold">
+          {([[copy.back, () => goBack()], [copy.restart, restart], [debug ? copy.hideDebug : copy.showDebug, () => useGame.setState({ debug: !debug })], [copy.leave, onLeave]] as const).map(([label, action]) => (
+            <button key={label} className="min-h-11 text-left underline decoration-lilac underline-offset-4 hover:decoration-sun" onClick={action}>{label}</button>
+          ))}
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+function Debug() {
+  const box = useRef<HTMLPreElement>(null)
+  useEffect(() => {
+    let frames = stats.frames
+    let from = performance.now()
+    const timer = setInterval(() => {
+      const now = performance.now()
+      const fps = ((stats.frames - frames) * 1000) / (now - from)
+      frames = stats.frames
+      from = now
+      if (box.current) box.current.textContent = `${fps.toFixed(0)} fps\n${stats.triangles.toLocaleString('en')} triangles\n${stats.calls} draw calls\n${stats.progress.toFixed(0)} m along, ${stats.height.toFixed(0)} m up\n${innerWidth}x${innerHeight} at ${stats.dpr}x`
+    }, 500)
+    return () => clearInterval(timer)
+  }, [])
+  return <pre ref={box} className={`${panel} absolute top-20 right-4 px-4 py-3 font-mono text-sm leading-relaxed`} />
+}
+
+export default function Hud({ onLeave }: { onLeave: () => void }) {
+  const { ready, moved, paused, checkpoint, debug } = useGame()
+  const touch = matchMedia('(pointer: coarse)').matches
+  if (!ready) return null
+  const summit = checkpoint === stops.length - 1
+  return (
+    <div className="pointer-events-none absolute inset-0 text-white [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
+      <div className={`${panel} absolute top-4 left-4 flex items-center gap-3 py-2.5 pr-4 pl-2.5 leading-tight`}>
+        <b className="grid size-9 place-items-center rounded-lg bg-sun text-lg font-extrabold text-ink">{checkpoint + 1}</b>
+        <span>
+          <b className="block">{stops[checkpoint].name}</b>
+          <span className="block text-sm text-lilac">{summit ? copy.top : `${copy.next} ${stops[checkpoint + 1].name}`}</span>
+        </span>
+      </div>
+      <button className={`${panel} absolute top-4 right-4 min-h-12 px-4 font-bold hover:text-sun`} onClick={() => useGame.setState({ paused: true })}>{copy.menu}</button>
+      {debug && <Debug />}
+      {!moved && !paused && <div className={`${panel} absolute bottom-6 left-4 p-4 max-sm:right-4`}><Controls touch={touch} /></div>}
+      {touch && moved && <button className={`${panel} absolute right-4 bottom-6 size-20 rounded-full! font-bold select-none`} onPointerDown={() => { input.jump = true }}>{copy.jump}</button>}
+      {summit && <div className={`${panel} absolute bottom-6 left-4 grid gap-3 p-4 max-sm:right-28`}><b>{copy.summit}</b><Link className="btn btn-main" href="/resume">{start.resume}</Link></div>}
+      <Message />
+      <Pause touch={touch} onLeave={onLeave} />
+    </div>
+  )
+}

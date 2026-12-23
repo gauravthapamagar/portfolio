@@ -8,6 +8,7 @@ export default defineConfig({
   workers: 2, // each page renders WebGL on the CPU, more would starve the physics
   timeout: 60_000,
   use: {
+    actionTimeout: 20_000,
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 320, height: 200 }, // small, because there is no GPU here
     launchOptions: { args: ['--enable-unsafe-swiftshader'] },

@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { profile } from "@/content/profile";
+import Play, { StartButton } from "./_start/Play";
 import Scene, { Stops } from "./_start/Scene";
 
 const { start } = profile;
 
 export default function Home() {
   return (
+    <Play>
     <main className="start relative isolate flex min-h-svh flex-col overflow-hidden px-[1.375rem] py-6 text-white landscape:px-16 landscape:py-[3.4em]">
       <div className="absolute inset-0 -z-10">
         <Scene />
@@ -26,10 +28,10 @@ export default function Home() {
 
       {/* With reduced motion on, the resume comes first */}
       <div className="mt-auto flex flex-col gap-2.5 pt-8 text-lg [reading-flow:flex-visual] landscape:mt-0 landscape:flex-row landscape:gap-3 landscape:pt-[1.3em] landscape:text-[1.25em]">
-        {/* shortcut: no game yet, so this goes where a failed game load would go; phase 2 makes it start the game */}
-        <Link href="/resume" className="btn btn-main motion-reduce:order-last motion-reduce:bg-white">{start.play}</Link>
+        <StartButton className="btn btn-main motion-reduce:order-last motion-reduce:bg-white" />
         <Link href="/resume" className="btn motion-reduce:bg-sun">{start.resume}</Link>
       </div>
     </main>
+    </Play>
   );
 }

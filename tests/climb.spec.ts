@@ -1,0 +1,136 @@
+import { test, expect, type Page } from '@playwright/test'
+import { profile } from '../src/content/profile'
+
+type Trek = { x: number; z: number; speed: number; grounded: boolean; progress: number; checkpoint: number; returns: number; seen: boolean; triangles: number; calls: number }
+type TrekWindow = Window & { __trek?: Trek; __log?: Trek[] }
+const { game, start, stops } = profile
+
+let errors: string[]
+test.beforeEach(({ page }) => {
+  errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+})
+
+const read = (page: Page) => page.evaluate(() => (window as TrekWindow).__trek!)
+const begin = async (page: Page, checkpoint?: number) => {
+  if (checkpoint) await page.addInitScript((n) => localStorage.setItem('the-climb:checkpoint', n), String(checkpoint))
+  await page.goto('/')
+  await page.getByRole('link', { name: start.play }).press('Enter')
+  await page.waitForFunction(() => (window as TrekWindow).__trek?.grounded)
+  await expect(page.getByText(game.loading)).toHaveCount(0)
+}
+
+test('held keys run from the start to the summit, in view and inside the phone limits', async ({ page }) => {
+  test.setTimeout(240_000) // about 40 s with a GPU, slower without
+  await begin(page)
+  await page.evaluate(() => {
+    const w = window as TrekWindow
+    w.__log = []
+    setInterval(() => w.__log!.push(w.__trek!), 100)
+  })
+  await page.keyboard.down('ShiftLeft')
+  await page.keyboard.down('KeyW')
+  let last = 0
+  for (;;) {
+    const from = last
+    await page.waitForFunction((s) => (window as TrekWindow).__trek!.progress > s + 2, from, { timeout: 10_000 }) // fails here if stuck
+    last = (await read(page)).progress
+    if ((await read(page)).checkpoint === stops.length - 1) break
+  }
+  await page.keyboard.up('KeyW')
+  await page.keyboard.up('ShiftLeft')
+  const log = await page.evaluate(() => (window as TrekWindow).__log!)
+  expect(log.at(-1)!.returns, 'never fell').toBe(0)
+  expect([...new Set(log.map((t) => t.checkpoint))], 'every checkpoint, in order').toEqual(stops.map((_, i) => i))
+  expect(log.filter((t) => !t.seen).map((t) => t.progress), 'places where rock hid the trekker').toEqual([])
+  expect(Math.max(...log.map((t) => t.triangles))).toBeLessThan(120_000)
+  expect(Math.max(...log.map((t) => t.calls))).toBeLessThan(80)
+  await expect(page.getByText(game.summit)).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('leaving the trail falls, then returns to the saved checkpoint', async ({ page }) => {
+  await begin(page, 2)
+  const from = await read(page)
+  expect(from.checkpoint).toBe(2)
+  await page.keyboard.down('ShiftLeft')
+  await page.keyboard.down('KeyD') // off the outer edge
+  await expect(page.getByText(game.fell)).toBeVisible({ timeout: 30_000 })
+  await page.keyboard.up('KeyD')
+  await page.keyboard.up('ShiftLeft')
+  await page.waitForFunction(() => { const t = (window as TrekWindow).__trek!; return t.grounded && t.speed < 0.1 })
+  const now = await read(page)
+  expect(Math.hypot(now.x - from.x, now.z - from.z)).toBeLessThan(1)
+  expect(errors).toEqual([])
+})
+
+test('jump, checkpoint key, pause menu and saved progress', async ({ page }) => {
+  await begin(page)
+  await expect(page.getByText('Hold to run').first()).toBeVisible() // controls shown at the start
+  await page.keyboard.down('Space')
+  await page.waitForFunction(() => !(window as TrekWindow).__trek!.grounded)
+  await page.keyboard.up('Space')
+
+  await page.keyboard.down('ArrowUp')
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.checkpoint === 1)
+  await page.keyboard.press('Escape') // while still holding a walking key
+  const menu = page.getByRole('dialog', { name: game.paused })
+  await expect(menu.getByText('Hold to run')).toBeVisible()
+  const { progress } = await read(page)
+  await page.waitForTimeout(700)
+  expect((await read(page)).progress, 'paused').toBe(progress)
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.speed < 0.1) // the held key was cleared
+  await page.keyboard.up('ArrowUp')
+
+  await page.keyboard.down('KeyW')
+  await page.waitForFunction((s) => (window as TrekWindow).__trek!.progress > s + 5, progress)
+  await page.keyboard.press('KeyR')
+  await page.waitForFunction((s) => (window as TrekWindow).__trek!.progress < s + 3, progress) // the checkpoint is 2 m past where it was saved
+  await page.keyboard.up('KeyW')
+
+  await page.goBack() // the browser's Back button leaves the game
+  await expect(page.getByRole('heading', { name: start.title })).toBeVisible()
+  await page.reload()
+  await page.getByRole('link', { name: start.play }).click()
+  await page.waitForFunction(() => (window as TrekWindow).__trek?.grounded)
+  expect((await read(page)).checkpoint).toBe(1)
+  expect(errors).toEqual([])
+})
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 200, height: 420 } })
+  test('a tap walks there and stops', async ({ page }) => {
+    await begin(page)
+    const { progress } = await read(page)
+    await page.touchscreen.tap(68, 201) // on the trail ahead
+    await page.waitForFunction((s) => (window as TrekWindow).__trek!.progress > s + 2, progress)
+    await page.waitForFunction(() => (window as TrekWindow).__trek!.speed < 0.1)
+    expect((await read(page)).returns).toBe(0)
+    await expect(page.getByRole('button', { name: game.jump })).toBeVisible()
+    expect(errors).toEqual([])
+  })
+})
+
+test('no WebGL goes to the resume page', async ({ page }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null })
+  await page.goto('/')
+  await page.getByRole('link', { name: start.play }).click()
+  await expect(page).toHaveURL('/resume')
+})
+
+test('a game that fails to load goes to the resume page', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.route('**/*.js*', (route) => route.abort())
+  await page.getByRole('link', { name: start.play }).click()
+  await page.waitForURL('/resume')
+})
+
+test('graphics that crash and stay lost go to the resume page', async ({ page }) => {
+  await begin(page)
+  await page.evaluate(() => document.querySelector('canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext())
+  await expect(page).toHaveURL('/resume', { timeout: 15_000 })
+})

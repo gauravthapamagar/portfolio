@@ -33,6 +33,41 @@ export const profile = {
     { name: 'Summit', about: 'Resume and contact' },
   ],
 
+  // The jokes are the approved ones from CLAUDE.md
+  game: {
+    loading: 'Packing noodles and a backup server...',
+    fell: 'Rolled back to the last stable version.',
+    idle: 'Taking a tea break? Fair.',
+    reached: 'Checkpoint saved',
+    next: 'Next:',
+    top: 'Top of the trail',
+    summit: 'You made it to the top.',
+    canvas: 'The Climb, a 3D mountain trail. Everything in it is also on the resume page.',
+    menu: 'Menu',
+    paused: 'Paused',
+    resume: 'Keep climbing',
+    back: 'Back to checkpoint',
+    restart: 'Start again from the Trailhead',
+    leave: 'Back to the start screen',
+    showDebug: 'Show debug panel',
+    hideDebug: 'Hide debug panel',
+    jump: 'Jump',
+    // Only what works so far. "Use or talk" and the trail map join with their phases.
+    controls: [
+      ['Arrows or WASD', 'Walk'],
+      ['Shift', 'Hold to run'],
+      ['Space', 'Jump'],
+      ['R', 'Back to checkpoint'],
+      ['Esc', 'Pause'],
+    ],
+    touchControls: [
+      ['Tap', 'Walk there'],
+      ['Double-tap', 'Run there'],
+      ['Jump', 'Jump'],
+      ['Menu', 'Pause, or back to checkpoint'],
+    ],
+  },
+
   resumePage: {
     title: 'Gaurav Thapa | Resume',
     back: 'Back to The Climb',

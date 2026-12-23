@@ -65,6 +65,10 @@ tests/                  Playwright; unit tests sit beside the code they test
 - ecctrl's `moveSpeed` is horizontal only. Tests that wait for the trekker to stand still must also check height.
 - `next dev` writes `AGENTS.md` and puts it back if removed. Our pinned versions in CLAUDE.md win over its upgrade reminders.
 - `@types/node` is on 24 because vitest 5 needs 22 or newer.
+- ecctrl pushes the body once per drawn frame, so physics must also step once per drawn frame (`Clock` in `Game.tsx`). With fixed steps the feel changes with the frame rate. One long frame can launch the trekker 20 m up, so a step is capped at 1/20 s: below 20 fps the game slows down.
+- Direction goes to ecctrl through `useCustomForward` and `setForwardDir()`, so the trail can bend the walk (`steer` in `trail.ts`).
+- The start screen must never import `src/game/state/store.ts` or anything in `world/`: they pull in three.
+- Vitest fails with "reading 'config'" when the terminal folder starts with a lowercase `c:\`. Open it as `C:\`.
 
 ## Phases, one per session
 
