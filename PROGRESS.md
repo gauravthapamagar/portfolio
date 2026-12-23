@@ -14,6 +14,17 @@
 | Look and leaves: real surfaces, a new trekker, an old leaf to open at each stop | Built, 23 Dec 2026. Gaurav still has to confirm the leaf wording and read the frame rate on his laptop and phone |
 | 9. After launch: teahouse, base camp, Candeo camp | Not started |
 
+## Next session, start here (24 Dec 2026)
+
+Suggested, waiting for a yes from Gaurav:
+
+- Resume page: he pressed "View resume" and was not sure it was the resume, because the first screen looks like another cover. Make the top much shorter so Experience and the CareGene job show without scrolling, and turn the PDF link into a button beside "Hire me" and "Start a project".
+- The mountain picture on the resume page still shows the old blocky look. Redraw it to match the game, and check the start screen, loading and share pictures too.
+
+Waiting for Gaurav: read the resume PDF, confirm the leaf wording, try an Android phone with `?debug`, listen to the sounds, then say yes to deploying. Phase 9 comes after launch.
+
+Nothing is pushed or deployed. All work is on `the-climb`.
+
 ## Checks
 
 `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm test:e2e`
