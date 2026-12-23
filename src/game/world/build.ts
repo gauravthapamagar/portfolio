@@ -32,6 +32,7 @@ export function part(shape: THREE.BufferGeometry, colour: string | Vec, { at = [
   const colours = new Float32Array(count * 3)
   for (let i = 0; i < count; i++) c.toArray(colours, i * 3)
   g.setAttribute('color', new THREE.BufferAttribute(colours, 3))
+  g.setAttribute('push', new THREE.BufferAttribute(new Float32Array(count * 3), 3)) // see `alive`
   if (bone !== undefined) {
     const index = new Uint16Array(count * 4), weight = new Float32Array(count * 4)
     for (let i = 0; i < count; i++) { index[i * 4] = bone; weight[i * 4] = 1 }
@@ -70,18 +71,56 @@ export function sways(material: THREE.Material | null, amount: number) {
   }
   material.customProgramCacheKey = () => `sways${amount}`
 }
-/** Flags on a rope. The `drop` attribute is 0 at the rope and 1 at the loose edge. */
-export function flutters(material: THREE.Material | null) {
+/**
+ * Props whose flags blow in the wind and whose lights glow, in one material so each place stays one draw call.
+ * The `push` attribute is the way a flag's loose edge blows, and zero for everything else. With `unfurl`, in seconds, flags start rolled up and open from the top down.
+ */
+export function alive(material: THREE.Material | null, unfurl?: { value: number }) {
   if (!material) return
   material.onBeforeCompile = (shader) => {
     shader.uniforms.wind = wind
-    shader.vertexShader = `uniform float wind;\nattribute float drop;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float gust = .7 + .3 * sin(wind * .8 + position.x * .4);
-      transformed.z += (.02 + .13 * drop) * sin(position.x * 7. - wind * 5.) * gust + drop * .1 * gust;
-      transformed.y += drop * .05 * sin(position.x * 5. - wind * 6.);`)}`
+    if (unfurl) shader.uniforms.unfurl = unfurl
+    shader.vertexShader = `uniform float wind;\nuniform float unfurl;\nattribute vec3 push;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float loose = length(push);
+      if (loose > 0.) {
+        float along = position.x * 7. + position.z * 4., gust = .7 + .3 * sin(wind * .8 + position.x * .4);
+        float open = ${unfurl ? `smoothstep(0., .7, unfurl - (${FURLED_TOP.toFixed(1)} - position.y - loose) * .16)` : '1.'};
+        transformed += normalize(push) * (.15 * sin(along - wind * 5.) + .1) * gust * open;
+        transformed.y += .05 * sin(along - wind * 6.) * open + loose * .84 * (1. - open);
+      }`)}`
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (max(vColor.r, max(vColor.g, vColor.b)) > 1.5) { totalEmissiveRadiance = vColor.rgb; diffuseColor.rgb = vec3(0.); }`)
   }
-  material.customProgramCacheKey = () => 'flutters'
+  material.customProgramCacheKey = () => `alive${!!unfurl}`
 }
+/** Height of the highest flag that unfurls, on the summit. */
+const FURLED_TOP = 52.3
+
+const FLAGS = ['#2f6fd0', '#e9e2dc', '#e0342f', '#2fa65a', '#ffc62e'] // blue, white, red, green, yellow, in that order
+/** Prayer flags on a sagging rope from `a` to `b`. */
+export function flagRope(a: THREE.Vector3, b: THREE.Vector3, count: number, sag: number, size: number) {
+  const ropeAt = (t: number) => a.clone().lerp(b, t).setY(a.y + (b.y - a.y) * t - Math.sin(Math.PI * t) * sag)
+  const yaw = -Math.atan2(b.z - a.z, b.x - a.x), high = size * 1.15
+  const rope = part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => ropeAt(i / 12))), 16, 0.025, 4), '#f5e3cf')
+  const flags = Array.from({ length: count }, (_, i) => {
+    const p = ropeAt((i + 0.5) / count)
+    const front = new THREE.PlaneGeometry(size, high, 4, 1)
+    const corners = Array.from(front.index!.array)
+    front.setIndex([...corners, ...corners.toReversed()]) // both sides, so the material can skip back faces
+    const flag = part(front, FLAGS[i % 5], { at: [p.x, p.y - high / 2, p.z], turn: [0, yaw, 0] })
+    const y = flag.getAttribute('position'), push = flag.getAttribute('push')
+    for (let k = 0; k < y.count; k++) if (y.getY(k) < p.y - high / 2) push.setXYZ(k, Math.sin(yaw) * high, 0, Math.cos(yaw) * high)
+    return flag
+  })
+  return { rope, flags }
+}
+
+/** A three-sided roof or tent, `depth` long. */
+export function gable(width: number, high: number, depth: number) {
+  const shape = new THREE.Shape([new THREE.Vector2(-width / 2, 0), new THREE.Vector2(width / 2, 0), new THREE.Vector2(0, high)])
+  return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+}
+
 /** Lamp flames flicker, each in its own time. */
 export function flickers(material: THREE.Material | null) {
   if (!material) return

@@ -10,6 +10,7 @@ const points = curve.getSpacedPoints(N)
 export const TRAIL_LENGTH = curve.getLength()
 const STEP = TRAIL_LENGTH / N
 
+export const SUMMIT = curve.getPoint(1)
 export const GORGE = { x: 18, halfWidth: 6.2 }
 export const inGorge = (x: number, z: number, room = 0.4) => Math.abs(x - GORGE.x) < GORGE.halfWidth + room && z > 24
 

@@ -1,14 +1,16 @@
 'use client'
-// The whole mountain. Ground, woods, Trailhead and bridge have their final art; phase 5 replaces the grey buildings.
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+// The whole mountain.
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { CuboidCollider, RigidBody, TrimeshCollider } from '@react-three/rapier'
+import { RigidBody, TrimeshCollider } from '@react-three/rapier'
 import { CHECKPOINTS } from '../state/checkpoints'
 import { useGame } from '../state/store'
 import Bridge from '../stops/bridge/Bridge'
+import Camps from '../stops/camps/Camps'
+import Summit from '../stops/summit/Summit'
 import Trailhead from '../stops/trailhead/Trailhead'
-import { COLOURS, GLOW, box, merge, part, wind } from './build'
+import { COLOURS, GLOW, wind } from './build'
 import Sky, { CLOUDS } from './Sky'
 import { CELLS, cellTriangles, corners, groundAt, hash, noise, smooth, trailDistance } from './terrain'
 import { GORGE, trailAt } from './trail'
@@ -85,48 +87,6 @@ function Terrain() {
   )
 }
 
-type Vec = [number, number, number]
-type Block = { at: Vec; turn: number; size: Vec }
-// Rough sizes and places of the buildings still to come, taken from the concept scene
-const walls: Block[] = []
-const roofs: Block[] = [] // a four-sided cone, one unit wide and high
-const put = (list: Block[], x: number, z: number, turn: number, up: number, size: Vec, ground = groundAt(x, z)) => list.push({ at: [x, ground - 0.3 + up + size[1] / 2, z], turn, size })
-const house = (x: number, z: number, turn: number, w: number, h: number, d: number) => {
-  put(walls, x, z, turn, 0, [w, h, d])
-  put(roofs, x, z, turn, h, [w * 1.25, 1.4, d * 1.35])
-}
-house(-23.5, 28.6, 0.12, 4.5, 4.6, 3.4) // teahouse
-house(-22.5, 12.6, 0.35, 3.3, 2.1, 2.5) // Candeo camp
-put(walls, 30, 9.8, 0, 0, [4.4, 1.4, 4.4]) // stupa
-put(walls, 30, 9.8, 0, 1.4, [2.4, 1.6, 2.4])
-put(roofs, 30, 9.8, 0, 3, [1.2, 2.4, 1.2])
-for (const [x, z, turn] of [[-8.5, 16.4, 0.3], [-4.4, 17.2, -0.15], [-0.2, 17.4, 0.2], [3.9, 17.6, -0.3]]) {
-  put(walls, x, z, turn, 0, [3.6, 0.6, 3.6])
-  put(roofs, x, z, turn, 0.6, [3.2, 2.1, 3.2])
-}
-put(walls, 0, -15, 0, 0, [2.4, 1.4, 2.4], 45.5) // summit cairn and pole
-put(walls, 0, -15, 0, 1.4, [0.2, 5.4, 0.2], 45.5)
-
-const buildStops = () => merge([
-  ...walls.map(({ at, turn, size }) => part(box(1, 1, 1), '#b4b9ca', { at, turn: [0, turn, 0], size })),
-  ...roofs.map(({ at, turn, size }) => part(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1, false, Math.PI / 4), '#63687e', { at, turn: [0, turn, 0], size })),
-])
-
-function Stops() {
-  const geometry = useMemo(() => buildStops(), [])
-  useEffect(() => () => geometry.dispose(), [geometry])
-  return (
-    <>
-      <RigidBody type="fixed" colliders={false}>
-        {walls.map(({ at, turn, size }, i) => (
-          <CuboidCollider key={i} position={at} rotation={[0, turn, 0]} args={size.map((n) => n / 2) as Vec} />
-        ))}
-      </RigidBody>
-      <mesh geometry={geometry} castShadow receiveShadow><meshStandardMaterial vertexColors flatShading roughness={0.92} /></mesh>
-    </>
-  )
-}
-
 const ring = new THREE.Matrix4()
 /** A ring at each checkpoint, and a marker that floats over the next one. */
 function Checkpoints() {
@@ -196,8 +156,9 @@ export default function World() {
       <Sky />
       <Terrain />
       <Bridge />
-      <Stops />
       <Trailhead />
+      <Camps />
+      <Summit />
       <Woods />
       <Checkpoints />
     </>

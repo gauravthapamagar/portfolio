@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { profile } from '../src/content/profile'
 import type { Payment } from '../src/game/stops/bridge/payment'
 
-type Trek = { x: number; z: number; speed: number; grounded: boolean; progress: number; checkpoint: number; returns: number; seen: boolean; triangles: number; calls: number; payment: Payment; atBridge: boolean }
+type Trek = { bell: string;  x: number; z: number; speed: number; grounded: boolean; progress: number; checkpoint: number; returns: number; seen: boolean; triangles: number; calls: number; payment: Payment; atBridge: boolean }
 type TrekWindow = Window & { __trek?: Trek; __log?: Trek[] }
 const { game, start, stops } = profile
 
@@ -28,7 +28,7 @@ const crash = async (page: Page) => {
   await page.keyboard.down('ShiftLeft')
   await page.keyboard.down('KeyW')
   await step(page, 'crashed')
-  await page.waitForFunction(() => { const t = (window as TrekWindow).__trek!; return t.returns === 1 && t.grounded })
+  await page.waitForFunction(() => { const t = (window as TrekWindow).__trek!; return t.returns === 1 && t.grounded && t.atBridge })
   await page.keyboard.up('KeyW')
   await page.keyboard.up('ShiftLeft')
 }
@@ -63,7 +63,7 @@ test('held keys run from the start to the summit, in view and inside the phone l
   expect(log.filter((t) => !t.seen && t.atBridge && t.payment.step !== 'crashed').length, 'tenths of a second behind a post').toBeLessThan(15)
   expect(Math.max(...log.map((t) => t.triangles))).toBeLessThan(120_000)
   expect(Math.max(...log.map((t) => t.calls))).toBeLessThan(80)
-  await expect(page.getByText(game.summit)).toBeVisible()
+  await expect(page.getByRole('button', { name: game.ring })).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -74,7 +74,7 @@ test('the bridge breaks once, and ten retries with real keys move the money once
   await expect(page.getByText(bridge.goals.waiting)).toBeVisible()
   await crash(page)
   const trace = page.getByRole('region', { name: bridge.trace })
-  await expect(trace).toContainText(bridge.simulation)
+  await expect(trace).toContainText(game.simulation)
   await expect(trace).toContainText(bridge.status)
   await expect(trace).toContainText(bridge.noReply)
   await expect(page.getByText(bridge.goals.crashed)).toBeVisible()
@@ -88,6 +88,59 @@ test('the bridge breaks once, and ten retries with real keys move the money once
   await page.keyboard.up('KeyW')
   await expect(page.getByText(bridge.goals.delivered)).toBeVisible()
   expect((await read(page)).returns).toBe(1)
+  expect(errors).toEqual([])
+})
+
+test('the bell starts a sweep, then shows every link', async ({ page }) => {
+  await begin(page, 5)
+  await page.keyboard.press('ArrowUp')
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.speed < 0.1)
+  const from = await read(page)
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('button', { name: game.skip })).toBeVisible()
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.bell === 'rung', null, { timeout: 40_000 })
+  const card = page.getByRole('region', { name: game.summit }), { contact } = profile
+  for (const [name, href] of [[start.resume, '/resume'], [contact.hireMe.label, contact.hireMe.href], [contact.startProject.label, contact.startProject.href], [game.links.github, contact.github], [game.links.linkedin, contact.linkedin], [game.links.email, `mailto:${contact.email}`]])
+    await expect(card.getByRole('link', { name })).toHaveAttribute('href', href)
+  expect((await read(page)).progress, 'stands still through the sweep').toBeCloseTo(from.progress, 0)
+
+  await page.keyboard.press('KeyE') // again, and skipped at once with a key
+  await expect(card).toBeHidden()
+  await page.keyboard.press('Space')
+  await expect(card).toBeVisible()
+  await page.keyboard.press('KeyS', { delay: 300 }) // walking on puts the card away
+  await expect(card).toBeHidden()
+  await expect(page.getByRole('button', { name: game.ring })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('with reduced motion the bell shows the links without a sweep', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await begin(page, 5)
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('region', { name: game.summit })).toBeVisible({ timeout: 2000 })
+  await expect(page.getByRole('button', { name: game.skip })).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('the trail map reaches every stop with keys alone', async ({ page }) => {
+  await begin(page)
+  const map = page.getByRole('dialog', { name: game.mapTitle })
+  for (const i of [5, 2, 4, 1, 3, 0]) {
+    await page.keyboard.press('KeyM')
+    await expect(map).toBeVisible()
+    await map.getByRole('button', { name: stops[i].name }).press('Enter')
+    await expect(map).toBeHidden()
+    await page.waitForFunction((n) => { const t = (window as TrekWindow).__trek!; return t.checkpoint === n && t.grounded }, i)
+  }
+  await page.keyboard.press('KeyM')
+  await page.keyboard.press('KeyM') // closes it again
+  await expect(map).toBeHidden()
+  await page.keyboard.press('KeyM')
+  await page.keyboard.press('Escape')
+  await expect(map).toBeHidden()
+  await expect(page.getByRole('dialog', { name: game.paused })).toBeHidden()
   expect(errors).toEqual([])
 })
 

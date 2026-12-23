@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { profile } from '../content/profile'
 import { cyclePerMetre, newPose, pose } from './player/pose'
 import { CHECKPOINTS, hasFallen, parseSaved, reach } from './state/checkpoints'
+import { useGame } from './state/store'
 import { groundAt } from './world/terrain'
 import { TRAIL_LENGTH, deckAt, progressAt, steer, trailAt } from './world/trail'
 
@@ -56,6 +57,27 @@ describe('checkpoints', () => {
   it('ignores bad saves', () => {
     expect(parseSaved('4')).toBe(4)
     for (const bad of [null, '', '9', '-1', 'NaN', '2.5']) expect(parseSaved(bad)).toBe(0)
+  })
+})
+
+describe('bell and trail map', () => {
+  const game = useGame.getState
+  it('rings only when the bell is in reach', () => {
+    game().use()
+    expect(game().bell).toBe('quiet')
+    useGame.setState({ atBell: true })
+    game().use()
+    expect(game().bell).toBe('ringing')
+  })
+  it('goes to any stop, up or down, and starts the payment over', () => {
+    useGame.setState({ paused: true, map: true })
+    game().pay('pick up')
+    for (const stop of [5, 1]) {
+      const { returns } = game()
+      game().visit(stop)
+      expect(game()).toMatchObject({ checkpoint: stop, returns: returns + 1, paused: false, map: false })
+      expect(game().payment.step).toBe('waiting')
+    }
   })
 })
 

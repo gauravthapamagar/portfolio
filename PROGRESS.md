@@ -7,7 +7,7 @@
 | 2. Grey world | Built, 23 Dec 2026. Gaurav still has to say if the walk is fun, and read the frame rate on his laptop and phone |
 | 3. Trailhead village | Built, 23 Dec 2026. Gaurav still has to read the frame rate on his laptop and phone |
 | 4. Broken bridge | Built, 23 Dec 2026. Gaurav still has to confirm the new wording, and read the frame rate on his laptop and phone |
-| 5. Summit and trail map | Not started |
+| 5. Summit and trail map | Built, 23 Dec 2026. Gaurav still has to confirm the new wording, and read the frame rate on his laptop and phone |
 | 6. Sound | Not started |
 | 7. Phones and speed | Not started |
 | 8. Launch check | Not started |
@@ -24,6 +24,27 @@
 - Phase 1 on a real Android phone, in Safari or Firefox, and with a screen reader.
 - "Hire me" and "Start a project" opening a real mail app.
 
+## Phase 5 numbers
+
+Run from start to summit with one fall, one retry and the bell, shadows included, in Chrome with a GPU, on the production build.
+
+| | 1440x900 | 390x844 | 844x390, sideways | Phone limit |
+| --- | --- | --- | --- | --- |
+| Most triangles | 115,288 | 99,458 | 118,356 | 120,000 |
+| Most draw calls | 75 | 68 | 77 | 80 |
+| Download, start screen and game | 1.9 MB | 1.8 MB | 1.8 MB | 3 MB |
+
+The busiest place is now the trail just after the bridge, 92 to 98 m along, not the village.
+
+## Open after phase 5
+
+- Gaurav to confirm the new words under `game` in `profile.ts`: "Ring the bell", "Skip", "Trail map", "Pick a stop to go straight there."
+- A sideways phone has 3 draw calls and about 1,600 triangles to spare. Phase 7 should free more.
+- On an upright phone the bell is off the right edge until it is rung. The "Ring the bell" button shows.
+- Picking a stop on the map starts the payment story over and makes that stop the saved checkpoint, even further down.
+- The flags are rolled up again after a page reload.
+- The bell is silent until phase 6.
+
 ## Phase 4 numbers
 
 Run from start to summit with one fall and one retry, shadows included, in Chrome with a GPU, on the production build.
@@ -39,11 +60,9 @@ The busiest place is still the village, 12 m along. The bridge itself needs at m
 ## Open after phase 4
 
 - Gaurav to confirm the new lines under `game.bridge` in `profile.ts`, above all the closing one: "If a reply gets lost, people can safely try again. Nobody pays twice."
-- A sideways phone still has only 2 draw calls and about 4,400 triangles to spare, at the village. Phase 5 must stay out of that view or free some first.
 - A bridge post passes in front of the trekker for a moment as the camera swings out.
 - The payment story is not saved. Reloading the page puts the parcel back at the start of the bridge.
 - A visitor can jump the gap instead of retrying. "Retry payment" then works from the far side and the parcel arrives.
-- The teahouse, tents, Candeo camp, stupa and summit cairn are still grey blocks, for phase 5.
 
 ## Phase 3 numbers
 

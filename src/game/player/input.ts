@@ -24,7 +24,13 @@ export function useKeys() {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const game = useGame.getState()
       const typing = (e.target as Element).closest?.('input,textarea,select,dialog,[role=dialog]')
+      if (e.code === 'KeyM' && !e.repeat && (game.map || !(game.paused || typing))) return useGame.setState({ map: !game.map, paused: !game.map, bell: game.bell === 'ringing' ? 'rung' : game.bell })
       if (game.paused || typing) return
+      if (game.bell === 'ringing') { // any key skips the sweep; keys still held from walking do not
+        if (e.repeat || e.key === 'Tab' || e.key === 'Shift') return
+        e.preventDefault()
+        return useGame.setState({ bell: 'rung' })
+      }
       if (e.code === 'Escape') {
         e.preventDefault()
         if (!e.repeat) useGame.setState({ paused: true })
@@ -42,7 +48,7 @@ export function useKeys() {
       }
     }
     const up = (e: KeyboardEvent) => { held.delete(e.code) }
-    const unsubscribe = useGame.subscribe((now, before) => { if (now.paused !== before.paused || now.returns !== before.returns) clearInput() })
+    const unsubscribe = useGame.subscribe((now, before) => { if (now.paused !== before.paused || (now.bell === 'ringing') !== (before.bell === 'ringing') || now.returns !== before.returns) clearInput() })
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', clearInput) // no stuck keys after switching tab

@@ -5,7 +5,8 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { profile } from '@/content/profile'
-import { COLOURS, GLOW, box, merge, part } from '../../world/build'
+import { COLOURS, GLOW, box, gable, merge, part } from '../../world/build'
+import Prop from '../../world/Prop'
 import { groundAt, hash, height } from '../../world/terrain'
 
 const { brick, roof, wood, stone, gold } = COLOURS
@@ -13,28 +14,23 @@ const TEMPLE = { x: -38.6, z: 28.6, turn: 0.15, size: 1.02 }
 const HOUSES = [{ x: -44.2, z: 29.6, turn: 0.45, size: 0.8 }, { x: -33.6, z: 30, turn: -0.12, size: 0.72 }]
 const SIGN = { x: -30.4, z: 32.3, turn: -0.5 }
 
-type Pieces = { solid: THREE.BufferGeometry[]; glow: THREE.BufferGeometry[] }
+type Pieces = THREE.BufferGeometry[]
 
 /** A carved window: wide lintel, sill, side wings and a lattice over the light. */
-function carvedWindow({ solid, glow }: Pieces, x: number, y: number, z: number) {
-  solid.push(
+function carvedWindow(p: Pieces, x: number, y: number, z: number) {
+  p.push(
     part(box(0.74, 0.8, 0.1), wood, { at: [x, y, z] }),
     part(box(1.02, 0.1, 0.18), wood, { at: [x, y + 0.42, z + 0.03] }),
     part(box(0.92, 0.09, 0.18), wood, { at: [x, y - 0.42, z + 0.03] }),
     part(box(0.035, 0.6, 0.03), wood, { at: [x, y, z + 0.1] }),
     part(box(0.5, 0.035, 0.03), wood, { at: [x, y, z + 0.1] }),
+    part(box(0.5, 0.58, 0.05), GLOW.window, { at: [x, y, z + 0.055] }),
   )
-  glow.push(part(box(0.5, 0.58, 0.05), GLOW.window, { at: [x, y, z + 0.055] }))
-}
-
-function gable(width: number, high: number, depth: number) {
-  const shape = new THREE.Shape([new THREE.Vector2(-width / 2, 0), new THREE.Vector2(width / 2, 0), new THREE.Vector2(0, high)])
-  return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
 }
 
 function house() {
-  const p: Pieces = { solid: [], glow: [] }
-  p.solid.push(
+  const p: Pieces = []
+  p.push(
     part(box(4.2, 0.9, 3.4), stone, { at: [0, -0.05, 0] }),
     part(box(3.7, 4.6, 2.9), brick, { at: [0, 2.6, 0] }),
     ...[1.9, 3.4].map((y) => part(box(3.85, 0.16, 3.05), wood, { at: [0, y, 0] })),
@@ -47,22 +43,22 @@ function house() {
     part(box(0.56, 0.12, 0.56), stone, { at: [1.3, 6.38, -0.7] }),
   )
   for (const x of [-1, 1]) {
-    p.solid.push(part(box(0.86, 1.3, 0.1), wood, { at: [x * 0.95, 1.05, 1.47] }), part(box(0.6, 1.1, 0.06), '#2c1a18', { at: [x * 0.95, 0.98, 1.51] }), part(box(1.15, 0.1, 0.2), wood, { at: [x * 0.95, 1.72, 1.5] }))
-    p.solid.push(part(box(0.1, 0.8, 0.74), wood, { at: [x * 1.87, 2.65, 0] }), part(box(0.1, 0.8, 0.74), wood, { at: [x * 1.87, 4.15, 0] }))
+    p.push(part(box(0.86, 1.3, 0.1), wood, { at: [x * 0.95, 1.05, 1.47] }), part(box(0.6, 1.1, 0.06), '#2c1a18', { at: [x * 0.95, 0.98, 1.51] }), part(box(1.15, 0.1, 0.2), wood, { at: [x * 0.95, 1.72, 1.5] }))
+    p.push(part(box(0.1, 0.8, 0.74), wood, { at: [x * 1.87, 2.65, 0] }), part(box(0.1, 0.8, 0.74), wood, { at: [x * 1.87, 4.15, 0] }))
   }
   for (const y of [2.65, 4.15]) for (const x of [-1.12, 0, 1.12]) carvedWindow(p, x, y, 1.47)
   return p
 }
 
 function temple() {
-  const p: Pieces = { solid: [], glow: [] }
+  const p: Pieces = []
   const shine = '#ffc858'
-  ;[5.6, 4.7, 3.8].forEach((w, i) => p.solid.push(part(box(w, i ? 0.55 : 1.4, w), '#a8604a', { at: [0, i ? i * 0.5 + 0.25 : -0.17, 0] })))
-  for (let i = 0; i < 4; i++) p.solid.push(part(box(1.5, 0.28, 0.42), stone, { at: [0, 0.28 + i * 0.27, 3.2 - i * 0.36] })) // front steps
-  for (const x of [-1, 1]) p.solid.push(part(box(0.34, 0.62, 0.5), stone, { at: [x * 1.05, 1.02, 2.5] }), part(new THREE.IcosahedronGeometry(0.24, 0), stone, { at: [x * 1.05, 1.5, 2.55] })) // guardians
+  ;[5.6, 4.7, 3.8].forEach((w, i) => p.push(part(box(w, i ? 0.55 : 1.4, w), '#a8604a', { at: [0, i ? i * 0.5 + 0.25 : -0.17, 0] })))
+  for (let i = 0; i < 4; i++) p.push(part(box(1.5, 0.28, 0.42), stone, { at: [0, 0.28 + i * 0.27, 3.2 - i * 0.36] })) // front steps
+  for (const x of [-1, 1]) p.push(part(box(0.34, 0.62, 0.5), stone, { at: [x * 1.05, 1.02, 2.5] }), part(new THREE.IcosahedronGeometry(0.24, 0), stone, { at: [x * 1.05, 1.5, 2.55] })) // guardians
   let y = 1.5
   for (const [w, h, r] of [[2.3, 1.7, 2.75], [1.65, 1.15, 2.1], [1.05, 0.95, 1.45]]) {
-    p.solid.push(
+    p.push(
       part(box(w, h, w), brick, { at: [0, y + h / 2, 0] }),
       part(new THREE.CylinderGeometry(r * 1.42, r * 1.42, 0.12, 4), shine, { at: [0, y + h, 0], turn: [0, Math.PI / 4, 0] }),
       part(new THREE.CylinderGeometry(w * 0.42, r * 1.4, 0.95, 4), roof, { at: [0, y + h + 0.52, 0], turn: [0, Math.PI / 4, 0] }),
@@ -70,41 +66,40 @@ function temple() {
       part(box(w * 0.4 + 0.6, 0.11, 0.2), gold, { at: [0, y + h * 0.7 + 0.14, w / 2 + 0.05] }),
       part(box(0.04, h * 0.6, 0.04), wood, { at: [0, y + h * 0.4, w / 2 + 0.09] }),
     )
-    p.glow.push(part(box(w * 0.4, h * 0.6, 0.06), GLOW.window, { at: [0, y + h * 0.4, w / 2 + 0.05] }))
+    p.push(part(box(w * 0.4, h * 0.6, 0.06), GLOW.window, { at: [0, y + h * 0.4, w / 2 + 0.05] }))
     // Carved struts under each roof, on all four sides
     const out = (r - w / 2) * 0.62, drop = h * 0.42
     for (let side = 0; side < 4; side++) {
       const face = part(box(0.09, Math.hypot(out, drop), 0.09), gold, { at: [0, 0, 0], turn: [Math.atan2(out, drop), 0, 0] })
-      for (const x of [-0.42, 0.42]) p.solid.push(face.clone().translate(x * w, y + h - drop / 2 - 0.05, w / 2 + out / 2).rotateY((side * Math.PI) / 2))
+      for (const x of [-0.42, 0.42]) p.push(face.clone().translate(x * w, y + h - drop / 2 - 0.05, w / 2 + out / 2).rotateY((side * Math.PI) / 2))
       face.dispose()
     }
     // Upturned corners
     for (let k = 0; k < 4; k++) {
       const a = Math.PI / 4 + (k * Math.PI) / 2
-      p.solid.push(part(new THREE.ConeGeometry(0.09, 0.42, 4), shine, { at: [Math.cos(a) * r * 1.4, y + h + 0.17, Math.sin(a) * r * 1.4] }))
+      p.push(part(new THREE.ConeGeometry(0.09, 0.42, 4), shine, { at: [Math.cos(a) * r * 1.4, y + h + 0.17, Math.sin(a) * r * 1.4] }))
     }
     y += h + 0.85
   }
-  p.solid.push(part(new THREE.CylinderGeometry(0.3, 0.42, 0.2, 8), shine, { at: [0, y - 0.02, 0] }), part(new THREE.SphereGeometry(0.22, 7, 5), shine, { at: [0, y + 0.16, 0] }), part(new THREE.ConeGeometry(0.17, 1.15, 8), shine, { at: [0, y + 0.75, 0] }))
+  p.push(part(new THREE.CylinderGeometry(0.3, 0.42, 0.2, 8), shine, { at: [0, y - 0.02, 0] }), part(new THREE.SphereGeometry(0.22, 7, 5), shine, { at: [0, y + 0.16, 0] }), part(new THREE.ConeGeometry(0.17, 1.15, 8), shine, { at: [0, y + 0.75, 0] }))
   return p
 }
 
 function buildVillage() {
-  const solid: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = []
+  const all: Pieces = []
   const stand = (p: Pieces, { x, z, turn, size }: typeof TEMPLE, sink: number) => {
     const place = { at: [x, height(x, z) - sink, z] as [number, number, number], turn: [0, turn, 0] as [number, number, number], size: [size, size, size] as [number, number, number] }
-    solid.push(merge(p.solid, place))
-    glow.push(merge(p.glow, place))
+    all.push(merge(p, place))
   }
   stand(temple(), TEMPLE, 0.3)
   HOUSES.forEach((h) => stand(house(), h, 0.2))
-  solid.push(merge([
+  all.push(merge([
     part(new THREE.CylinderGeometry(0.07, 0.1, 2.6, 6), '#7a4a33', { at: [0, 1.1, 0] }),
     part(new THREE.CylinderGeometry(0, 0.16, 0.2, 6), roof, { at: [0, 2.48, 0] }),
     part(box(2.3, 0.94, 0.09), '#8d5533', { at: [0, 1.78, 0.09] }),
     ...[0, 1, 2, 3].map((i) => part(new THREE.IcosahedronGeometry(0.24, 0), stone, { at: [Math.cos(i * 1.6) * 0.24, 0, Math.sin(i * 1.6) * 0.24], turn: [i, i, 0] })),
   ], { at: [SIGN.x, height(SIGN.x, SIGN.z), SIGN.z], turn: [0, SIGN.turn, 0] }))
-  return { solid: merge(solid), glow: merge(glow) }
+  return merge(all)
 }
 
 /** The sign's words, drawn with the site's own font. Hud.tsx has the same words as real text for screen readers. */
@@ -162,16 +157,14 @@ function Smoke() {
 }
 
 export default function Trailhead() {
-  const { solid, glow } = useMemo(() => buildVillage(), [])
   const sign = useMemo(() => drawSign(), [])
-  useEffect(() => () => { solid.dispose(); glow.dispose(); sign.dispose() }, [solid, glow, sign])
+  useEffect(() => () => sign.dispose(), [sign])
   return (
     <>
       <RigidBody type="fixed" colliders={false}>
         {SOLID.map(([x, z, turn, w, h, d], i) => <CuboidCollider key={i} position={[x, groundAt(x, z) + h / 2 - 0.3, z]} rotation={[0, turn, 0]} args={[w / 2, h / 2, d / 2]} />)}
       </RigidBody>
-      <mesh geometry={solid} castShadow receiveShadow><meshStandardMaterial vertexColors flatShading roughness={0.92} /></mesh>
-      <mesh geometry={glow}><meshBasicMaterial vertexColors /></mesh>
+      <Prop build={buildVillage} />
       <group position={[SIGN.x, height(SIGN.x, SIGN.z), SIGN.z]} rotation-y={SIGN.turn}>
         <mesh position={[0, 1.78, 0.14]} receiveShadow><planeGeometry args={[2.2, 0.825]} /><meshStandardMaterial map={sign} roughness={0.9} /></mesh>
       </group>

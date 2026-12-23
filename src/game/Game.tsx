@@ -48,6 +48,7 @@ function TapToWalk() {
     const canvas = gl.domElement
     let last = 0
     const tap = (e: MouseEvent) => {
+      if (useGame.getState().bell === 'ringing') return useGame.setState({ bell: 'rung' }) // skips the sweep
       const box = canvas.getBoundingClientRect()
       ray.setFromCamera(pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), camera)
       for (let far = 1; far < 60; far += 0.2) {
@@ -83,7 +84,7 @@ function LostContext({ onFail }: { onFail: () => void }) {
 }
 
 // Set before the first render, so the trekker starts at the saved checkpoint
-const begin = () => useGame.setState({ ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, checkpoint: loadCheckpoint() })
+const begin = () => useGame.setState({ ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, map: false, bell: 'quiet', atBell: false, checkpoint: loadCheckpoint() })
 
 export default function Game({ onLeave, onFail }: { onLeave: () => void; onFail: () => void }) {
   useState(begin)

@@ -9,6 +9,9 @@ const SAVE = 'the-climb:checkpoint'
 export const loadCheckpoint = () => { try { return parseSaved(localStorage.getItem(SAVE)) } catch { return 0 } }
 const save = (checkpoint: number) => { try { localStorage.setItem(SAVE, String(checkpoint)) } catch {} }
 
+/** With reduced motion the camera never sweeps. */
+const calm = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
 type State = {
   ready: boolean
   moved: boolean
@@ -21,9 +24,17 @@ type State = {
   payment: Payment
   /** The trekker is at the bridge, so its panels show. */
   atBridge: boolean
+  /** The trail map is open. The game is paused too. */
+  map: boolean
+  /** `ringing` while the camera sweeps round the summit, then `rung` while the links show, then `done` once the visitor walks on. */
+  bell: 'quiet' | 'ringing' | 'rung' | 'done'
+  /** The trekker can reach the bell. */
+  atBell: boolean
   pay: (event: PaymentEvent) => void
   /** E, Enter, or a tap on the prompt. */
   use: () => void
+  /** Straight to a stop, from the trail map. */
+  visit: (stop: number) => void
   arrive: (checkpoint: number) => void
   goBack: (message?: string) => void
   restart: () => void
@@ -40,15 +51,24 @@ export const useGame = create<State>()((set, get) => ({
   message: '',
   payment: newPayment(),
   atBridge: false,
+  map: false,
+  bell: 'quiet',
+  atBell: false,
   pay: (event) => {
     const { payment, message } = get(), now = next(payment, event)
     if (now === payment) return
     const { broke, paid } = profile.game.bridge
     set({ payment: now, message: event === 'halfway' ? broke : payment.step === 'crashed' ? paid : message })
   },
-  use: () => { if (get().atBridge && canRetry(get().payment)) get().pay('retry') },
+  use: () => {
+    const { atBell, atBridge, payment } = get()
+    if (atBell) set({ bell: calm() ? 'rung' : 'ringing', message: '' })
+    else if (atBridge && canRetry(payment)) get().pay('retry')
+  },
+  // The payment story starts over, so a parcel never follows the trekker off the bridge
+  visit: (stop) => { save(stop); set((s) => ({ checkpoint: stop, payment: newPayment(), returns: s.returns + 1, moved: true, paused: false, map: false, message: '' })) },
   arrive: (checkpoint) => { save(checkpoint); set({ checkpoint, message: checkpoint < CHECKPOINTS.length - 1 ? profile.game.reached : '' }) },
   goBack: (message = '') => set((s) => ({ returns: s.returns + 1, paused: false, message })),
-  restart: () => { save(0); set((s) => ({ checkpoint: 0, payment: newPayment(), returns: s.returns + 1, paused: false, message: '' })) },
+  restart: () => { save(0); set((s) => ({ checkpoint: 0, payment: newPayment(), bell: 'quiet', returns: s.returns + 1, paused: false, message: '' })) },
   say: (message) => set({ message }),
 }))

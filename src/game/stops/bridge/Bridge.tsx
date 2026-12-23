@@ -7,7 +7,8 @@ import { CuboidCollider, RigidBody, TrimeshCollider } from '@react-three/rapier'
 import { CHECKPOINTS } from '../../state/checkpoints'
 import { useGame } from '../../state/store'
 import { trekker } from '../../state/trekker'
-import { COLOURS, box, flutters, merge, part } from '../../world/build'
+import { COLOURS, box, flagRope, merge, part } from '../../world/build'
+import Prop from '../../world/Prop'
 import { hash, height, smooth } from '../../world/terrain'
 import { BRIDGE, GORGE, crossed, deckHeight, progressAt, trailAt } from '../../world/trail'
 
@@ -47,10 +48,7 @@ function strip(a: number, b: number) {
   return args
 }
 
-const FLAGS = ['#2f6fd0', '#e9e2dc', '#e0342f', '#2fa65a', '#ffc62e'] // blue, white, red, green, yellow, in that order
-const ropeAt = (t: number) => at(t, -1.2).setY(from.y + (to.y - from.y) * t + 2.75 - Math.sin(Math.PI * t) * 1.35)
-
-/** Posts, cables, the flag rope, the stand on the far side and the river. */
+/** Posts, cables, the prayer flags, the stand on the far side and the river. */
 function buildStill() {
   const cable = '#55485c', pieces: THREE.BufferGeometry[] = []
   const tube = (points: THREE.Vector3[], r: number, colour: string) => pieces.push(part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 22, r, 4), colour))
@@ -65,7 +63,8 @@ function buildStill() {
       pieces.push(part(box(0.66, 0.22, 0.66), COLOURS.roof, { at: at(t, s * 1.2, 2.8).toArray(), turn: [0, YAW, 0] }))
     }
   }
-  tube(steps.map(ropeAt), 0.025, '#f5e3cf')
+  const { rope, flags } = flagRope(at(0, -1.2).setY(from.y + 2.75), at(1, -1.2).setY(to.y + 2.75), 26, 1.35, 0.46)
+  pieces.push(rope, ...flags)
   const y = height(STAND.x, STAND.z)
   pieces.push(part(box(0.75, 0.9, 0.75), COLOURS.stone, { at: [STAND.x, y + 0.3, STAND.z], turn: [0, YAW, 0] }), part(box(0.95, 0.14, 0.95), COLOURS.gold, { at: [STAND.x, y + 0.8, STAND.z], turn: [0, YAW, 0] }))
   const river = new THREE.PlaneGeometry(6, 40, 3, 20).rotateX(-Math.PI / 2)
@@ -76,19 +75,6 @@ function buildStill() {
   }
   pieces.push(part(river, '#58c7d8'))
   return merge(pieces)
-}
-
-function buildFlags() {
-  const count = 26, size = 0.46, drops: number[] = []
-  const g = merge(Array.from({ length: count }, (_, i) => {
-    const flag = new THREE.PlaneGeometry(size, size * 1.15, 4, 1).toNonIndexed()
-    const p = flag.getAttribute('position')
-    for (let k = 0; k < p.count; k++) drops.push(p.getY(k) < 0 ? 1 : 0)
-    const rope = ropeAt((i + 0.5) / count)
-    return part(flag, FLAGS[i % 5], { at: [rope.x, rope.y - size * 0.57, rope.z], turn: [0, YAW, 0] })
-  }))
-  g.setAttribute('drop', new THREE.Float32BufferAttribute(drops, 1))
-  return g
 }
 
 /** A wrapped parcel with a light on top. The light is the payment. */
@@ -174,8 +160,7 @@ function Parcel() {
 
 export default function Bridge() {
   const down = useGame((s) => s.payment.step === 'crashed')
-  const { still, flags, strips } = useMemo(() => ({ still: buildStill(), flags: buildFlags(), strips: [strip(-landing, BREAK_FROM), strip(BREAK_TO, 1), strip(BREAK_FROM, BREAK_TO)] }), [])
-  useEffect(() => () => { still.dispose(); flags.dispose() }, [still, flags])
+  const strips = useMemo(() => [strip(-landing, BREAK_FROM), strip(BREAK_TO, 1), strip(BREAK_FROM, BREAK_TO)], [])
   useFrame(() => {
     const game = useGame.getState()
     const s = progressAt(trekker.x, trekker.y - 1, trekker.z), t = crossed(trekker.x, trekker.z)
@@ -192,8 +177,7 @@ export default function Bridge() {
         {strips.map((args, i) => (i < 2 || !down) && <TrimeshCollider key={i} args={args} />)}
         {[0, 1].map((t) => [-1.25, 1.25].map((s) => <CuboidCollider key={`${t}${s}`} position={at(t, s, 1).toArray()} rotation={[0, YAW, 0]} args={[0.25, 2, 0.25]} />))}
       </RigidBody>
-      <mesh geometry={still} castShadow receiveShadow><meshStandardMaterial vertexColors flatShading roughness={0.85} /></mesh>
-      <mesh geometry={flags} castShadow><meshStandardMaterial ref={flutters} vertexColors flatShading roughness={0.9} side={THREE.DoubleSide} /></mesh>
+      <Prop build={buildStill} />
       <Planks />
       <Parcel />
     </>

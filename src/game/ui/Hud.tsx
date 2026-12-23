@@ -2,10 +2,14 @@
 // Panels over the canvas. Real HTML, so keyboards and screen readers can use it.
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
+import { FaGithub, FaLinkedin } from 'react-icons/fa6'
+import { Mail } from 'lucide-react'
 import { profile } from '@/content/profile'
 import { useGame } from '../state/store'
 import { input } from '../player/input'
 import { AMOUNT, KEY, canRetry } from '../stops/bridge/payment'
+import Dialog from './Dialog'
+import TrailMap from './TrailMap'
 import { stats } from './stats'
 
 const { game: copy, stops, start } = profile
@@ -40,16 +44,11 @@ function Message() {
 }
 
 function Pause({ touch, onLeave }: { touch: boolean; onLeave: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const paused = useGame((s) => s.paused)
+  const open = useGame((s) => s.paused && !s.map)
   const debug = useGame((s) => s.debug)
   const { goBack, restart } = useGame.getState()
-  useEffect(() => {
-    if (paused) dialog.current?.showModal()
-    else dialog.current?.close()
-  }, [paused])
   return (
-    <dialog ref={dialog} aria-label={copy.paused} onClose={() => useGame.setState({ paused: false })} className={`${panel} m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100vw-2rem))] overflow-auto p-6 backdrop:bg-ink/60`}>
+    <Dialog open={open} label={copy.paused} className="w-[min(26rem,calc(100vw-2rem))]">
       <h2 className="mb-4 text-2xl font-extrabold">{copy.paused}</h2>
       <Controls touch={touch} />
       <div className="mt-5 grid gap-2.5">
@@ -62,7 +61,7 @@ function Pause({ touch, onLeave }: { touch: boolean; onLeave: () => void }) {
           ))}
         </div>
       </div>
-    </dialog>
+    </Dialog>
   )
 }
 
@@ -83,6 +82,41 @@ function Debug() {
   return <pre ref={box} className={`${panel} absolute top-80 right-4 px-4 py-3 font-mono text-sm leading-relaxed`} />
 }
 
+/** Everything the climb was for. Shown once the bell has rung. */
+function Links() {
+  const { email, github, linkedin, hireMe, startProject } = profile.contact
+  const { links } = copy
+  return (
+    <section aria-label={copy.summit} className={`${panel} absolute bottom-6 left-4 w-96 p-5 short:bottom-3 short:py-3 max-sm:right-4 max-sm:w-auto max-sm:p-4`}>
+      <h2 className="text-2xl font-extrabold max-sm:text-xl">{copy.summit}</h2>
+      <p className="text-lilac">{profile.availability}</p>
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <a className="btn btn-main px-2!" href={hireMe.href}>{hireMe.label}</a>
+        <a className="btn btn-main px-2!" href={startProject.href}>{startProject.label}</a>
+        <Link className="btn col-span-2" href="/resume">{start.resume}</Link>
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-5 font-semibold">
+        {([[links.github, github, FaGithub], [links.linkedin, linkedin, FaLinkedin], [links.email, `mailto:${email}`, Mail]] as const).map(([label, href, Icon]) => (
+          <li key={label}><a className="inline-flex min-h-11 items-center gap-2 underline decoration-lilac underline-offset-4 hover:decoration-sun" href={href}><Icon size={18} aria-hidden />{label}</a></li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** The things E and R do right now, as buttons. */
+function Prompts({ list, touch }: { list: (readonly [key: string, label: string, action: () => void])[]; touch: boolean }) {
+  return (
+    <div className="absolute bottom-6 left-4 flex flex-wrap gap-2 max-sm:right-28">
+      {list.slice(0, touch ? 1 : 2).map(([key, label, action]) => (
+        <button key={key} className={`${panel} flex min-h-12 items-center gap-2 px-3 font-bold hover:text-sun`} onClick={(e) => { e.currentTarget.blur(); action() }}>
+          {!touch && <kbd className="rounded-md bg-white px-2 py-0.5 font-sans text-sm font-extrabold text-ink">{key}</kbd>}{label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** What the pretend payment server did, row by row. */
 function Trace() {
   const { step, attempts, ledger } = useGame((s) => s.payment)
@@ -99,7 +133,7 @@ function Trace() {
   if (step === 'waiting') return null
   return (
     <section aria-label={words.trace} className={`${panel} absolute top-20 right-4 w-88 px-4 py-3 short:w-80 short:py-2 max-sm:top-41 max-sm:left-4 max-sm:w-auto`}>
-      <h2 className="font-extrabold">{words.trace} <span className="font-medium text-lilac">{words.simulation}</span></h2>
+      <h2 className="font-extrabold">{words.trace} <span className="font-medium text-lilac">{copy.simulation}</span></h2>
       <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-[0.8rem] leading-relaxed compact:text-xs">
         {list.map(([name, value, colour = '']) => <div key={name} className={`contents ${name === rows.result ? 'compact:hidden' : ''}`}><dt>{name}</dt><dd className={colour}>{value}</dd></div>)}
       </dl>
@@ -109,42 +143,40 @@ function Trace() {
 }
 
 export default function Hud({ onLeave }: { onLeave: () => void }) {
-  const { ready, moved, paused, checkpoint, debug, atBridge, payment } = useGame()
+  const { ready, moved, paused, checkpoint, debug, atBridge, payment, bell, atBell } = useGame()
   const { bridge } = copy
   const touch = matchMedia('(pointer: coarse)').matches
   const { use, goBack } = useGame.getState()
   if (!ready) return null
-  const summit = checkpoint === stops.length - 1
+  // Nothing but the view while the camera sweeps
+  if (bell === 'ringing') return <button className={`${panel} absolute right-4 bottom-6 min-h-12 px-5 font-bold hover:text-sun`} onClick={() => useGame.setState({ bell: 'rung' })}>{copy.skip}</button>
+  const summit = checkpoint === stops.length - 1, stop = stops[atBridge ? BRIDGE : checkpoint]
   return (
     <div className="pointer-events-none absolute inset-0 text-white [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
       <div className={`${panel} absolute top-4 left-4 max-w-80 py-2.5 pr-4 pl-2.5 leading-tight max-sm:right-24`}>
         <div className="flex items-center gap-3">
           <b className="grid size-9 shrink-0 place-items-center rounded-lg bg-sun text-lg font-extrabold text-ink">{(atBridge ? BRIDGE : checkpoint) + 1}</b>
           <span>
-            <b className="block">{stops[atBridge ? BRIDGE : checkpoint].name}</b>
+            <b className="block">{stop.name} {'simulation' in stop && <span className="font-medium text-lilac">{copy.simulation}</span>}</b>
             <span className="block text-sm text-lilac">{summit ? copy.top : `${copy.next} ${stops[checkpoint + 1].name}`}</span>
           </span>
         </div>
         <p role="status" className={atBridge ? 'mt-2 pl-0.5 leading-snug' : 'sr-only'}>{atBridge && bridge.goals[payment.step]}</p>
       </div>
-      <button className={`${panel} absolute top-4 right-4 min-h-12 px-4 font-bold hover:text-sun`} onClick={() => useGame.setState({ paused: true })}>{copy.menu}</button>
+      <div className="absolute top-4 right-4 flex flex-row-reverse gap-2 max-sm:flex-col">
+        {([[copy.menu, { paused: true }], [copy.map, { paused: true, map: true }]] as const).map(([label, change]) => <button key={label} className={`${panel} min-h-12 px-4 font-bold hover:text-sun`} onClick={() => useGame.setState(change)}>{label}</button>)}
+      </div>
       {debug && <Debug />}
       {!moved && !paused && <div className={`${panel} absolute bottom-6 left-4 p-4 max-sm:right-4`}><Controls touch={touch} /></div>}
-      {touch && moved && <button className={`${panel} absolute right-4 bottom-6 size-20 rounded-full! font-bold select-none`} onPointerDown={() => { input.jump = true }}>{copy.jump}</button>}
+      {touch && moved && !(atBell && bell === 'rung') && <button className={`${panel} absolute right-4 bottom-6 size-20 rounded-full! font-bold select-none`} onPointerDown={() => { input.jump = true }}>{copy.jump}</button>}
       {atBridge && <Trace />}
-      {atBridge && moved && canRetry(payment) && (
-        <div className="absolute bottom-6 left-4 flex flex-wrap gap-2 max-sm:right-28">
-          {([['E', payment.step === 'crashed' ? bridge.retry : bridge.again, use], ['R', copy.back, () => goBack()]] as const).slice(0, touch ? 1 : 2).map(([key, label, action]) => (
-            <button key={key} className={`${panel} flex min-h-12 items-center gap-2 px-3 font-bold hover:text-sun`} onClick={(e) => { e.currentTarget.blur(); action() }}>
-              {!touch && <kbd className="rounded-md bg-white px-2 py-0.5 font-sans text-sm font-extrabold text-ink">{key}</kbd>}{label}
-            </button>
-          ))}
-        </div>
-      )}
-      {summit && !atBridge && <div className={`${panel} absolute bottom-6 left-4 grid gap-3 p-4 max-sm:right-28`}><b>{copy.summit}</b><Link className="btn btn-main" href="/resume">{start.resume}</Link></div>}
+      {atBridge && moved && canRetry(payment) && <Prompts touch={touch} list={[['E', payment.step === 'crashed' ? bridge.retry : bridge.again, use], ['R', copy.back, () => goBack()]]} />}
+      {atBell && bell !== 'rung' && moved && <Prompts touch={touch} list={[['E', copy.ring, use]]} />}
+      {atBell && bell === 'rung' && <Links />}
       {checkpoint === 0 && <p className="sr-only">{copy.sign.join(' ')}</p>}
       <Message />
       <Pause touch={touch} onLeave={onLeave} />
+      <TrailMap />
     </div>
   )
 }

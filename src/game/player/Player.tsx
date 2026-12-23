@@ -9,7 +9,7 @@ import { CHECKPOINTS, hasFallen, reach } from '../state/checkpoints'
 import { useGame } from '../state/store'
 import { trekker } from '../state/trekker'
 import { groundAt, smooth, terrainAt } from '../world/terrain'
-import { crossed, progressAt, steer, toCentre, trailAt } from '../world/trail'
+import { SUMMIT, crossed, progressAt, steer, toCentre, trailAt } from '../world/trail'
 import { cyclePerMetre, newPose, pose } from './pose'
 import Trekker, { apply, type Rig } from './Trekker'
 import { stats } from '../ui/stats'
@@ -53,10 +53,22 @@ function sees(p: THREE.Vector3, from: THREE.Vector3) {
 const OPENING = { from: new THREE.Vector3(-29.2, 7.6, 43), to: new THREE.Vector3(-38.4, 5.9, 29), temple: { x: -38.6, z: 28.6 } }
 const GLIDE_SECONDS = 2.2
 
+// The sweep after the bell rings: out over the valley, then to the view in reference/4-summit.png. It holds until the visitor moves.
+const SWEEP_SECONDS = 4
+const HERO = { turn: 1.45, away: 14.5, up: 2.6 }
+const sweep = { turn: 0, away: 0, up: 0, look: new THREE.Vector3() }
+function aimSweep(seconds: number, portrait: boolean) {
+  const u = Math.min(1, seconds / SWEEP_SECONDS), e = smooth(0, 1, u), out = Math.sin(Math.PI * u)
+  const turn = sweep.turn + (HERO.turn - sweep.turn) * e
+  const away = sweep.away + (HERO.away * (portrait ? 1.45 : 1) - sweep.away) * e + out * 9
+  goal.set(SUMMIT.x + Math.cos(turn) * away, SUMMIT.y + sweep.up + (HERO.up - sweep.up) * e + out * 5, SUMMIT.z + Math.sin(turn) * away)
+  look.set(SUMMIT.x - (portrait ? -1 : 2.6), SUMMIT.y + (portrait ? 0.7 : 2.4), SUMMIT.z).lerpVectors(sweep.look, look, e)
+}
+
 export default function Player() {
   const body = useRef<EcctrlHandle>(null)
   const figure = useRef<THREE.Group>(null)
-  const fast = useRef({ progress: 0, snap: 3, squash: 0, air: 0, still: 0, stuck: 0, cycle: 0, glide: 1, calm: false })
+  const fast = useRef({ progress: 0, snap: 3, squash: 0, air: 0, still: 0, stuck: 0, cycle: 0, glide: 1, sweep: -1, calm: false })
   const rig = useRef<Rig | null>(null)
   const joints = useRef(newPose())
   const { world } = useRapier()
@@ -79,10 +91,14 @@ export default function Player() {
       const opening = checkpoint === 0 && !moved && !query.matches // no camera sweep with reduced motion
       if (opening) ahead.set(OPENING.temple.x, 0, OPENING.temple.z) // look at the temple, otherwise up the trail
       h.body.setRotation(turned.setFromAxisAngle(UP, Math.atan2(ahead.x - spot.x, ahead.z - spot.z)), true)
-      Object.assign(fast.current, { progress: s, snap: 3, still: 0, glide: opening ? 0 : 1 })
+      h.setForwardDir(look.set(ahead.x - spot.x, 0, ahead.z - spot.z).normalize()) // with lockForward, the way it faces when standing
+      Object.assign(fast.current, { progress: s, snap: 3, still: 0, sweep: -1, glide: opening ? 0 : 1 })
     }
     place()
-    const unsubscribe = useGame.subscribe((now, before) => { if (now.returns !== before.returns) place() })
+    const unsubscribe = useGame.subscribe((now, before) => {
+      if (now.returns !== before.returns) place()
+      if (now.bell === 'ringing' && before.bell !== 'ringing') fast.current.sweep = 0
+    })
     return () => { query.removeEventListener('change', update); unsubscribe() }
   }, [])
 
@@ -138,6 +154,7 @@ export default function Player() {
     if (move.forward || move.jump) {
       f.still = 0
       if (!game.moved) useGame.setState({ moved: true })
+      if (game.bell === 'rung') useGame.setState({ bell: 'done' })
     } else if (f.still < IDLE_SECONDS && (f.still += dt) >= IDLE_SECONDS) game.say(profile.game.idle)
 
 
@@ -167,7 +184,21 @@ export default function Player() {
       goal.copy(OPENING.from)
       look.copy(OPENING.to)
     } else f.glide = Math.min(1, f.glide + dt / GLIDE_SECONDS)
-    if (f.snap) {
+    if (f.sweep === 0) {
+      const { x, y, z } = camera.position
+      Object.assign(sweep, { turn: Math.atan2(z - SUMMIT.z, x - SUMMIT.x), away: Math.hypot(x - SUMMIT.x, z - SUMMIT.z), up: y - SUMMIT.y })
+      sweep.look.copy(aimed)
+    }
+    const skipped = f.sweep < SWEEP_SECONDS && game.bell !== 'ringing'
+    if (f.sweep >= 0 && (skipped || move.forward || move.jump)) Object.assign(f, { sweep: -1, glide: 0 }) // eases back behind the trekker
+    if (f.sweep >= 0) {
+      f.sweep += dt
+      aimSweep(f.sweep, portrait)
+      camera.position.copy(goal)
+      aimed.copy(look)
+      camera.fov += (fov - camera.fov) * (1 - Math.exp(-3 * dt))
+      if (f.sweep >= SWEEP_SECONDS && game.bell === 'ringing') useGame.setState({ bell: 'rung' })
+    } else if (f.snap) {
       camera.position.copy(goal)
       aimed.copy(look)
       camera.fov = fov
@@ -199,14 +230,14 @@ export default function Player() {
       const ray = { origin: from, dir: { x: (to.x - from.x) / far, y: (to.y - from.y) / far, z: (to.z - from.z) / far } }
       Object.assign(window, { __trek: {
         x: p.x, y: p.y, z: p.z, speed: h!.moveSpeed, grounded: h!.isOnGround, progress: f.progress, distance,
-        checkpoint: useGame.getState().checkpoint, payment: useGame.getState().payment, atBridge: useGame.getState().atBridge, returns: useGame.getState().returns,
+        checkpoint: useGame.getState().checkpoint, payment: useGame.getState().payment, atBridge: useGame.getState().atBridge, bell: useGame.getState().bell, atBell: useGame.getState().atBell, returns: useGame.getState().returns,
         seen: !world.castRay(ray as never, far, true, undefined, undefined, undefined, h!.body), triangles: stats.triangles, calls: stats.calls, frames: stats.frames,
       } })
     }
   })
 
   return (
-    <Ecctrl ref={body} capsuleHalfHeight={0.55} maxWalkVel={2} maxRunVel={5} enableToggleRun={false} useCustomForward slopeMaxAngle={0.9}>
+    <Ecctrl ref={body} capsuleHalfHeight={0.55} maxWalkVel={2} maxRunVel={5} enableToggleRun={false} useCustomForward lockForward slopeMaxAngle={0.9}>
       <group ref={figure} position-y={-STAND}><Trekker ref={rig} /></group>
     </Ecctrl>
   )
