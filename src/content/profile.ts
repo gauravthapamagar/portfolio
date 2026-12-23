@@ -1,0 +1,133 @@
+// Every personal fact and line of copy, used by the resume page and the game.
+// Confirmed by Gaurav on 23 Dec 2026. Do not add a fact he has not confirmed.
+
+const email = 'gauravthapa926@gmail.com'
+
+const mailto = (subject: string, lines: string[]) =>
+  `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\r\n\r\n'))}`
+
+export const profile = {
+  name: 'Gaurav Thapa',
+  role: 'Software Engineer',
+  pageTitle: 'Gaurav Thapa | Software Engineer',
+
+  // Approved wording, use it word for word
+  start: {
+    title: 'The Climb',
+    lead: 'Software engineer. I take ideas all the way to launch.',
+    text: 'Play The Climb, or take the shortcut to my resume. No oxygen needed.',
+    play: 'Start the climb',
+    resume: 'View resume',
+    contact: 'Contact',
+  },
+
+  availability: 'Open to remote roles and client projects.',
+
+  contact: {
+    email,
+    github: 'https://github.com/gauravthapamagar',
+    linkedin: 'https://linkedin.com/in/gauravthapamagar',
+    hireMe: {
+      label: 'Hire me',
+      href: mailto('Software engineer role', ['Hi Gaurav,', 'Company and role:', 'Team and time zone:', 'Link to the job post:']),
+    },
+    startProject: {
+      label: 'Start a project',
+      href: mailto('New project', ['Hi Gaurav,', 'What I need built:', 'When I need it:', 'Budget range:']),
+    },
+  },
+
+  // Set to the file's public path once the new resume PDF exists
+  resumePdf: null as string | null,
+
+  experience: [
+    {
+      company: 'CareGene AI',
+      role: 'Software Engineer',
+      period: 'Feb 2026 to present',
+      note: 'Software Engineer since May 2026. Joined as an intern in February.',
+      // Only role and languages here. Never describe how CareGene's systems are built.
+      points: ['iOS work in Swift on the CareGene Health app', 'Backend work in Java and Spring Boot'],
+      link: { label: 'CareGene Health on the App Store', href: 'https://apps.apple.com/us/app/caregene-health/id6759856949' },
+    },
+    {
+      company: 'Sriyog Consulting',
+      role: 'Next.js Intern',
+      period: 'May 2025 to Sep 2025',
+      points: [
+        'Built and maintained a full-stack marketing website in Next.js',
+        'Turned detailed designs into responsive pages and connected them to REST APIs',
+        'Mentored junior interns on Next.js and Git',
+      ],
+    },
+    {
+      company: 'Crystal Aims Academy',
+      role: 'Web Development Instructor',
+      period: 'Jun 2024 to Aug 2024',
+      points: [
+        'Taught a two-month course in HTML, CSS and JavaScript',
+        'Designed the curriculum, and gave one-on-one mentoring and code reviews',
+      ],
+    },
+  ],
+
+  work: [
+    {
+      title: 'Candeo Himalaya Treks',
+      context: 'Client project',
+      date: 'September 2025',
+      tech: ['Next.js', 'Payload CMS', 'PostgreSQL'],
+      points: [
+        'Trekking website that manages treks, destinations, blogs and enquiries',
+        'Altitude charts, galleries, itineraries and enquiry forms',
+        'Deployed and maintained in production',
+      ],
+      link: { label: 'Visit the site', href: 'https://www.candeohimalayatreks.com' },
+    },
+    {
+      // No link: shramsansar.com returned 404 on 23 Dec 2026. Do not call it live.
+      title: 'Shramsansar',
+      context: 'Built at Sriyog Consulting',
+      date: 'September 2025',
+      tech: ['Next.js', 'MongoDB'],
+      points: [
+        'Marketplace that connects people with local tradespeople',
+        'Search by location and profession, professional profiles and callback requests',
+      ],
+    },
+  ],
+
+  codeProjects: [
+    {
+      title: 'Digital Mental Health Platform',
+      date: 'February 2026',
+      tech: ['Next.js', 'Django', 'PostgreSQL'],
+      summary: 'Dashboards for patients, therapists and admins, with therapist matching based on patient assessments.',
+      link: { label: 'Code on GitHub', href: 'https://github.com/gauravthapamagar/Mental-Health-Support-System' },
+    },
+    {
+      title: 'JobMania Job Portal',
+      date: 'November 2025',
+      tech: ['React', 'Django', 'PostgreSQL'],
+      summary: 'Job seekers browse and track applications. Employers post vacancies and manage candidates.',
+      link: { label: 'Code on GitHub', href: 'https://github.com/gauravthapamagar/JobMania-JobPortal' },
+    },
+  ],
+
+  skills: [
+    { group: 'Languages', items: ['Java', 'Swift', 'Python', 'JavaScript (ES6+)', 'TypeScript', 'HTML5', 'CSS3'] },
+    {
+      group: 'Backend',
+      items: ['Spring Boot', 'Node.js', 'Express.js', 'Django', 'REST API', 'Microservices Architecture', 'gRPC', 'Protocol Buffers', 'Apache Kafka', 'Payload CMS'],
+    },
+    { group: 'Frontend', items: ['React.js', 'Next.js', 'Tailwind CSS'] },
+    { group: 'Databases', items: ['PostgreSQL', 'TimescaleDB', 'MongoDB'] },
+    { group: 'DevOps and tools', items: ['Docker', 'Kubernetes', 'CI/CD Pipelines', 'Git', 'Postman'] },
+  ],
+
+  education: {
+    degree: 'BE Software Engineering',
+    school: 'Nepal College of Information Technology',
+    period: '2022 to 2026',
+  },
+}
