@@ -62,8 +62,6 @@ export const profile = {
     back: 'Back to checkpoint',
     restart: 'Start again from the Trailhead',
     leave: 'Back to the start screen',
-    showDebug: 'Show debug panel',
-    hideDebug: 'Hide debug panel',
     jump: 'Jump',
     // A simulation of the idea behind Ekchoti, which is planned and not built
     bridge: {
@@ -108,6 +106,7 @@ export const profile = {
 
   resumePage: {
     title: 'Gaurav Thapa | Resume',
+    description: 'Work, experience, skills and contact for Gaurav Thapa, software engineer. Open to remote roles and client projects.',
     back: 'Back to The Climb',
     download: 'Download resume (PDF)',
     work: 'Work',
@@ -116,6 +115,21 @@ export const profile = {
     skills: 'Skills',
     education: 'Education',
     contact: 'Contact',
+  },
+
+  creditsPage: {
+    title: 'Gaurav Thapa | Credits',
+    description: 'The music, sounds, fonts, icons and software used in The Climb, with their authors and licences.',
+    heading: 'Credits',
+    text: 'The mountain, the pictures and the trekker were made for this site. Everything below was made by other people. Thank you.',
+    privacy: 'Privacy',
+    privacyText: 'Vercel Web Analytics counts visits to this site without cookies. Your checkpoint and sound volumes are saved only in your own browser.',
+  },
+
+  // The joke is the approved one from CLAUDE.md
+  notFound: {
+    title: 'Gaurav Thapa | Page not found',
+    text: 'You left the trail. Even the yak is confused.',
   },
 
   availability: 'Open to remote roles and client projects.',

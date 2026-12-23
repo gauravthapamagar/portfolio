@@ -9,7 +9,7 @@ Rules live in [CLAUDE.md](CLAUDE.md). Status lives in [PROGRESS.md](PROGRESS.md)
 | Keep | Next.js App Router, React, TypeScript 5, Tailwind 4, pnpm, ESLint 9, `src/` layout, page metadata, `icon.svg`, lucide-react, react-icons |
 | Replace | `src/app/page.tsx`, `src/app/layout.tsx` (fonts, metadata), `src/app/globals.css` (dark green and cyan theme) |
 | Delete in phase 1, after confirming nothing imports them | All sections in `src/components/`, `src/components/effects/`, `skills/`, unused `ui/`, `src/hooks/`, `components.json`; packages framer-motion, geist, shadcn, tw-animate-css, and Base UI, class-variance-authority, clsx, tailwind-merge if unused |
-| Delete in phase 8 | `reference/`, `src/app/dev/movement/` |
+| Deleted in phase 8 | `reference/`, `src/app/dev/movement/` |
 
 The old site stays live from `main` until launch.
 
@@ -19,10 +19,11 @@ The old site stays live from `main` until launch.
 src/
   app/
     page.tsx            start screen, server-rendered HTML
-    _start/             the still, its CSS movement and stop labels; made by reference/render-stills.mjs
+    _start/             the still, its CSS movement, stop labels and loading screen
+    not-found.tsx       404 page
+    opengraph-image.jpg share picture for every page
     resume/page.tsx     resume, projects, contact; works without JavaScript
-    credits/page.tsx    asset credits (phase 8)
-    dev/movement/       temporary proof of the controls
+    credits/page.tsx    asset credits; a test compares it with ASSETS.md
   content/profile.ts    every personal fact and line of copy
   game/
     Game.tsx            Canvas, physics, lights; the only entry point
@@ -77,6 +78,10 @@ tests/                  Playwright; unit tests sit beside the code they test
 - Draw calls are the tight limit (80 on phones), not triangles. More terrain pieces cost calls, fewer cost triangles; 6 x 6 is the balance.
 - Vitest fails with "reading 'config'" when the terminal folder starts with a lowercase `c:\`. Open it as `C:\`.
 
+- `reference/` left the project in phase 8. `git checkout d6ba717 -- reference` brings back the pictures, the concept scene and the scripts that make the stills and the sounds.
+- The loading screen lives in `Play.tsx`, outside the game, so it does not restart when the game's code arrives. Its trail is short bars that only change opacity: the browser keeps those moving while the page is busy. Their places are `trail` in `positions.json`, in % of each picture.
+- Vercel's analytics script only exists on Vercel, so `layout.tsx` adds it only when built there. The share picture's address also comes from Vercel (`VERCEL_PROJECT_PRODUCTION_URL`).
+- `?debug` in the address shows the debug panel. It is no longer in the pause menu.
 - Sound files are built by `reference/build-sounds.mjs` from the originals in `ASSETS.md`. Loops carry a quarter second extra on each side, because MP3 decoders shift files by some milliseconds.
 - Howler opens an audio context, closes it and opens a second one. Anything that taps the output must follow the newest.
 - Headless Chrome only runs audio in real time with `--disable-audio-output`.

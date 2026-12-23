@@ -71,7 +71,6 @@ function Volumes() {
 
 function Pause({ touch, onLeave }: { touch: boolean; onLeave: () => void }) {
   const open = useGame((s) => s.paused && !s.map)
-  const debug = useGame((s) => s.debug)
   const { goBack, restart } = useGame.getState()
   return (
     <Dialog open={open} label={copy.paused} className="w-[min(26rem,calc(100vw-2rem))]">
@@ -83,15 +82,17 @@ function Pause({ touch, onLeave }: { touch: boolean; onLeave: () => void }) {
         <Link className="btn px-2!" href="/resume#contact">{start.contact}</Link>
         <Volumes />
         <div className="col-span-2 grid gap-1 text-left font-semibold">
-          {([[copy.back, () => goBack()], [copy.restart, restart], [debug ? copy.hideDebug : copy.showDebug, () => useGame.setState({ debug: !debug })], [copy.leave, onLeave]] as const).map(([label, action]) => (
+          {([[copy.back, () => goBack()], [copy.restart, restart], [copy.leave, onLeave]] as const).map(([label, action]) => (
             <button key={label} className="min-h-11 text-left underline decoration-lilac underline-offset-4 hover:decoration-sun" onClick={action}>{label}</button>
           ))}
+          <Link className="min-h-11 underline decoration-lilac underline-offset-4 hover:decoration-sun" href="/credits">{profile.creditsPage.heading}</Link>
         </div>
       </div>
     </Dialog>
   )
 }
 
+/** Only for whoever adds ?debug to the address. */
 function Debug() {
   const box = useRef<HTMLPreElement>(null)
   useEffect(() => {
@@ -180,7 +181,7 @@ export default function Hud({ onLeave }: { onLeave: () => void }) {
 }
 
 function Panels({ onLeave }: { onLeave: () => void }) {
-  const { ready, moved, paused, checkpoint, debug, atBridge, payment, bell, atBell } = useGame()
+  const { ready, moved, paused, checkpoint, atBridge, payment, bell, atBell } = useGame()
   const { bridge } = copy
   const touch = matchMedia('(pointer: coarse)').matches
   const { use, goBack } = useGame.getState()
@@ -203,7 +204,7 @@ function Panels({ onLeave }: { onLeave: () => void }) {
       <div className="absolute top-4 right-18 flex flex-row-reverse gap-2 max-sm:top-16.5 max-sm:right-4 max-sm:flex-col max-sm:gap-1.5">
         {([[copy.menu, { paused: true }], [copy.map, { paused: true, map: true }]] as const).map(([label, change]) => <button key={label} className={`${panel} min-h-12 px-4 font-bold hover:text-sun max-sm:min-h-11`} onClick={() => useGame.setState(change)}>{label}</button>)}
       </div>
-      {debug && <Debug />}
+      {new URLSearchParams(location.search).has('debug') && <Debug />}
       {!moved && !paused && <div className={`${panel} absolute bottom-6 left-4 p-4 max-sm:right-4 compact:bottom-3 compact:p-3 compact:text-sm`}><Controls touch={touch} /></div>}
       {touch && moved && !(atBell && bell === 'rung') && <button className={`${panel} absolute right-4 bottom-6 size-20 rounded-full! font-bold select-none`} onPointerDown={() => { input.jump = true }}>{copy.jump}</button>}
       {atBridge && <Trace />}

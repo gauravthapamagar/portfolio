@@ -16,6 +16,15 @@ const place = ([left, top, width, height]: number[]) => ({
   ...(width && { width: `${width}%`, height: `${height}%` }),
 });
 
+/** The way up as short bars, lit one after another. CSS alone moves them, so they keep going while the game's code keeps the page busy. */
+function Trail({ points, shape }: { points: number[][]; shape: number }) {
+  return points.slice(1).map(([x, y], i) => {
+    const [fromX, fromY] = points[i];
+    const [across, down] = [x - fromX, (y - fromY) / shape];
+    return <i key={i} className="scene-trail" style={{ ...place(points[i]), width: `calc(${Math.hypot(across, down)}% + 2px)`, rotate: `${Math.atan2(down, across)}rad`, animationDelay: `${i * 0.05}s` }} />;
+  });
+}
+
 function Life({ at, flags }: { at: typeof positions.phone; flags: StaticImageData[] }) {
   return (
     <>
@@ -35,7 +44,7 @@ function Life({ at, flags }: { at: typeof positions.phone; flags: StaticImageDat
 }
 
 /** A still of the trail, with small CSS movement on top. No 3D code. */
-export default function Scene() {
+export default function Scene({ trail = false }: { trail?: boolean }) {
   const alt = profile.start.sceneAlt;
   const { props: desktop } = getImageProps({ alt, src: wide, sizes: "max(100vw, 223vh)" });
   const { props: mobile } = getImageProps({ alt, src: phone, sizes: "max(100vw, 75vh)", loading: "eager", fetchPriority: "high" });
@@ -53,9 +62,11 @@ export default function Scene() {
             <i style={{ backgroundImage: url(clouds) }} />
           </div>
           <Life at={positions.wide} flags={[flagsSummit, flagsBridge]} />
+          {trail && <Trail points={positions.wide.trail} shape={20 / 9} />}
         </div>
         <div className="scene-phone" aria-hidden>
           <Life at={positions.phone} flags={[flagsPhone]} />
+          {trail && <Trail points={positions.phone.trail} shape={3 / 4} />}
         </div>
       </div>
     </div>

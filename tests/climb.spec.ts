@@ -333,6 +333,30 @@ test('stops are built when near and thrown away when far', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('the loading screen draws the trail and keeps the resume in reach', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  let load = () => {}
+  const held = new Promise<void>((done) => { load = done })
+  await page.route('**/*.js*', async (route) => { await held; await route.continue().catch(() => {}) })
+  await page.getByRole('link', { name: start.play }).click()
+  await expect(page.getByRole('status').filter({ hasText: game.loading })).toBeVisible()
+  const lit = () => page.evaluate(() => [...document.querySelectorAll('.scene-wide .scene-trail')].map((bar) => +(getComputedStyle(bar).opacity > '0.5')))
+  await expect.poll(async () => (await lit()).at(-1)).toBe(1) // reaches the summit
+  await expect(page.getByRole('link', { name: start.resume })).toHaveAttribute('href', '/resume')
+  load()
+  await page.waitForFunction(() => (window as TrekWindow).__trek?.grounded)
+  await expect(page.locator('.scene-trail')).toHaveCount(0) // gone, not only see-through
+  expect(errors).toEqual([])
+})
+
+test('the debug panel shows only with ?debug', async ({ page }) => {
+  await begin(page, 0, '?debug')
+  await expect(page.getByText(/\d+ draw calls/)).toBeVisible()
+  await begin(page)
+  await expect(page.getByText(/\d+ draw calls/)).toHaveCount(0)
+})
+
 test('no WebGL goes to the resume page', async ({ page }) => {
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null })
   await page.goto('/')

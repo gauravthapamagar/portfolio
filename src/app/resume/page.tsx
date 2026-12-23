@@ -8,7 +8,7 @@ import wide from "../_start/wide.webp";
 
 const { contact, resumePage: copy } = profile;
 
-export const metadata: Metadata = { title: copy.title };
+export const metadata: Metadata = { title: copy.title, description: copy.description };
 
 const LINK = "underline decoration-sun decoration-2 underline-offset-4 hover:decoration-4";
 
@@ -117,6 +117,7 @@ export default function Resume() {
           <p className="mb-8 text-lg">{profile.availability}</p>
           <Paths />
           <div className="mt-10"><Contacts /></div>
+          <p className="mt-10"><Link href="/credits" className={LINK}>{profile.creditsPage.heading}</Link></p>
         </div>
       </footer>
     </div>

@@ -1,6 +1,6 @@
 // The only file that plays audio. Nothing is downloaded before the visitor turns sound on.
 import { Howl, Howler, type SoundSpriteDefinitions } from 'howler'
-import cues from './cues.json' // made by reference/build-sounds.mjs
+import cues from './cues.json' // where each sound starts and stops in effects.mp3
 import type { Volumes } from '../state/volumes'
 import type { Cue, Ground } from './rules'
 

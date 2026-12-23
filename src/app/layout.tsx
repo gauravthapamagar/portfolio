@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { profile } from "@/content/profile";
 import "./globals.css";
 
@@ -7,14 +8,12 @@ const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: [
 // Only the trace panel uses it, so the start screen does not wait for it
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], preload: false });
 
-const title = profile.pageTitle;
-const description = `${profile.start.lead} ${profile.availability}`;
-
 export const metadata: Metadata = {
-  title,
-  description,
+  title: profile.pageTitle,
+  description: `${profile.start.lead} ${profile.availability}`,
   authors: [{ name: profile.name }],
-  openGraph: { title, description, type: "website" },
+  // Each page's own title and description are used for sharing too
+  openGraph: { type: "website", siteName: profile.name },
 };
 
 export const viewport: Viewport = { themeColor: "#2a2340" };
@@ -22,7 +21,11 @@ export const viewport: Viewport = { themeColor: "#2a2340" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${bricolage.variable} ${jetbrains.variable}`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}
+        {/* The script only exists on Vercel. Anywhere else it would be a 404. */}
+        {process.env.VERCEL && <Analytics />}
+      </body>
     </html>
   );
 }

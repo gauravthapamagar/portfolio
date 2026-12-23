@@ -5,17 +5,19 @@ Every model, font, sound and picture on the site, with its source and licence.
 | Asset | Used for | Source | Author | Licence |
 | --- | --- | --- | --- | --- |
 | Bricolage Grotesque | All text | https://fonts.google.com/specimen/Bricolage+Grotesque | Mathieu Triay | SIL Open Font License 1.1 |
-| `src/app/_start/*.webp` | Start screen and resume header | Rendered from our own `reference/concept-scene.js` | Made for this site | Own work |
+| `src/app/_start/*.webp` | Start screen and resume header | Rendered from our own `reference/concept-scene.js`, in git at `d6ba717` | Made for this site | Own work |
+| `src/app/opengraph-image.jpg` | Share picture | The start screen, photographed at 1200x630 with larger text | Made for this site | Own work |
+| JetBrains Mono | Trace panel at the bridge | https://fonts.google.com/specimen/JetBrains+Mono | JetBrains | SIL Open Font License 1.1 |
 | Lucide icons | Resume page | https://lucide.dev | Lucide contributors | ISC |
 | Font Awesome 6 brand icons, through react-icons | GitHub and LinkedIn logos | https://fontawesome.com | Fonticons, Inc. | CC BY 4.0 (icons); logos belong to their owners |
 
 ## Sound
 
-All from Freesound, downloaded 23 Dec 2026 as its high quality MP3 previews. `node reference/build-sounds.mjs <folder>` cuts, tunes and packs them into `public/sound/music.mp3` and `public/sound/effects.mp3`.
+All from Freesound, downloaded 23 Dec 2026 as its high quality MP3 previews. `node reference/build-sounds.mjs <folder>` (in git at `d6ba717`) cuts, tunes and packs them into `public/sound/music.mp3` and `public/sound/effects.mp3`.
 
 | Original | Used for | Source | Author | Licence |
 | --- | --- | --- | --- | --- |
-| Dreamy Bansuri Pads+Ambience3_bass_corrected | `music.mp3`. Changed: first 128 seconds, low rumble removed, folded into a 70 second loop | https://freesound.org/people/Swaraj_Sonavane/sounds/859882/ | Swaraj_Sonavane | CC BY 4.0. **Credit required**, on the credits page (phase 8) |
+| Dreamy Bansuri Pads+Ambience3_bass_corrected | `music.mp3`. Changed: first 128 seconds, low rumble removed, folded into a 70 second loop | https://freesound.org/people/Swaraj_Sonavane/sounds/859882/ | Swaraj_Sonavane | CC BY 4.0. **Credit required**, shown on `/credits` |
 | Hiking Boot Footsteps on Grass | Steps on grass | https://freesound.org/people/Fission9/sounds/521587/ | Fission9 | CC0 |
 | Hiking Boot Footsteps on Wooden Planks | Steps on the bridge | https://freesound.org/people/Fission9/sounds/521589/ | Fission9 | CC0 |
 | Hiking Boot Footsteps on Stone | Steps on rock | https://freesound.org/people/Fission9/sounds/521590/ | Fission9 | CC0 |

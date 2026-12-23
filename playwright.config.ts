@@ -15,7 +15,7 @@ export default defineConfig({
   },
   webServer: {
     command: `pnpm exec next dev -p ${PORT}`,
-    url: `http://localhost:${PORT}/dev/movement`,
+    url: `http://localhost:${PORT}`,
     env: { NEXT_PUBLIC_TEST: '1' }, // makes the game publish window.__trek
     timeout: 60_000,
   },

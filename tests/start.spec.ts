@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { profile } from '../src/content/profile'
 
@@ -97,4 +98,45 @@ test('reduced motion stops the scene and offers the resume first', async ({ page
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
   const top = async (name: string) => (await page.getByRole('link', { name }).boundingBox())!.y
   expect(await top(start.resume)).toBeLessThan(await top(start.play))
+})
+
+test('every page has its own title, description and share picture', async ({ page, request }) => {
+  const seen = new Set<string>()
+  for (const [path, title] of [['/', profile.pageTitle], ['/resume', profile.resumePage.title], ['/credits', profile.creditsPage.title]]) {
+    await page.goto(path)
+    await expect(page).toHaveTitle(title)
+    const meta = (name: string) => page.locator(`meta[name="${name}"], meta[property="${name}"]`).first().getAttribute('content')
+    const description = (await meta('description'))!
+    seen.add(description)
+    expect(await meta('og:title')).toBe(title)
+    expect(await meta('og:description')).toBe(description)
+    expect(await meta('twitter:card')).toBe('summary_large_image')
+    expect(await meta('og:image:alt')).toBeTruthy()
+    const picture = await request.get(new URL((await meta('og:image'))!).pathname)
+    expect(picture.headers()['content-type']).toBe('image/jpeg')
+    expect((await picture.body()).length, 'WhatsApp skips large pictures').toBeLessThan(300_000)
+  }
+  expect(seen.size).toBe(3)
+})
+
+test('the credits page names every asset in ASSETS.md, and the resume links to it', async ({ page }) => {
+  await page.goto('/resume')
+  await page.getByRole('link', { name: profile.creditsPage.heading }).click()
+  await expect(page).toHaveURL('/credits')
+  const sources = [...readFileSync('ASSETS.md', 'utf8').matchAll(/\| (https:\S+) \| ([^|]+) \| ([^|.]+)/g)]
+  expect(sources.length).toBeGreaterThan(15)
+  for (const [, source, author] of sources) await expect(page.getByRole('listitem').filter({ has: page.locator(`a[href="${source}"]`) }), source).toContainText(author.trim())
+  const music = page.getByRole('listitem').filter({ hasText: 'Swaraj_Sonavane' })
+  await expect(music.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/')
+  await expect(music).toContainText('Changed')
+})
+
+test('a wrong address shows the 404 page with both ways on', async ({ page }) => {
+  expect((await page.goto('/no-such-trail'))!.status()).toBe(404)
+  await expect(page).toHaveTitle(profile.notFound.title)
+  await expect(page.getByRole('heading', { name: profile.notFound.text })).toBeVisible()
+  await expect(page.getByRole('link', { name: start.resume })).toHaveAttribute('href', '/resume')
+  await page.getByRole('link', { name: profile.resumePage.back }).click()
+  await expect(page).toHaveURL('/')
+  errors = errors.filter((e) => !e.includes('404')) // the browser reports the page itself
 })

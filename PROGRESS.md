@@ -10,7 +10,7 @@
 | 5. Summit and trail map | Built, 23 Dec 2026. Gaurav still has to confirm the new wording, and read the frame rate on his laptop and phone |
 | 6. Sound | Built, 23 Dec 2026. Nobody has listened to it yet: Gaurav has to say if the music and the levels feel right |
 | 7. Phones and speed | Built, 23 Dec 2026. Gaurav still has to try it on his Android phone and read the frame rate there |
-| 8. Launch check | Not started |
+| 8. Launch check | Built, 23 Dec 2026. Not deployed. Gaurav still has to confirm the new wording, turn on analytics in Vercel and do the hand checks |
 | 9. After launch: teahouse, base camp, Candeo camp | Not started |
 
 ## Checks
@@ -23,6 +23,25 @@
 - Tap to walk, the Jump button, the quality level it settles on and the frame rate on a real Android phone.
 - Phase 1 on a real Android phone, in Safari or Firefox, and with a screen reader.
 - "Hire me" and "Start a project" opening a real mail app.
+
+## Phase 8 numbers
+
+Run from start to summit with one fall, one retry and the bell, shadows included, in Chrome with a GPU, on the production build. Laptop on high, phones on medium.
+
+| | 1440x900 | 390x844 | 844x390, sideways | Phone limit |
+| --- | --- | --- | --- | --- |
+| Most triangles | 111,549 | 86,072 | 110,353 | 120,000 |
+| Most draw calls | 71 | 62 | 70 | 80 |
+| Download, start screen and game | 1.8 MB | 1.8 MB | 1.8 MB | 3 MB |
+
+The share picture is 113 KB.
+
+## Before launch
+
+- Vercel dashboard, this project, Analytics, Enable. Until then the live site asks for a script that is not there and shows one console error.
+- Gaurav to confirm the new words in `profile.ts`: `creditsPage`, `resumePage.description` and the page titles for credits and 404.
+- After the first deploy, share the link in WhatsApp or LinkedIn and look at the picture.
+- Shramsansar was checked again on 23 Dec 2026: still 404, so it stays without a link. The other project links answer.
 
 ## Phase 7 numbers
 
@@ -63,7 +82,7 @@ The recorded mix: -24.7 LUFS at the normal volumes, loudest peak -4.1 dB. At ful
 ## Open after phase 6
 
 - The levels were set by measuring, not by ear.
-- The music needs a credit ("Swaraj_Sonavane", CC BY 4.0). It is in `ASSETS.md`; the credits page in phase 8 must show it. Do not launch without it.
+- The music needs a credit ("Swaraj_Sonavane", CC BY 4.0). `/credits` shows it since phase 8. Never remove it.
 - The music loop is 70 seconds.
 - The sounds come from Freesound's 128 kbps previews, not the original recordings, which need a login.
 - Sound starts off on every visit. Only the volumes are saved.
@@ -142,14 +161,14 @@ Run from start to summit, shadows included, in Chrome with a GPU.
 ## Open after phase 2
 
 - Tap to walk was planned for phase 7. A simple version is in now, because the phone cannot be tested without it.
-- "Show debug panel" is in the pause menu for everyone. Decide in phase 8 whether visitors should see it.
+- Decided in phase 8: visitors do not see the debug panel. Add `?debug` to the address to show it.
 - M (trail map) is left out of the controls list until it does something.
 
 ## Open after phase 1
 
 - Gaurav to confirm two new lines in `profile.ts`: "For a remote software engineering role." and "For a website or app you need built."
 - `public/avatar.jpg` is no longer used. It was not on the delete list, so it is still there.
-- The start screen pictures come from `node reference/render-stills.mjs` (needs Chrome, about 12 seconds).
+- The start screen pictures come from `node reference/render-stills.mjs` (needs Chrome, about 12 seconds, and `reference/` from git, see PLAN.md). It writes `positions.json` without `trail`, so keep that part.
 
 ## Decisions, 23 Dec 2026
 

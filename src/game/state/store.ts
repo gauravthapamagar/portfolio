@@ -22,7 +22,6 @@ type State = {
   ready: boolean
   moved: boolean
   paused: boolean
-  debug: boolean
   checkpoint: number
   /** Goes up each time the trekker must return to the checkpoint. */
   returns: number
@@ -58,7 +57,6 @@ export const useGame = create<State>()((set, get) => ({
   ready: false,
   moved: false,
   paused: false,
-  debug: false,
   checkpoint: 0,
   returns: 0,
   message: '',

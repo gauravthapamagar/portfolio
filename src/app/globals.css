@@ -80,6 +80,15 @@
     opacity: 0;
     animation: smoke 6s linear infinite;
   }
+  .scene-trail {
+    position: absolute;
+    height: calc(var(--w) * 0.0035);
+    margin-top: calc(var(--w) * -0.00175);
+    border-radius: 99px;
+    background: var(--color-sun);
+    transform-origin: 0 50%;
+    animation: climb 4.6s linear infinite backwards;
+  }
   .scene-pin { position: absolute; translate: -50% -100%; display: flex; flex-direction: column; align-items: center; }
   .scene-pin::after { content: ""; width: 2px; height: 20px; background: #fff; }
 
@@ -98,6 +107,7 @@
     .scene-wide { display: none; }
     .scene-phone { display: block; }
     .scene-lamp { width: 3%; }
+    .scene-trail { height: calc(var(--w) * 0.0075); margin-top: calc(var(--w) * -0.00375); }
     .scene-smoke { width: 1.6%; --blow: 180%; }
   }
 
@@ -110,6 +120,7 @@
 
 @keyframes drift { from { transform: translateX(-2%); } to { transform: translateX(2.5%); } }
 @keyframes wave { to { transform: translateY(-100%); } }
+@keyframes climb { 0%, 100% { opacity: 0; } 3%, 72% { opacity: 1; } 80% { opacity: 0; } }
 @keyframes glow { from { opacity: 0.1; } to { opacity: 1; } }
 @keyframes smoke {
   0% { opacity: 0; transform: scale(0.5); }

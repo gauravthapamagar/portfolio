@@ -26,6 +26,8 @@ Light and dry, inside the game only. One short joke per stop at most, never hidi
 ## Look
 Open the matching images before any visual work. They set the target quality.
 
+`reference/` was removed in phase 8, as planned. Bring it back with `git checkout d6ba717 -- reference`, and do not commit it again.
+
 | Image in `reference/` | Shows |
 | --- | --- |
 | `1-start-screen.png` | Laptop start screen and the whole trail |

@@ -15,7 +15,6 @@ import { LEVELS, judge, newPace, pinned } from './state/quality'
 import { loadCheckpoint, useGame } from './state/store'
 import { newPayment } from './stops/bridge/payment'
 import Hud from './ui/Hud'
-import Loading from './ui/Loading'
 import { stats } from './ui/stats'
 import { groundAt } from './world/terrain'
 import { tapTarget } from './world/trail'
@@ -129,7 +128,7 @@ function LostContext({ onFail }: { onFail: () => void }) {
 // Set before the first render, so the trekker starts at the saved checkpoint
 const begin = () => { const checkpoint = loadCheckpoint(); useGame.setState({ quality: pinned(location.search) ?? newPace(phone()).quality, near: nearAt(CHECKPOINTS[checkpoint]), ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, map: false, bell: 'quiet', atBell: false, checkpoint }) }
 
-export default function Game({ onLeave, onFail }: { onLeave: () => void; onFail: () => void }) {
+export default function Game({ onLeave, onFail, onReady }: { onLeave: () => void; onFail: () => void; onReady: () => void }) {
   useState(begin)
   const ready = useGame((s) => s.ready)
   const paused = useGame((s) => s.paused)
@@ -137,6 +136,7 @@ export default function Game({ onLeave, onFail }: { onLeave: () => void; onFail:
   const [warm, setWarm] = useState(false)
   const shown = useSyncExternalStore(watchTab, () => !document.hidden)
   useKeys()
+  useEffect(() => { if (ready) onReady() }, [ready, onReady])
   return (
     <>
       <div className="absolute inset-0 touch-none" role="img" aria-label={profile.game.canvas}>
@@ -162,7 +162,6 @@ export default function Game({ onLeave, onFail }: { onLeave: () => void; onFail:
           </EffectComposer>
         </Canvas>
       </div>
-      {!ready && <Loading />}
       <Hud onLeave={onLeave} />
     </>
   )
