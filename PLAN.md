@@ -98,6 +98,7 @@ tests/                  Playwright; unit tests sit beside the code they test
 - Compare speed only by running old, new, old, new. The laptop slows by a third as it warms up.
 - The browser tests use the installed Chrome with the graphics card. On the processor the new scene is too slow for the timed checks.
 - E on the bridge means retry while it is broken, then the unread leaf, then retry again (`retryFirst` in `store.ts`).
+- Walking and running are foot paths in `pose.ts`; hips and knees bend to reach them. A run has each foot down for under half the cycle, so both feet leave the ground. `Object.values(bones)` is not in `JOINTS` order: build the skeleton from `JOINTS`.
 - Do not edit `src/` or measure anything while the browser tests run. The dev server reloads the page and tests fail for no reason.
 
 ## Phases, one per session

@@ -8,13 +8,14 @@ import { phone } from '../state/quality'
 import type { Kind } from '../world/surface'
 import type { Pose } from './pose'
 
-const JOINTS = { hips: 0, torso: 1, head: 2, armL: 3, armR: 4, thighL: 5, shinL: 6, thighR: 7, shinR: 8, pole: 9, foreL: 10, foreR: 11 }
+const JOINTS = { hips: 0, torso: 1, head: 2, armL: 3, armR: 4, thighL: 5, shinL: 6, thighR: 7, shinR: 8, pole: 9, foreL: 10, foreR: 11, footL: 12, footR: 13 }
 type Joint = keyof typeof JOINTS
 // Where each joint sits with the feet at 0, and which one it hangs from. Parents come first.
 const PLACES: Record<Joint, [Joint | null, number, number, number]> = {
   hips: [null, 0, 0.94, 0], torso: ['hips', 0, 1, 0], head: ['torso', 0, 1.56, 0], armL: ['torso', 0.215, 1.44, 0], armR: ['torso', -0.215, 1.44, 0],
   thighL: ['hips', 0.1, 0.92, 0], shinL: ['thighL', 0.105, 0.5, 0], thighR: ['hips', -0.1, 0.92, 0], shinR: ['thighR', -0.105, 0.5, 0],
   foreL: ['armL', 0.25, 1.17, 0], foreR: ['armR', -0.25, 1.17, 0], pole: ['foreR', -0.27, 0.9, 0.03],
+  footL: ['shinL', 0.105, 0.085, 0], footR: ['shinR', -0.105, 0.085, 0],
 }
 const SKIN = '#b9764c', JACKET = '#1d5a70', TROUSERS = '#4a4238', PACK = '#a8362a', BOOT = '#4a3022', MAT = '#c99a35', TOPI = '#a02c40', DARK = '#1c1613', STRAP = '#2b2422'
 
@@ -103,7 +104,7 @@ function person(detail: number) {
   for (let k = 0; k < q.count; k++) { const x = q.getX(k), y = q.getY(k), z = q.getZ(k), up = y / 0.14; q.setXYZ(k, x * (1 - up * 0.1), y + up * (z * 0.3 + x * 0.22) - Math.exp(-((x / 0.03) ** 2)) * Math.max(0, up - 0.6) * 0.05, z * 1.1) }
   topi.computeVertexNormals()
   pieces.push(part(topi, TOPI, { at: [0, 1.795, -0.006], turn: [-0.09, 0, 0.03], bone: head, of: 'dhaka' }))
-  pieces.push(add(hips, cloth)(turned([[0, 0.8], [0.12, 0.81], [0.17, 0.88], [0.168, 0.98], [0, 1]], 16), TROUSERS, [0, 0, 0], undefined, [1, 1, 0.72]), add(hips, leather)(turned([[0.171, 0.95], [0.176, 0.955], [0.176, 0.985], [0.171, 0.99]], 16), STRAP, [0, 0, 0], undefined, [1, 1, 0.72]))
+  pieces.push(add(hips, cloth)(turned([[0, 0.8], [0.12, 0.81], [0.17, 0.88], [0.168, 0.98], [0, 1]], 16), TROUSERS, [0, 0, 0], undefined, [0.9, 1, 0.6]), add(hips, leather)(turned([[0.171, 0.95], [0.176, 0.955], [0.176, 0.985], [0.171, 0.99]], 16), STRAP, [0, 0, 0], undefined, [0.92, 1, 0.62]))
   // Pole
   const pole = JOINTS.pole
   pieces.push(
@@ -113,7 +114,7 @@ function person(detail: number) {
   )
   for (const [side, x] of [['L', 1], ['R', -1]] as const) {
     const upper = add(JOINTS[`arm${side}`], cloth), fore = add(JOINTS[`fore${side}`], cloth), hand = add(JOINTS[`fore${side}`], skin)
-    const thigh = add(JOINTS[`thigh${side}`], cloth), shin = add(JOINTS[`shin${side}`], cloth), boot = add(JOINTS[`shin${side}`], leather)
+    const thigh = add(JOINTS[`thigh${side}`], cloth), shin = add(JOINTS[`shin${side}`], cloth), boot = add(JOINTS[`foot${side}`], leather)
     pieces.push(
       upper(turned([[0, -0.3], [0.046, -0.29], [0.055, -0.22], [0.062, -0.1], [0.07, 0], [0.058, 0.05], [0, 0.075]], 12), JACKET, [x * 0.222, 1.44, 0], [0, 0, x * 0.12]),
       fore(turned([[0.036, -0.25], [0.046, -0.248], [0.047, -0.21], [0.044, -0.19], [0.05, -0.08], [0.054, 0], [0.04, 0.045], [0, 0.055]], 12), JACKET, [x * 0.252, 1.17, 0], [0, 0, x * 0.05]),
@@ -147,7 +148,7 @@ function build() {
     if (parent) { const [, px, py, pz] = PLACES[parent]; bone.position.set(x - px, y - py, z - pz); bones[parent].add(bone) } else { bone.position.set(x, y, z); mesh.add(bone) }
   }
   mesh.updateMatrixWorld(true)
-  mesh.bind(new THREE.Skeleton(Object.values(bones)))
+  mesh.bind(new THREE.Skeleton((Object.keys(JOINTS) as Joint[]).map((name) => bones[name])))
   mesh.castShadow = mesh.receiveShadow = true
   mesh.onBeforeShadow = () => geometry.setDrawRange(size, coarse)
   mesh.onAfterShadow = () => geometry.setDrawRange(0, size)
@@ -162,14 +163,17 @@ export function apply({ bones }: Rig, p: Pose, ease: number) {
   bones.hips.position.y += (PLACES.hips[2] + p.hips - bones.hips.position.y) * ease
   to('torso', 'x', p.lean)
   to('torso', 'y', p.twist)
+  to('torso', 'z', p.roll)
   to('head', 'x', -p.lean * 0.7)
   to('head', 'y', p.head - p.twist)
+  to('head', 'z', -p.roll * 0.8)
   to('thighL', 'x', p.thighL); to('thighR', 'x', p.thighR)
   to('shinL', 'x', p.shinL); to('shinR', 'x', p.shinR)
+  to('footL', 'x', p.footL); to('footR', 'x', p.footR)
   to('armL', 'x', p.armL); to('armR', 'x', p.armR)
   to('armL', 'z', p.spread); to('armR', 'z', -p.spread)
   to('foreL', 'x', p.elbowL); to('foreR', 'x', p.elbowR)
-  to('pole', 'x', -p.armR * 0.7 - p.lean - p.elbowR); to('pole', 'z', p.spread)
+  to('pole', 'x', p.pole - p.armR - p.lean - p.elbowR); to('pole', 'z', p.spread)
 }
 
 export default function Trekker({ ref }: { ref: React.Ref<Rig> }) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { profile } from '../content/profile'
-import { cyclePerMetre, newPose, pose } from './player/pose'
+import { SHIN, STANCE, THIGH, cyclePerMetre, newPose, pose, type Pose } from './player/pose'
 import { CHECKPOINTS, hasFallen, parseFound, parseSaved, reach } from './state/checkpoints'
 import { nearAt, type Area } from './state/near'
 import { judge, newPace, pinned, type Pace } from './state/quality'
@@ -170,21 +170,41 @@ describe('leaves', () => {
 })
 
 describe('trekker', () => {
-  const step = (cycle: number, speed: number) => pose(newPose(), { cycle, speed, air: false, rise: 0, time: 1 })
-  it('swings legs in turn, and each arm against its leg', () => {
-    for (const cycle of [0.5, 1.5, 4]) {
-      const p = step(cycle, 2)
-      expect(p.thighL).toBeCloseTo(-p.thighR)
-      expect(p.thighL * p.armL).toBeLessThan(0)
+const step = (cycle: number, speed: number, slope = 0) => pose(newPose(), { cycle, speed, air: false, rise: 0, time: 1, slope })
+  /** Where the ankle is: metres ahead of the hip, and metres above where it stands. */
+  const ankle = (p: Pose, thigh = p.thighL, shin = p.shinL) => ({ z: -THIGH * Math.sin(thigh) - SHIN * Math.sin(thigh + shin), y: STANCE + p.hips - THIGH * Math.cos(thigh) - SHIN * Math.cos(thigh + shin) })
+  const cycle = Array.from({ length: 120 }, (_, i) => (i / 120) * Math.PI * 2)
+  it('moves both legs the same way, half a cycle apart, and each arm against its leg', () => {
+    for (const speed of [2, 5]) {
+      expect(step(0.7, speed).thighL).toBeCloseTo(step(0.7 + Math.PI, speed).thighR)
+      const together = cycle.map((c) => step(c, speed)).reduce((sum, p) => sum + ankle(p).z * p.armL, 0)
+      expect(together, 'the arm is back while the leg is ahead').toBeGreaterThan(0)
     }
   })
-  it('plants the walking foot without sliding', () => {
-    // From the furthest forward to the furthest back, a foot covers the same ground as the body
-    const stride = 0.9 * (Math.sin(step(Math.PI * 1.5, 2).thighL) - Math.sin(step(Math.PI / 2, 2).thighL))
-    expect(stride).toBeCloseTo(Math.PI / cyclePerMetre(2), 1)
+  it('keeps a planted foot still on the ground, walking and running', () => {
+    for (const [speed, planted] of [[2, 0.5], [5, 0.27]]) {
+      const from = ankle(step(0.02, speed)).z, to = ankle(step(planted * Math.PI * 2, speed)).z, travelled = (planted * Math.PI * 2 - 0.02) / cyclePerMetre(speed)
+      expect(Math.abs(from - to - travelled), `slides at ${speed} m/s`).toBeLessThan(0.04)
+    }
   })
-  it('never bends a knee forwards, and stands still when stopped', () => {
-    for (let cycle = 0; cycle < 7; cycle += 0.1) for (const speed of [0, 2, 5]) expect(step(cycle, speed).shinL).toBeGreaterThan(0)
-    expect(step(1, 0).thighL).toBeCloseTo(0)
+  it('really runs: both feet leave the ground, and a heel kicks up. Walking never does', () => {
+    const airborne = (speed: number) => cycle.filter((c) => { const p = step(c, speed); return ankle(p).y > 0.05 && ankle(p, p.thighR, p.shinR).y > 0.05 && p.footL + p.thighL + p.shinL < 2 }).length / cycle.length
+    expect(airborne(5)).toBeGreaterThan(0.2)
+    expect(airborne(2)).toBeLessThan(0.06)
+    const kick = (speed: number) => Math.max(...cycle.map((c) => step(c, speed).shinL))
+    expect(kick(5)).toBeGreaterThan(1.6)
+    expect(kick(2)).toBeLessThan(1.3)
   })
+  it('never bends a knee forwards or jumps between frames, at any speed or slope', () => {
+    for (const slope of [-0.4, 0, 0.4]) for (let speed = 0; speed <= 5; speed += 0.5) {
+      let last = step(0, speed, slope)
+      for (let c = 0.05; c < 13; c += 0.05) {
+        const p = step(c, speed, slope)
+        expect(p.shinL).toBeGreaterThanOrEqual(0)
+        for (const key of Object.keys(p) as (keyof Pose)[]) { expect(p[key]).not.toBeNaN(); expect(Math.abs(p[key] - last[key]), `${key} at ${c}, ${speed} m/s`).toBeLessThan(0.35) }
+        last = p
+      }
+    }
+  })
+  it('stands still when stopped', () => { expect(step(1, 0).thighL).toBeCloseTo(step(4, 0).thighL); expect(Math.abs(ankle(step(1, 0)).z)).toBeLessThan(0.01) })
 })

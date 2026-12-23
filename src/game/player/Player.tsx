@@ -71,7 +71,7 @@ function aimSweep(seconds: number, portrait: boolean) {
 export default function Player() {
   const body = useRef<EcctrlHandle>(null)
   const figure = useRef<THREE.Group>(null)
-  const fast = useRef({ progress: 0, snap: 3, squash: 0, air: 0, rising: false, foot: 0, still: 0, stuck: 0, cycle: 0, glide: 1, sweep: -1, calm: false })
+  const fast = useRef({ progress: 0, snap: 3, squash: 0, slope: 0, stiff: 12, air: 0, rising: false, foot: 0, still: 0, stuck: 0, cycle: 0, glide: 1, sweep: -1, calm: false })
   const rig = useRef<Rig | null>(null)
   const joints = useRef(newPose())
   const { world } = useRapier()
@@ -176,11 +176,15 @@ export default function Player() {
       f.squash *= Math.exp(-9 * dt)
       figure.current.scale.set(1 + f.squash * 0.5, 1 - f.squash, 1 + f.squash * 0.5)
       f.cycle += h.moveSpeed * dt * cyclePerMetre(h.moveSpeed)
-      const foot = Math.floor(f.cycle / Math.PI + 0.5) // a foot comes down each time a leg is furthest forward
+      const foot = Math.floor(f.cycle / Math.PI) // a foot lands every half turn
       if (foot !== f.foot && f.air < 0.12 && h.moveSpeed > 0.5) footstep(groundUnder(p.x, p.y - STAND, p.z), h.moveSpeed)
       f.foot = foot
       const air = f.air > 0.12 // small bumps are not jumps
-      if (rig.current) apply(rig.current, pose(joints.current, { cycle: f.cycle, speed: h.moveSpeed, air, rise: h.currLinVel.y, time: state.clock.elapsedTime }), 1 - Math.exp(-(air ? 12 : 18) * dt))
+      const { x: vx, y: vy, z: vz } = h.currLinVel, across = Math.hypot(vx, vz)
+      f.slope += ((h.isOnGround && across > 0.8 ? Math.max(-0.5, Math.min(0.5, vy / across)) : 0) - f.slope) * (1 - Math.exp(-7 * dt))
+      // Soft into a jump and out of it. In mid-stride the joints must follow closely, or a quick run is smoothed back into a shuffle.
+      f.stiff = air ? 12 : f.stiff + (70 - f.stiff) * (1 - Math.exp(-5 * dt))
+      if (rig.current) apply(rig.current, pose(joints.current, { cycle: f.cycle, speed: h.moveSpeed, air, rise: vy, time: state.clock.elapsedTime, slope: f.slope }), 1 - Math.exp(-f.stiff * dt))
     }
 
     // Camera

@@ -51,7 +51,7 @@ export default function Discoveries() {
     })
     rings.current!.instanceMatrix.needsUpdate = flames.current!.instanceMatrix.needsUpdate = true
   }, [saved])
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const game = useGame.getState(), t = clock.elapsedTime
     // The nearest leaf in reach. The summit's is the panel that opens when the bell rings.
     let near: number | null = null
@@ -60,7 +60,9 @@ export default function Discoveries() {
     SPOTS.forEach((p, i) => {
       place.position.set(p.x + (i === BRIDGE ? ASIDE[0] : 0), p.y + (i === BRIDGE ? 1.9 : 2.75) + Math.sin(t * 1.7 + i) * 0.09, p.z + (i === BRIDGE ? ASIDE[1] : 0))
       place.rotation.set(0.25, t * 0.7 + i, 0.14)
-      place.scale.setScalar(game.found.includes(i) ? 0.0001 : i === game.checkpoint + 1 ? 1.7 : 1.15)
+      // Shrinks away as the camera passes, so it never hides the trekker
+      const clear = Math.min(1, Math.max(0.0001, (camera.position.distanceTo(place.position) - 3) / 2))
+      place.scale.setScalar(game.found.includes(i) ? 0.0001 : (i === game.checkpoint + 1 ? 1.7 : 1.15) * clear)
       place.updateMatrix()
       scrolls.current!.setMatrixAt(i, place.matrix)
     })
