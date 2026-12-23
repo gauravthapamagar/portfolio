@@ -5,6 +5,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useRapier } from '@react-three/rapier'
 import { Ecctrl, type EcctrlHandle } from 'ecctrl'
 import { profile } from '@/content/profile'
+import { groundAt as groundUnder } from '../audio/rules'
+import { audioState, heard, jump, land, step as footstep } from '../audio/sound'
 import { CHECKPOINTS, hasFallen, reach } from '../state/checkpoints'
 import { useGame } from '../state/store'
 import { trekker } from '../state/trekker'
@@ -68,7 +70,7 @@ function aimSweep(seconds: number, portrait: boolean) {
 export default function Player() {
   const body = useRef<EcctrlHandle>(null)
   const figure = useRef<THREE.Group>(null)
-  const fast = useRef({ progress: 0, snap: 3, squash: 0, air: 0, still: 0, stuck: 0, cycle: 0, glide: 1, sweep: -1, calm: false })
+  const fast = useRef({ progress: 0, snap: 3, squash: 0, air: 0, rising: false, foot: 0, still: 0, stuck: 0, cycle: 0, glide: 1, sweep: -1, calm: false })
   const rig = useRef<Rig | null>(null)
   const joints = useRef(newPose())
   const { world } = useRapier()
@@ -160,11 +162,21 @@ export default function Player() {
 
     // Body language: joints from pose.ts, and a squash on landing
     if (figure.current) {
-      if (h.isOnGround && f.air > 0.25 && !f.calm) f.squash = 0.28
+      if (h.isOnGround && f.air > 0.25) {
+        land(f.air)
+        if (!f.calm) f.squash = 0.28
+      }
+      // Walking up the steepest part rises at 3 m/s; only a jump is faster
+      const rising = h.currLinVel.y > 4
+      if (rising && !f.rising) jump()
+      f.rising = rising
       f.air = h.isOnGround ? 0 : f.air + dt
       f.squash *= Math.exp(-9 * dt)
       figure.current.scale.set(1 + f.squash * 0.5, 1 - f.squash, 1 + f.squash * 0.5)
       f.cycle += h.moveSpeed * dt * cyclePerMetre(h.moveSpeed)
+      const foot = Math.floor(f.cycle / Math.PI + 0.5) // a foot comes down each time a leg is furthest forward
+      if (foot !== f.foot && f.air < 0.12 && h.moveSpeed > 0.5) footstep(groundUnder(p.x, p.y - STAND, p.z), h.moveSpeed)
+      f.foot = foot
       const air = f.air > 0.12 // small bumps are not jumps
       if (rig.current) apply(rig.current, pose(joints.current, { cycle: f.cycle, speed: h.moveSpeed, air, rise: h.currLinVel.y, time: state.clock.elapsedTime }), 1 - Math.exp(-(air ? 12 : 18) * dt))
     }
@@ -231,7 +243,7 @@ export default function Player() {
       Object.assign(window, { __trek: {
         x: p.x, y: p.y, z: p.z, speed: h!.moveSpeed, grounded: h!.isOnGround, progress: f.progress, distance,
         checkpoint: useGame.getState().checkpoint, payment: useGame.getState().payment, atBridge: useGame.getState().atBridge, bell: useGame.getState().bell, atBell: useGame.getState().atBell, returns: useGame.getState().returns,
-        seen: !world.castRay(ray as never, far, true, undefined, undefined, undefined, h!.body), triangles: stats.triangles, calls: stats.calls, frames: stats.frames,
+        seen: !world.castRay(ray as never, far, true, undefined, undefined, undefined, h!.body), triangles: stats.triangles, calls: stats.calls, frames: stats.frames, heard, audio: audioState(),
       } })
     }
   })

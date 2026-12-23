@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { FaGithub, FaLinkedin } from 'react-icons/fa6'
-import { Mail } from 'lucide-react'
+import { Mail, Volume2, VolumeX } from 'lucide-react'
 import { profile } from '@/content/profile'
 import { useGame } from '../state/store'
 import { input } from '../player/input'
@@ -43,6 +43,32 @@ function Message() {
   )
 }
 
+function SoundButton({ className = '', iconOnly = false }: { className?: string; iconOnly?: boolean }) {
+  const sound = useGame((s) => s.sound)
+  const Icon = sound ? Volume2 : VolumeX
+  return (
+    <button aria-pressed={sound} aria-label={copy.sound} className={`flex items-center gap-2 font-bold hover:text-sun ${className}`} onClick={(e) => {
+      if (e.detail) e.currentTarget.blur() // after a click or tap, Space jumps again
+      useGame.setState({ sound: !sound })
+    }}><Icon size={22} aria-hidden className={sound ? 'text-sun' : ''} />{!iconOnly && copy.sound}</button>
+  )
+}
+
+function Volumes() {
+  const { volumes, setVolume } = useGame()
+  return (
+    <div className="col-span-2 mt-2 grid grid-cols-[auto_1fr] items-center gap-x-4 border-y border-white/20 py-1 font-semibold">
+      <SoundButton className="col-span-2 min-h-11 justify-self-start" />
+      {(['music', 'effects'] as const).map((kind) => (
+        <label key={kind} className="col-span-2 grid min-h-11 grid-cols-subgrid items-center">
+          {copy[kind]}
+          <input type="range" min={0} max={1} step={0.05} value={volumes[kind]} onChange={(e) => setVolume(kind, e.target.valueAsNumber)} className="h-11 w-full accent-sun" />
+        </label>
+      ))}
+    </div>
+  )
+}
+
 function Pause({ touch, onLeave }: { touch: boolean; onLeave: () => void }) {
   const open = useGame((s) => s.paused && !s.map)
   const debug = useGame((s) => s.debug)
@@ -51,11 +77,12 @@ function Pause({ touch, onLeave }: { touch: boolean; onLeave: () => void }) {
     <Dialog open={open} label={copy.paused} className="w-[min(26rem,calc(100vw-2rem))]">
       <h2 className="mb-4 text-2xl font-extrabold">{copy.paused}</h2>
       <Controls touch={touch} />
-      <div className="mt-5 grid gap-2.5">
-        <button className="btn btn-main" onClick={() => useGame.setState({ paused: false })}>{copy.resume}</button>
-        <Link className="btn" href="/resume">{start.resume}</Link>
-        <Link className="btn" href="/resume#contact">{start.contact}</Link>
-        <div className="grid gap-1 pt-2 text-left font-semibold">
+      <div className="mt-5 grid grid-cols-2 gap-2.5">
+        <button className="btn btn-main col-span-2" onClick={() => useGame.setState({ paused: false })}>{copy.resume}</button>
+        <Link className="btn px-2!" href="/resume">{start.resume}</Link>
+        <Link className="btn px-2!" href="/resume#contact">{start.contact}</Link>
+        <Volumes />
+        <div className="col-span-2 grid gap-1 text-left font-semibold">
           {([[copy.back, () => goBack()], [copy.restart, restart], [debug ? copy.hideDebug : copy.showDebug, () => useGame.setState({ debug: !debug })], [copy.leave, onLeave]] as const).map(([label, action]) => (
             <button key={label} className="min-h-11 text-left underline decoration-lilac underline-offset-4 hover:decoration-sun" onClick={action}>{label}</button>
           ))}
@@ -132,7 +159,7 @@ function Trace() {
   if (last > 1) list.push([rows.result, words.once, 'text-reply'])
   if (step === 'waiting') return null
   return (
-    <section aria-label={words.trace} className={`${panel} absolute top-20 right-4 w-88 px-4 py-3 short:w-80 short:py-2 max-sm:top-41 max-sm:left-4 max-sm:w-auto`}>
+    <section aria-label={words.trace} className={`${panel} absolute top-20 right-4 w-88 px-4 py-3 short:w-80 short:py-2 max-sm:top-42 max-sm:left-4 max-sm:w-auto`}>
       <h2 className="font-extrabold">{words.trace} <span className="font-medium text-lilac">{copy.simulation}</span></h2>
       <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-[0.8rem] leading-relaxed compact:text-xs">
         {list.map(([name, value, colour = '']) => <div key={name} className={`contents ${name === rows.result ? 'compact:hidden' : ''}`}><dt>{name}</dt><dd className={colour}>{value}</dd></div>)}
@@ -143,6 +170,16 @@ function Trace() {
 }
 
 export default function Hud({ onLeave }: { onLeave: () => void }) {
+  return (
+    <>
+      {/* On screen all the time, also while loading and while the camera sweeps */}
+      <SoundButton iconOnly className={`${panel} absolute top-4 right-4 z-20 size-12 justify-center max-sm:size-11`} />
+      <Panels onLeave={onLeave} />
+    </>
+  )
+}
+
+function Panels({ onLeave }: { onLeave: () => void }) {
   const { ready, moved, paused, checkpoint, debug, atBridge, payment, bell, atBell } = useGame()
   const { bridge } = copy
   const touch = matchMedia('(pointer: coarse)').matches
@@ -163,8 +200,8 @@ export default function Hud({ onLeave }: { onLeave: () => void }) {
         </div>
         <p role="status" className={atBridge ? 'mt-2 pl-0.5 leading-snug' : 'sr-only'}>{atBridge && bridge.goals[payment.step]}</p>
       </div>
-      <div className="absolute top-4 right-4 flex flex-row-reverse gap-2 max-sm:flex-col">
-        {([[copy.menu, { paused: true }], [copy.map, { paused: true, map: true }]] as const).map(([label, change]) => <button key={label} className={`${panel} min-h-12 px-4 font-bold hover:text-sun`} onClick={() => useGame.setState(change)}>{label}</button>)}
+      <div className="absolute top-4 right-18 flex flex-row-reverse gap-2 max-sm:top-16.5 max-sm:right-4 max-sm:flex-col max-sm:gap-1.5">
+        {([[copy.menu, { paused: true }], [copy.map, { paused: true, map: true }]] as const).map(([label, change]) => <button key={label} className={`${panel} min-h-12 px-4 font-bold hover:text-sun max-sm:min-h-11`} onClick={() => useGame.setState(change)}>{label}</button>)}
       </div>
       {debug && <Debug />}
       {!moved && !paused && <div className={`${panel} absolute bottom-6 left-4 p-4 max-sm:right-4`}><Controls touch={touch} /></div>}

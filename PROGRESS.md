@@ -8,7 +8,7 @@
 | 3. Trailhead village | Built, 23 Dec 2026. Gaurav still has to read the frame rate on his laptop and phone |
 | 4. Broken bridge | Built, 23 Dec 2026. Gaurav still has to confirm the new wording, and read the frame rate on his laptop and phone |
 | 5. Summit and trail map | Built, 23 Dec 2026. Gaurav still has to confirm the new wording, and read the frame rate on his laptop and phone |
-| 6. Sound | Not started |
+| 6. Sound | Built, 23 Dec 2026. Nobody has listened to it yet: Gaurav has to say if the music and the levels feel right |
 | 7. Phones and speed | Not started |
 | 8. Launch check | Not started |
 | 9. After launch: teahouse, base camp, Candeo camp | Not started |
@@ -23,6 +23,30 @@
 - Tap to walk, the Jump button and the frame rate on a real Android phone.
 - Phase 1 on a real Android phone, in Safari or Firefox, and with a screen reader.
 - "Hire me" and "Start a project" opening a real mail app.
+
+## Phase 6 numbers
+
+Run from start to summit with sound on, one jump, one fall, one retry and the bell, in Chrome with a GPU, on the production build.
+
+| | 1440x900 | 390x844 | Phone limit |
+| --- | --- | --- | --- |
+| Most triangles | 115,213 | 99,427 | 120,000 |
+| Most draw calls | 75 | 68 | 80 |
+| Download, start screen and game | 1.8 MB | 1.6 MB | 3 MB |
+| Sound, only after it is turned on | 1.9 MB | 1.9 MB | 3 MB |
+
+The recorded mix: -24.7 LUFS at the normal volumes, loudest peak -4.1 dB. At full volume the peak is -2.2 dB, so nothing distorts. Footsteps stand out by 4 to 7 dB.
+
+## Open after phase 6
+
+- The levels were set by measuring, not by ear.
+- The music needs a credit ("Swaraj_Sonavane", CC BY 4.0). It is in `ASSETS.md`; the credits page in phase 8 must show it. Do not launch without it.
+- The music loop is 70 seconds.
+- The sounds come from Freesound's 128 kbps previews, not the original recordings, which need a login.
+- Sound starts off on every visit. Only the volumes are saved.
+- Gaurav to confirm the new words in `profile.ts`: "Sound", "Music", "Effects", "The sound did not load."
+- While the pause menu or trail map is open, the corner sound button is dimmed. The pause menu has its own; the map has to be closed first.
+- The sideways phone was looked at, but its triangles and draw calls were not measured again.
 
 ## Phase 5 numbers
 
@@ -43,7 +67,6 @@ The busiest place is now the trail just after the bridge, 92 to 98 m along, not 
 - On an upright phone the bell is off the right edge until it is rung. The "Ring the bell" button shows.
 - Picking a stop on the map starts the payment story over and makes that stop the saved checkpoint, even further down.
 - The flags are rolled up again after a page reload.
-- The bell is silent until phase 6.
 
 ## Phase 4 numbers
 

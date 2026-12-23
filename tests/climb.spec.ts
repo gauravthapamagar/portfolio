@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { profile } from '../src/content/profile'
 import type { Payment } from '../src/game/stops/bridge/payment'
 
-type Trek = { bell: string;  x: number; z: number; speed: number; grounded: boolean; progress: number; checkpoint: number; returns: number; seen: boolean; triangles: number; calls: number; payment: Payment; atBridge: boolean }
+type Trek = { heard: Record<string, number>; audio?: string; bell: string; x: number; z: number; speed: number; grounded: boolean; progress: number; checkpoint: number; returns: number; seen: boolean; triangles: number; calls: number; payment: Payment; atBridge: boolean }
 type TrekWindow = Window & { __trek?: Trek; __log?: Trek[] }
 const { game, start, stops } = profile
 
@@ -142,6 +142,64 @@ test('the trail map reaches every stop with keys alone', async ({ page }) => {
   await expect(map).toBeHidden()
   await expect(page.getByRole('dialog', { name: game.paused })).toBeHidden()
   expect(errors).toEqual([])
+})
+
+const soundButton = (page: Page) => page.getByRole('button', { name: game.sound })
+test('sound loads only once it is on, follows the climb, and stops when turned off', async ({ page }) => {
+  test.setTimeout(120_000)
+  const files: string[] = []
+  page.on('request', (r) => { if (r.url().includes('/sound/')) files.push(r.url().split('/').pop()!) })
+  await begin(page, 2)
+  await page.keyboard.press('KeyW', { delay: 500 })
+  await expect(soundButton(page)).toHaveAttribute('aria-pressed', 'false')
+  expect([files, (await read(page)).heard, (await read(page)).audio]).toEqual([[], {}, undefined])
+
+  await soundButton(page).click()
+  await expect(soundButton(page)).toHaveAttribute('aria-pressed', 'true')
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.audio === 'running')
+  await page.keyboard.press('Space', { delay: 300 }) // jumps, and does not press the button again
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.heard.land > 0)
+  await crash(page)
+  await page.keyboard.press('KeyE')
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.heard.reply === 1)
+  const { heard } = await read(page)
+  expect(heard).toMatchObject({ jump: 1, pickup: 1, crash: 1, reply: 1 })
+  expect(Object.keys(heard).filter((k) => k.startsWith('wood')).length, 'boots on planks').toBeGreaterThan(1)
+  expect(files.sort()).toEqual(['effects.mp3', 'music.mp3'])
+
+  await soundButton(page).press('Enter')
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.audio === 'suspended')
+  await page.keyboard.press('KeyW', { delay: 800 })
+  expect((await read(page)).heard, 'silent').toEqual(heard)
+  expect(errors).toEqual([])
+})
+
+test('sound can be turned on and off in the pause menu and while the bell rings, and volumes are saved', async ({ page }) => {
+  await begin(page, 5)
+  await page.keyboard.press('Escape')
+  const menu = page.getByRole('dialog', { name: game.paused })
+  await menu.getByRole('button', { name: game.sound }).press('Enter')
+  await menu.getByRole('slider', { name: game.music }).press('Home')
+  await menu.getByRole('slider', { name: game.effects }).press('End')
+  expect(await page.evaluate(() => localStorage.getItem('the-climb:volumes'))).toBe('{"music":0,"effects":1}')
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.audio === 'running') // downloaded and unpacked
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('KeyE')
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.heard.bell === 1)
+  expect((await read(page)).heard.unfurl).toBe(1)
+  await soundButton(page).press('Enter') // does not skip the sweep
+  await expect(soundButton(page)).toHaveAttribute('aria-pressed', 'false')
+  expect((await read(page)).bell).toBe('ringing')
+  expect(errors).toEqual([])
+})
+
+test('sound that fails to load says so and turns itself off', async ({ page }) => {
+  await page.route('**/sound/*', (route) => route.abort())
+  await begin(page)
+  await soundButton(page).click()
+  await expect(page.getByText(game.noSound)).toBeVisible()
+  await expect(soundButton(page)).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('leaving the trail falls, then returns to the saved checkpoint', async ({ page }) => {

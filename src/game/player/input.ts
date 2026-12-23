@@ -28,6 +28,7 @@ export function useKeys() {
       if (game.paused || typing) return
       if (game.bell === 'ringing') { // any key skips the sweep; keys still held from walking do not
         if (e.repeat || e.key === 'Tab' || e.key === 'Shift') return
+        if ((e.code === 'Enter' || e.code === 'Space') && (e.target as Element).closest?.('button')) return // Skip or Sound
         e.preventDefault()
         return useGame.setState({ bell: 'rung' })
       }

@@ -3,11 +3,15 @@ import { create } from 'zustand'
 import { profile } from '../../content/profile'
 import { canRetry, newPayment, next, type Payment, type PaymentEvent } from '../stops/bridge/payment'
 import { CHECKPOINTS, parseSaved } from './checkpoints'
+import { parseVolumes, type Volumes } from './volumes'
 
 const SAVE = 'the-climb:checkpoint'
 // Storage can be blocked. The game then simply starts at the Trailhead.
 export const loadCheckpoint = () => { try { return parseSaved(localStorage.getItem(SAVE)) } catch { return 0 } }
 const save = (checkpoint: number) => { try { localStorage.setItem(SAVE, String(checkpoint)) } catch {} }
+
+const VOLUMES = 'the-climb:volumes'
+const loadVolumes = () => { try { return parseVolumes(localStorage.getItem(VOLUMES)) } catch { return parseVolumes(null) } }
 
 /** With reduced motion the camera never sweeps. */
 const calm = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -30,6 +34,10 @@ type State = {
   bell: 'quiet' | 'ringing' | 'rung' | 'done'
   /** The trekker can reach the bell. */
   atBell: boolean
+  /** Off until the visitor turns it on, on every visit. */
+  sound: boolean
+  volumes: Volumes
+  setVolume: (kind: keyof Volumes, value: number) => void
   pay: (event: PaymentEvent) => void
   /** E, Enter, or a tap on the prompt. */
   use: () => void
@@ -54,6 +62,13 @@ export const useGame = create<State>()((set, get) => ({
   map: false,
   bell: 'quiet',
   atBell: false,
+  sound: false,
+  volumes: loadVolumes(),
+  setVolume: (kind, value) => {
+    const volumes = { ...get().volumes, [kind]: value }
+    try { localStorage.setItem(VOLUMES, JSON.stringify(volumes)) } catch {}
+    set({ volumes })
+  },
   pay: (event) => {
     const { payment, message } = get(), now = next(payment, event)
     if (now === payment) return

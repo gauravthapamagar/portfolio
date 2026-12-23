@@ -30,7 +30,7 @@ src/
     player/             input, trekker, camera
     stops/              one folder per stop: its scene, plus plain rules where it has any
     ui/                 panels, prompts, trail map, pause menu (HTML over the canvas)
-    audio/              phase 6
+    audio/              what is heard (rules), and the one file that plays it
     state/              store and checkpoints
 tests/                  Playwright; unit tests sit beside the code they test
 ```
@@ -76,6 +76,12 @@ tests/                  Playwright; unit tests sit beside the code they test
 - Only one `next dev` can run per folder. A leftover one makes `pnpm test:e2e` fail with "not able to start".
 - Draw calls are the tight limit (80 on phones), not triangles. More terrain pieces cost calls, fewer cost triangles; 6 x 6 is the balance.
 - Vitest fails with "reading 'config'" when the terminal folder starts with a lowercase `c:\`. Open it as `C:\`.
+
+- Sound files are built by `reference/build-sounds.mjs` from the originals in `ASSETS.md`. Loops carry a quarter second extra on each side, because MP3 decoders shift files by some milliseconds.
+- Howler opens an audio context, closes it and opens a second one. Anything that taps the output must follow the newest.
+- Headless Chrome only runs audio in real time with `--disable-audio-output`.
+- Windows treats `Sound.tsx` and `sound.ts` as one file. Do not name two files alike.
+- Opening a dialog focuses its first button. "Keep climbing" must stay first in the pause menu.
 
 ## Phases, one per session
 

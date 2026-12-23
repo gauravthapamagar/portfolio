@@ -8,3 +8,25 @@ Every model, font, sound and picture on the site, with its source and licence.
 | `src/app/_start/*.webp` | Start screen and resume header | Rendered from our own `reference/concept-scene.js` | Made for this site | Own work |
 | Lucide icons | Resume page | https://lucide.dev | Lucide contributors | ISC |
 | Font Awesome 6 brand icons, through react-icons | GitHub and LinkedIn logos | https://fontawesome.com | Fonticons, Inc. | CC BY 4.0 (icons); logos belong to their owners |
+
+## Sound
+
+All from Freesound, downloaded 23 Dec 2026 as its high quality MP3 previews. `node reference/build-sounds.mjs <folder>` cuts, tunes and packs them into `public/sound/music.mp3` and `public/sound/effects.mp3`.
+
+| Original | Used for | Source | Author | Licence |
+| --- | --- | --- | --- | --- |
+| Dreamy Bansuri Pads+Ambience3_bass_corrected | `music.mp3`. Changed: first 128 seconds, low rumble removed, folded into a 70 second loop | https://freesound.org/people/Swaraj_Sonavane/sounds/859882/ | Swaraj_Sonavane | CC BY 4.0. **Credit required**, on the credits page (phase 8) |
+| Hiking Boot Footsteps on Grass | Steps on grass | https://freesound.org/people/Fission9/sounds/521587/ | Fission9 | CC0 |
+| Hiking Boot Footsteps on Wooden Planks | Steps on the bridge | https://freesound.org/people/Fission9/sounds/521589/ | Fission9 | CC0 |
+| Hiking Boot Footsteps on Stone | Steps on rock | https://freesound.org/people/Fission9/sounds/521590/ | Fission9 | CC0 |
+| Footsteps_Mountain_Boots_Snow_Walk_Mono | Steps on snow | https://freesound.org/people/Nox_Sound/sounds/613849/ | Nox_Sound | CC0 |
+| hamp rope creaks | Bridge creaks | https://freesound.org/people/6polnic/sounds/231438/ | 6polnic | CC0 |
+| Jacket/Cloth Rustle 9 | Jump | https://freesound.org/people/brandondelehoy/sounds/494797/ | brandondelehoy | CC0 |
+| Thud | Landing | https://freesound.org/people/egomassive/sounds/536766/ | egomassive | CC0 |
+| Item Pickup Chime | Picking up the parcel | https://freesound.org/people/Irolan/sounds/735168/ | Irolan | CC0 |
+| R29-04-Crashing Collapse of Wood Building | Planks falling | https://freesound.org/people/craigsmith/sounds/487142/ | craigsmith | CC0 |
+| E flat Tibetan singing bowl struck | Retry works, as three notes | https://freesound.org/people/mttvn/sounds/535950/ | mttvn | CC0 |
+| 01drilbu | Summit bell, an octave lower | https://freesound.org/people/tenzin64/sounds/516574/ | tenzin64 | CC0 |
+| flap flag throw unfurl dramatically | Summit flags opening | https://freesound.org/people/kyles/sounds/637534/ | kyles | CC0 |
+| Partiels_Wind_Mountain_Drome | Wind | https://freesound.org/people/Partiels/sounds/688899/ | Partiels | CC0 |
+| A flag flapping in the wind, Assem Souk | Prayer flags | https://freesound.org/people/felix.blume/sounds/154794/ | felix.blume | CC0 |

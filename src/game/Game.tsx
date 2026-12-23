@@ -6,6 +6,7 @@ import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing'
 import { Physics, useRapier } from '@react-three/rapier'
 import { ToneMappingMode } from 'postprocessing'
 import { profile } from '@/content/profile'
+import Listener from './audio/Listener'
 import Player from './player/Player'
 import { input, useKeys } from './player/input'
 import { loadCheckpoint, useGame } from './state/store'
@@ -98,6 +99,7 @@ export default function Game({ onLeave, onFail }: { onLeave: () => void; onFail:
           <Counter />
           <LostContext onFail={onFail} />
           <TapToWalk />
+          <Listener />
           <Suspense>
             {/* Its own clock is off: Clock below does the stepping */}
             <Physics timeStep="vary" paused>
