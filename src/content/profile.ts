@@ -37,6 +37,7 @@ export const profile = {
   game: {
     loading: 'Packing noodles and a backup server...',
     fell: 'Rolled back to the last stable version.',
+    sign: ['Summit: 2 hours.', 'Developer estimate: 2 weeks.'],
     idle: 'Taking a tea break? Fair.',
     reached: 'Checkpoint saved',
     next: 'Next:',

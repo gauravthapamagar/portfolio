@@ -100,6 +100,7 @@ export default function Hud({ onLeave }: { onLeave: () => void }) {
       {!moved && !paused && <div className={`${panel} absolute bottom-6 left-4 p-4 max-sm:right-4`}><Controls touch={touch} /></div>}
       {touch && moved && <button className={`${panel} absolute right-4 bottom-6 size-20 rounded-full! font-bold select-none`} onPointerDown={() => { input.jump = true }}>{copy.jump}</button>}
       {summit && <div className={`${panel} absolute bottom-6 left-4 grid gap-3 p-4 max-sm:right-28`}><b>{copy.summit}</b><Link className="btn btn-main" href="/resume">{start.resume}</Link></div>}
+      {checkpoint === 0 && <p className="sr-only">{copy.sign.join(' ')}</p>}
       <Message />
       <Pause touch={touch} onLeave={onLeave} />
     </div>

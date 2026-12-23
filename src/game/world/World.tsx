@@ -1,20 +1,24 @@
 'use client'
-// Phase 2: the whole trail in plain grey. Later phases replace the blocks stop by stop.
+// The whole mountain. The Trailhead has its final art; later phases replace the grey blocks stop by stop.
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CuboidCollider, RigidBody, TrimeshCollider } from '@react-three/rapier'
 import { CHECKPOINTS } from '../state/checkpoints'
 import { useGame } from '../state/store'
+import Trailhead, { Copies, type Spot } from '../stops/trailhead/Trailhead'
+import { COLOURS, GLOW, finished, merge, part, wind } from './build'
+import Sky, { CLOUDS } from './Sky'
 import { CELLS, SIZE, cellTriangles, corners, groundAt, hash, noise, smooth, terrainAt, trailDistance } from './terrain'
 import { BRIDGE, GORGE, TRAIL_LENGTH, deckHeight, trailAt } from './trail'
 
-const CLOUDS = -5 // terrain below this is never seen, so it is never built
 const CHUNKS = 5
 
 /** Terrain pieces, so whatever is behind the camera or outside the shadow is not drawn. */
 function buildTerrain() {
   const rock = new THREE.Color('#6f7488'), flat = new THREE.Color('#979db0'), path = new THREE.Color('#eef0fa'), c = new THREE.Color()
+  const [grass, moss, meadow, dirt, stone, stoneLight, snow] = [COLOURS.grass, COLOURS.moss, COLOURS.meadow, COLOURS.path, COLOURS.rock, COLOURS.rockLight, COLOURS.snow].map((colour) => new THREE.Color(colour))
+  const real = new THREE.Color()
   const all: number[] = []
   const chunks = Array.from({ length: CHUNKS ** 2 }, () => [] as number[])
   for (let j = 0; j < CELLS; j++) for (let i = 0; i < CELLS; i++) {
@@ -25,10 +29,24 @@ function buildTerrain() {
       chunks[Math.floor((j / CELLS) * CHUNKS) * CHUNKS + Math.floor((i / CELLS) * CHUNKS)].push(...tri)
     }
   }
-  const geometries = chunks.filter((c) => c.length).map((index) => {
+  // Shadows use a coarser copy with a quarter of the triangles. Each corner sits at the lowest ground near it, so it never darkens the real surface.
+  const shade = chunks.map(() => [] as number[])
+  const low = (i: number, j: number) => {
+    let y = Infinity
+    for (let b = Math.max(0, j - 1); b <= Math.min(CELLS, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(CELLS, i + 1); a++) y = Math.min(y, corners[(b * (CELLS + 1) + a) * 3 + 1])
+    const v = (j * (CELLS + 1) + i) * 3
+    return [corners[v], y, corners[v + 2]]
+  }
+  for (let j = 0; j < CELLS; j += 2) for (let i = 0; i < CELLS; i += 2) {
+    const [a, b, c, d] = [low(i, j), low(i, j + 2), low(i + 2, j), low(i + 2, j + 2)]
+    if (Math.max(a[1], b[1], c[1], d[1]) < CLOUDS) continue
+    shade[Math.floor((j / CELLS) * CHUNKS) * CHUNKS + Math.floor((i / CELLS) * CHUNKS)].push(...a, ...b, ...c, ...b, ...d, ...c)
+  }
+  const pieces = chunks.map((index, n) => ({ index, shade: shade[n] })).filter(({ index }) => index.length).map(({ index, shade }) => {
     const geometry = new THREE.BufferGeometry()
-    const position = new Float32Array(index.length * 3)
+    const position = new Float32Array(index.length * 3 + shade.length)
     index.forEach((v, k) => position.set(corners.subarray(v * 3, v * 3 + 3), k * 3))
+    position.set(shade, index.length * 3)
     geometry.setAttribute('position', new THREE.BufferAttribute(position, 3))
     geometry.computeVertexNormals()
     const normal = geometry.getAttribute('normal')
@@ -39,22 +57,32 @@ function buildTerrain() {
       const gorge = Math.abs(x - GORGE.x) < 5 && z > 24
       c.copy(rock).lerp(flat, smooth(0.6, 0.85, normal.getY(k)))
       if (distance < 1.25 && normal.getY(k) > 0.7 && !gorge) c.copy(path)
+      const done = finished(x)
+      if (done > 0) {
+        const y = (position[k * 3 + 1] + position[k * 3 + 4] + position[k * 3 + 7]) / 3, up = normal.getY(k), patch = noise(x * 0.12, z * 0.12)
+        real.copy(moss).lerp(grass, smooth(0.25, 0.6, patch)).lerp(meadow, smooth(12, 25, y + patch * 8) * 0.85)
+        real.lerp(patch > 0.5 ? stone : stoneLight, smooth(0.8, 0.62, up)).lerp(stoneLight, smooth(22, 29, y + patch * 5) * 0.7)
+        real.lerp(snow, smooth(27, 32, y + patch * 7) * smooth(0.42, 0.66, up))
+        if (distance < 1.35 && up > 0.75) real.lerp(dirt, 0.92)
+        c.lerp(real, done)
+      }
       c.offsetHSL(0, 0, (hash(x, z) - 0.5) * 0.04)
       for (let v = 0; v < 3; v++) c.toArray(color, (k + v) * 3)
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(color, 3))
-    return geometry
+    geometry.setDrawRange(0, index.length)
+    return { geometry, fine: index.length, coarse: shade.length / 3 }
   })
-  return { geometries, index: new Uint32Array(all) }
+  return { pieces, index: new Uint32Array(all) }
 }
 
 function Terrain() {
-  const { geometries, index } = useMemo(() => buildTerrain(), [])
+  const { pieces, index } = useMemo(() => buildTerrain(), [])
   return (
     <RigidBody type="fixed" colliders={false}>
       <TrimeshCollider args={[corners, index]} />
-      {geometries.map((geometry) => (
-        <mesh key={geometry.uuid} geometry={geometry} castShadow receiveShadow>
+      {pieces.map(({ geometry, fine, coarse }) => (
+        <mesh key={geometry.uuid} geometry={geometry} castShadow receiveShadow onBeforeShadow={() => geometry.setDrawRange(fine, coarse)} onAfterShadow={() => geometry.setDrawRange(0, fine)}>
           <meshStandardMaterial vertexColors flatShading roughness={0.92} />
         </mesh>
       ))}
@@ -128,22 +156,13 @@ function Blocks({ list, color, shape }: { list: Block[]; color: string; shape?: 
   )
 }
 
-// Rough sizes and places of every building, taken from the concept scene
+// Rough sizes and places of the buildings still to come, taken from the concept scene
 const walls: Block[] = []
 const roofs: Block[] = [] // a four-sided cone, one unit wide and high
 const put = (list: Block[], x: number, z: number, turn: number, up: number, size: number[], ground = groundAt(x, z)) => list.push({ at: [x, ground - 0.3 + up + size[1] / 2, z], turn, size })
 const house = (x: number, z: number, turn: number, w: number, h: number, d: number) => {
   put(walls, x, z, turn, 0, [w, h, d])
   put(roofs, x, z, turn, h, [w * 1.25, 1.4, d * 1.35])
-}
-house(-44.2, 29.6, 0.45, 3, 4.1, 2.4)
-house(-33.6, 30, -0.12, 2.7, 3.7, 2.1)
-put(walls, -38.6, 28.6, 0.15, 0, [5.4, 1.3, 5.4])
-let tier = 1.3
-for (const [w, h, r] of [[2.3, 1.7, 5.4], [1.65, 1.15, 4.1], [1.05, 0.95, 2.9]]) {
-  put(walls, -38.6, 28.6, 0.15, tier, [w, h, w])
-  put(roofs, -38.6, 28.6, 0.15, tier + h, [r, 1, r])
-  tier += h + 0.8
 }
 house(-23.5, 28.6, 0.12, 4.5, 4.6, 3.4) // teahouse
 house(-22.5, 12.6, 0.35, 3.3, 2.1, 2.5) // Candeo camp
@@ -173,41 +192,43 @@ function Stops() {
   )
 }
 
-/** Lamp posts both sides of the trail, and pines where the concept has them. */
+/** Lamp posts both sides of the trail, and grey pines where the final woods are not planted yet. */
 function Dressing() {
-  const { posts, lower, upper } = useMemo(() => {
-    const posts: Block[] = []
+  const { lamps, posts, pines } = useMemo(() => {
+    const posts: Block[] = [], lamps: Spot[] = []
     const a = { x: 0, y: 0, z: 0 }, b = { x: 0, y: 0, z: 0 }
-    for (let s = 4, k = 0; s < TRAIL_LENGTH - 4; s += 5, k++) {
+    for (let s = 0.5, k = 0; s < TRAIL_LENGTH - 4; s += 5, k++) {
       trailAt(s, a); trailAt(s + 0.3, b)
       if (Math.abs(a.x - GORGE.x) < 8.5 && a.z > 24) continue
-      const length = Math.hypot(b.x - a.x, b.z - a.z), side = k % 2 ? 1.6 : -1.6
+      const length = Math.hypot(b.x - a.x, b.z - a.z), side = k % 2 ? -1.6 : 1.6
       const x = a.x - ((b.z - a.z) / length) * side, z = a.z + ((b.x - a.x) / length) * side
-      posts.push({ at: [x, terrainAt(x, z) + 0.45, z], turn: k, size: [0.12, 1.1, 0.12] })
+      if (finished(x) > 0.5) lamps.push({ x, y: terrainAt(x, z), z, size: 1, turn: k })
+      else posts.push({ at: [x, terrainAt(x, z) + 0.45, z], turn: k, size: [0.12, 1.1, 0.12] })
     }
-    const lower: Block[] = [], upper: Block[] = []
-    for (let i = 0; i < 4000 && lower.length < 340; i++) {
+    const pines: Spot[] = []
+    for (let i = 0; i < 4000 && pines.length < 340; i++) {
       const x = hash(i, 5) * 104 - 52, z = hash(i, 6) * 80 - 30, y = terrainAt(x, z)
-      if (y < 0.2 || y > 25 || noise(x * 0.1 + 9, z * 0.1) < 0.36) continue
+      if (finished(x) >= 0.5 || y < 0.2 || y > 25 || noise(x * 0.1 + 9, z * 0.1) < 0.36) continue
       if (Math.abs(terrainAt(x + 0.8, z) - y) + Math.abs(terrainAt(x, z + 0.8) - y) > 1.75) continue
-      if (trailDistance[nearestCorner(x, z)] < 4.2 || (Math.abs(x - GORGE.x) < 8 && z > 14)) continue
+      if (trailDistanceAt(x, z) < 4.2 || (Math.abs(x - GORGE.x) < 8 && z > 14)) continue
       if (walls.some(({ at }) => Math.hypot(at[0] - x, at[2] - z) < 5)) continue
-      const s = 0.8 + hash(i, 7) * 0.7
-      lower.push({ at: [x, y + 1.5 * s, z], turn: i, size: [2.1 * s, 2.6 * s, 2.1 * s] })
-      upper.push({ at: [x, y + 3.1 * s, z], turn: i + 1, size: [1.4 * s, 2 * s, 1.4 * s] })
+      pines.push({ x, y, z, size: 0.8 + hash(i, 7) * 0.7, turn: i })
     }
-    return { posts, lower, upper }
+    return { lamps, posts, pines }
   }, [])
-  const pine = <coneGeometry args={[0.5, 1, 6, 1, true]} />
+  const pine = useMemo(() => merge([
+    part(new THREE.ConeGeometry(1.05, 2.6, 6, 1, true), '#6b7188', { at: [0, 1.5, 0] }),
+    part(new THREE.ConeGeometry(0.7, 2, 6, 1, true), '#81879f', { at: [0, 3.1, 0], turn: [0, 1, 0] }),
+  ]), [])
   return (
     <>
+      <Trailhead lamps={lamps} trailDistanceAt={trailDistanceAt} />
       <Blocks list={posts} color="#454a5e" />
-      <Blocks list={lower} color="#5a6076" shape={pine} />
-      <Blocks list={upper} color="#6e748b" shape={pine} />
+      <Copies spots={pines} geometry={pine} wave={0.035} />
     </>
   )
 }
-const nearestCorner = (x: number, z: number) => Math.round(((z + SIZE / 2) / SIZE) * CELLS) * (CELLS + 1) + Math.round(((x + SIZE / 2) / SIZE) * CELLS)
+const trailDistanceAt = (x: number, z: number) => trailDistance[Math.round(((z + SIZE / 2) / SIZE) * CELLS) * (CELLS + 1) + Math.round(((x + SIZE / 2) / SIZE) * CELLS)]
 
 /** A ring at each checkpoint, and a marker that floats over the next one. */
 function Checkpoints() {
@@ -215,6 +236,15 @@ function Checkpoints() {
   const marker = useRef<THREE.Mesh>(null)
   const spots = useMemo(() => CHECKPOINTS.map((s) => { const p = trailAt(s, new THREE.Vector3()); return p.setY(groundAt(p.x, p.z)) }), [])
   const next = spots[saved + 1]
+  const rings = useRef<THREE.InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const mesh = rings.current!
+    spots.forEach((p, i) => {
+      mesh.setMatrixAt(i, spare.matrix.makeRotationX(Math.PI / 2).setPosition(p.x, p.y + 0.15, p.z))
+      mesh.setColorAt(i, i <= saved ? new THREE.Color(...GLOW.saved) : new THREE.Color('#f4eef0'))
+    })
+    mesh.instanceMatrix.needsUpdate = mesh.instanceColor!.needsUpdate = true
+  }, [saved, spots])
   useFrame(({ clock }) => {
     if (!marker.current || !next) return
     marker.current.position.y = next.y + 3 + Math.sin(clock.elapsedTime * 2) * 0.2
@@ -222,13 +252,11 @@ function Checkpoints() {
   })
   return (
     <>
-      {spots.map((p, i) => (
-        <mesh key={i} position={[p.x, p.y + 0.15, p.z]} rotation-x={Math.PI / 2}>
-          <torusGeometry args={[1.05, 0.07, 5, 28]} />
-          <meshBasicMaterial color={i <= saved ? '#23d5ee' : '#f4eef0'} />
-        </mesh>
-      ))}
-      {next && <mesh ref={marker} position={[next.x, next.y + 3, next.z]}><octahedronGeometry args={[0.35]} /><meshBasicMaterial color="#ffc62e" /></mesh>}
+      <instancedMesh ref={rings} args={[undefined, undefined, spots.length]} frustumCulled={false}>
+        <torusGeometry args={[1.05, 0.07, 5, 28]} />
+        <meshBasicMaterial />
+      </instancedMesh>
+      {next && <mesh ref={marker} position={[next.x, next.y + 3, next.z]}><octahedronGeometry args={[0.35]} /><meshBasicMaterial color={GLOW.marker} /></mesh>}
     </>
   )
 }
@@ -245,7 +273,7 @@ function Light() {
   }, [scene])
   useFrame(({ camera }) => {
     const { target, position } = sun.current!
-    camera.getWorldDirection(target.position).multiplyScalar(12).add(camera.position)
+    camera.getWorldDirection(target.position).multiplyScalar(15).add(camera.position)
     // whole steps only, or shadow edges shimmer while walking
     target.position.set(Math.round(target.position.x / 2) * 2, Math.round(target.position.y / 2) * 2, Math.round(target.position.z / 2) * 2)
     position.copy(target.position).add(SUN)
@@ -254,43 +282,18 @@ function Light() {
     <>
       <hemisphereLight args={['#ffd9cf', '#4b4a78', 1.55]} />
       <directionalLight ref={sun} color="#ffc48a" intensity={4.2} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.08}>
-        <orthographicCamera attach="shadow-camera" args={[-26, 26, 26, -26, 1, 170]} />
+        <orthographicCamera attach="shadow-camera" args={[-22, 22, 22, -22, 1, 170]} />
       </directionalLight>
       <directionalLight color="#ff7aa0" intensity={1.1} position={[60, 25, -60]} />
     </>
   )
 }
 
-function Sky() {
-  return (
-    <>
-      <mesh frustumCulled={false}>
-        <sphereGeometry args={[600, 24, 16]} />
-        <shaderMaterial
-          side={THREE.BackSide}
-          depthWrite={false}
-          vertexShader="varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }"
-          fragmentShader={`varying vec3 p; void main(){
-            float h = normalize(p).y; vec3 a = vec3(.95,.42,.24), b = vec3(.62,.24,.36), c = vec3(.10,.12,.34);
-            vec3 col = mix(a, b, smoothstep(-.03, .13, h)); col = mix(col, c, smoothstep(.06, .4, h));
-            float s = max(dot(normalize(p), normalize(vec3(-.62,.17,-.76))), 0.); col += vec3(1.,.65,.3) * pow(s, 14.) * .55 + vec3(1.,.85,.6) * pow(s, 500.) * 3.;
-            gl_FragColor = vec4(col, 1.);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-            gl_FragColor.rgb = mix(vec3(.718,.498,.612), gl_FragColor.rgb, smoothstep(-.01, .09, h)); // the fog colour, so the horizon has no edge
-          }`}
-        />
-      </mesh>
-      {/* Stands in for the sea of clouds */}
-      <mesh rotation-x={-Math.PI / 2} position-y={CLOUDS}><circleGeometry args={[560, 40]} /><meshStandardMaterial color="#cfd2e0" roughness={1} /></mesh>
-    </>
-  )
-}
-
 export default function World() {
+  useFrame((_, delta) => { wind.value += delta })
   return (
     <>
-      <fog attach="fog" args={['#b77f9c', 60, 420]} />
+      <fog attach="fog" args={['#b77f9c', 110, 460]} />
       <Light />
       <Sky />
       <Terrain />

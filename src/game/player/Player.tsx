@@ -9,6 +9,8 @@ import { CHECKPOINTS, hasFallen, reach } from '../state/checkpoints'
 import { useGame } from '../state/store'
 import { groundAt, terrainAt } from '../world/terrain'
 import { progressAt, steer, toCentre, trailAt } from '../world/trail'
+import { cyclePerMetre, newPose, pose } from './pose'
+import Trekker, { apply, type Rig } from './Trekker'
 import { stats } from '../ui/stats'
 import { input } from './input'
 
@@ -45,20 +47,16 @@ function sees(p: THREE.Vector3, from: THREE.Vector3) {
   return true
 }
 
-/** Grey stand-in. Phase 3 builds the real trekker. */
-function Figure() {
-  return (
-    <>
-      <mesh castShadow><capsuleGeometry args={[0.3, 0.9, 3, 8]} /><meshStandardMaterial color="#868ca6" flatShading /></mesh>
-      <mesh castShadow position={[0, 0.15, -0.38]}><boxGeometry args={[0.6, 0.78, 0.36]} /><meshStandardMaterial color="#4a5068" flatShading /></mesh>
-    </>
-  )
-}
+// The first view: the village from across the trail, as in reference/3-trailhead.png. It lasts until the visitor moves.
+const OPENING = { from: new THREE.Vector3(-29.2, 7.6, 43), to: new THREE.Vector3(-38.4, 5.9, 29), temple: { x: -38.6, z: 28.6 } }
+const GLIDE_SECONDS = 2.2
 
 export default function Player() {
   const body = useRef<EcctrlHandle>(null)
   const figure = useRef<THREE.Group>(null)
-  const fast = useRef({ progress: 0, snap: true, squash: 0, air: 0, still: 0, stuck: 0, stride: 0, calm: false })
+  const fast = useRef({ progress: 0, snap: true, squash: 0, air: 0, still: 0, stuck: 0, cycle: 0, glide: 1, calm: false })
+  const rig = useRef<Rig | null>(null)
+  const joints = useRef(newPose())
   const { world } = useRapier()
   const portrait = useThree((s) => s.size.width < s.size.height)
 
@@ -75,8 +73,11 @@ export default function Player() {
       h.body.setTranslation({ x: spot.x, y: groundAt(spot.x, spot.z) + STAND + 0.1, z: spot.z }, true)
       h.body.setLinvel({ x: 0, y: 0, z: 0 }, true)
       trailAt(s + 1, ahead)
-      h.body.setRotation(turned.setFromAxisAngle(UP, Math.atan2(ahead.x - spot.x, ahead.z - spot.z)), true) // face up the trail
-      Object.assign(fast.current, { progress: s, snap: true, still: 0 })
+      const { checkpoint, moved } = useGame.getState()
+      const opening = checkpoint === 0 && !moved && !query.matches // no camera sweep with reduced motion
+      if (opening) ahead.set(OPENING.temple.x, 0, OPENING.temple.z) // look at the temple, otherwise up the trail
+      h.body.setRotation(turned.setFromAxisAngle(UP, Math.atan2(ahead.x - spot.x, ahead.z - spot.z)), true)
+      Object.assign(fast.current, { progress: s, snap: true, still: 0, glide: opening ? 0 : 1 })
     }
     place()
     const unsubscribe = useGame.subscribe((now, before) => { if (now.returns !== before.returns) place() })
@@ -110,7 +111,8 @@ export default function Player() {
       f.stuck = h.moveSpeed < 0.3 ? f.stuck + dt : 0
       if (Math.hypot(want.x, want.z) < 0.4 || f.stuck > 1) { tap.on = false; f.stuck = 0 }
     } else {
-      camera.getWorldDirection(look)
+      if (f.glide < 1) look.set(tangent.x, 0, tangent.z) // the camera is still turning: forward means up the trail
+      else camera.getWorldDirection(look)
       want.x = look.x * up - look.z * side
       want.z = look.z * up + look.x * side
     }
@@ -136,15 +138,16 @@ export default function Player() {
       if (!game.moved) useGame.setState({ moved: true })
     } else if (f.still < IDLE_SECONDS && (f.still += dt) >= IDLE_SECONDS) game.say(profile.game.idle)
 
-    // Body language: a small bob while walking, a squash on landing
+
+    // Body language: joints from pose.ts, and a squash on landing
     if (figure.current) {
       if (h.isOnGround && f.air > 0.25 && !f.calm) f.squash = 0.28
       f.air = h.isOnGround ? 0 : f.air + dt
       f.squash *= Math.exp(-9 * dt)
-      f.stride += h.moveSpeed * dt
       figure.current.scale.set(1 + f.squash * 0.5, 1 - f.squash, 1 + f.squash * 0.5)
-      figure.current.position.y = f.squash * -0.8 + (h.isOnGround ? Math.abs(Math.sin(f.stride * 2.1)) * 0.07 * Math.min(1, h.moveSpeed) : 0)
-      figure.current.rotation.x = Math.min(0.16, h.moveSpeed * 0.03)
+      f.cycle += h.moveSpeed * dt * cyclePerMetre(h.moveSpeed)
+      const air = f.air > 0.12 // small bumps are not jumps
+      if (rig.current) apply(rig.current, pose(joints.current, { cycle: f.cycle, speed: h.moveSpeed, air, rise: h.currLinVel.y, time: state.clock.elapsedTime }), 1 - Math.exp(-(air ? 12 : 18) * dt))
     }
 
     // Camera
@@ -152,15 +155,24 @@ export default function Player() {
     trailAt(f.progress + 5, ahead)
     look.set(p.x + (ahead.x - p.x) * 0.45, p.y + 0.7 + (ahead.y + STAND - p.y) * 0.3, p.z + (ahead.z - p.z) * 0.45)
     const fov = (portrait ? 62 : 50) + (f.calm ? 0 : Math.max(0, h.moveSpeed - 2) * 2)
+    if (f.glide < 1 && !game.moved) {
+      goal.copy(OPENING.from)
+      look.copy(OPENING.to)
+    } else f.glide = Math.min(1, f.glide + dt / GLIDE_SECONDS)
     if (f.snap) {
       camera.position.copy(goal)
       aimed.copy(look)
       camera.fov = fov
       f.snap = false
     } else {
-      camera.position.lerp(goal, 1 - Math.exp(-4 * dt))
+      camera.position.lerp(goal, 1 - Math.exp(-4 * f.glide * dt))
+      const wide = Math.hypot(camera.position.x - p.x, camera.position.z - p.z)
+      if (f.glide < 1 && wide < 5.5) { // swing round the trekker, not through them
+        camera.position.x = p.x + ((camera.position.x - p.x) / wide) * 5.5
+        camera.position.z = p.z + ((camera.position.z - p.z) / wide) * 5.5
+      }
       camera.position.y = Math.max(camera.position.y, terrainAt(camera.position.x, camera.position.z) + 0.8)
-      aimed.lerp(look, 1 - Math.exp(-6 * dt))
+      aimed.lerp(look, 1 - Math.exp(-6 * f.glide * dt))
       camera.fov += (fov - camera.fov) * (1 - Math.exp(-3 * dt))
     }
     camera.lookAt(aimed)
@@ -187,7 +199,7 @@ export default function Player() {
 
   return (
     <Ecctrl ref={body} capsuleHalfHeight={0.55} maxWalkVel={2} maxRunVel={5} enableToggleRun={false} useCustomForward slopeMaxAngle={0.9}>
-      <group ref={figure}><Figure /></group>
+      <group ref={figure} position-y={-STAND}><Trekker ref={rig} /></group>
     </Ecctrl>
   )
 }

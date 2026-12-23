@@ -5,7 +5,7 @@
 | Setup: upgrade, 3D stack, movement proof, plan | Done, 23 Dec 2026 |
 | 1. Start screen and resume page | Done, 23 Dec 2026. Hand checks on a real laptop and Android still open |
 | 2. Grey world | Built, 23 Dec 2026. Gaurav still has to say if the walk is fun, and read the frame rate on his laptop and phone |
-| 3. Trailhead village | Not started |
+| 3. Trailhead village | Built, 23 Dec 2026. Gaurav still has to read the frame rate on his laptop and phone |
 | 4. Broken bridge | Not started |
 | 5. Summit and trail map | Not started |
 | 6. Sound | Not started |
@@ -24,6 +24,25 @@
 - Phase 1 on a real Android phone, in Safari or Firefox, and with a screen reader.
 - "Hire me" and "Start a project" opening a real mail app.
 
+## Phase 3 numbers
+
+Run from start to summit, shadows included, in Chrome with a GPU. Download is from the production build.
+
+| | 390x844 | 320x200, landscape | Phone limit |
+| --- | --- | --- | --- |
+| Most triangles | 104,322 | 117,003 | 120,000 |
+| Most draw calls | 70 | 78 | 80 |
+| Download, start screen and game | 1.9 MB | not measured | 3 MB |
+
+At 1440x900 the download is also 1.9 MB. Triangles and calls there were not run again after the last savings; before them they were 129,619 and 85, against limits of 300,000 and 150.
+
+## Open after phase 3
+
+- Landscape phones have almost no room left: 2 draw calls and 3,000 triangles. Phase 4 must free some, or load stops only when near.
+- The mountain past the village is still grey, and so are the woods and lamps there.
+- The controls panel covers the red bush in the opening view on a laptop. On a phone the trail sign is off screen until the trekker walks.
+- The browser prints two deprecation warnings from inside the 3D libraries (`THREE.Clock` and the physics start-up). They are not errors, and our code cannot remove them.
+
 ## Phase 2 numbers
 
 Run from start to summit, shadows included, in Chrome with a GPU.
@@ -38,7 +57,6 @@ Run from start to summit, shadows included, in Chrome with a GPU.
 
 - Tap to walk was planned for phase 7. A simple version is in now, because the phone cannot be tested without it.
 - Jump has no use yet; the bridge in phase 4 is the first place that needs it.
-- The grey world has no peaks or clouds, so views are empty beyond the mountain. Phase 3 adds them.
 - "Show debug panel" is in the pause menu for everyone. Decide in phase 8 whether visitors should see it.
 - E (use or talk) and M (trail map) are left out of the controls list until they do something.
 

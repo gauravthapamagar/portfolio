@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { profile } from '../content/profile'
+import { cyclePerMetre, newPose, pose } from './player/pose'
 import { CHECKPOINTS, hasFallen, parseSaved, reach } from './state/checkpoints'
 import { groundAt } from './world/terrain'
 import { TRAIL_LENGTH, deckAt, progressAt, steer, trailAt } from './world/trail'
@@ -55,5 +56,25 @@ describe('checkpoints', () => {
   it('ignores bad saves', () => {
     expect(parseSaved('4')).toBe(4)
     for (const bad of [null, '', '9', '-1', 'NaN', '2.5']) expect(parseSaved(bad)).toBe(0)
+  })
+})
+
+describe('trekker', () => {
+  const step = (cycle: number, speed: number) => pose(newPose(), { cycle, speed, air: false, rise: 0, time: 1 })
+  it('swings legs in turn, and each arm against its leg', () => {
+    for (const cycle of [0.5, 1.5, 4]) {
+      const p = step(cycle, 2)
+      expect(p.thighL).toBeCloseTo(-p.thighR)
+      expect(p.thighL * p.armL).toBeLessThan(0)
+    }
+  })
+  it('plants the walking foot without sliding', () => {
+    // From the furthest forward to the furthest back, a foot covers the same ground as the body
+    const stride = 0.8 * (Math.sin(step(Math.PI * 1.5, 2).thighL) - Math.sin(step(Math.PI / 2, 2).thighL))
+    expect(stride).toBeCloseTo(Math.PI / cyclePerMetre(2), 1)
+  })
+  it('never bends a knee forwards, and stands still when stopped', () => {
+    for (let cycle = 0; cycle < 7; cycle += 0.1) for (const speed of [0, 2, 5]) expect(step(cycle, speed).shinL).toBeGreaterThan(0)
+    expect(step(1, 0).thighL).toBeCloseTo(0)
   })
 })

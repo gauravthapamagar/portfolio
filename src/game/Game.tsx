@@ -2,7 +2,9 @@
 import { Suspense, useEffect, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing'
 import { Physics, useRapier } from '@react-three/rapier'
+import { ToneMappingMode } from 'postprocessing'
 import { profile } from '@/content/profile'
 import Player from './player/Player'
 import { input, useKeys } from './player/input'
@@ -102,6 +104,11 @@ export default function Game({ onLeave, onFail }: { onLeave: () => void; onFail:
               <Clock paused={paused} />
             </Physics>
           </Suspense>
+          {/* Only lamps, windows and checkpoints are brighter than the threshold */}
+          <EffectComposer multisampling={4}>
+            <Bloom mipmapBlur luminanceThreshold={2} luminanceSmoothing={0.3} intensity={0.9} radius={0.68} levels={4} />
+            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+          </EffectComposer>
         </Canvas>
       </div>
       {!ready && <Loading />}

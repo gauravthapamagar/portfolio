@@ -3,7 +3,7 @@ import { TRAIL_LENGTH, progressAt } from '../world/trail'
 
 /** Metres along the trail, in trail order, matching `stops` in src/content/profile.ts. */
 export const CHECKPOINTS = [
-  5, // Trailhead
+  7, // Trailhead
   progressAt(-23.5, 4.5, 34), // Teahouse
   progressAt(7.5, 8, 30.4), // Broken bridge, on the near side
   progressAt(-2, 19.7, 13.2), // Base camp

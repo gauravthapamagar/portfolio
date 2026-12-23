@@ -15,7 +15,7 @@ export const noise = (x: number, y: number) => {
   const u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g)
   return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v)
 }
-const ridge = (x: number, y: number) => {
+export const ridge = (x: number, y: number) => {
   let sum = 0, a = 0.5, f = 1
   for (let k = 0; k < 4; k++) { sum += a * (1 - Math.abs(noise(x * f, y * f) * 2 - 1)); a *= 0.5; f *= 2.1 }
   return sum

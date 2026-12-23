@@ -66,6 +66,7 @@ test('leaving the trail falls, then returns to the saved checkpoint', async ({ p
 })
 
 test('jump, checkpoint key, pause menu and saved progress', async ({ page }) => {
+  test.setTimeout(120_000) // loads the game twice, slow without a GPU
   await begin(page)
   await expect(page.getByText('Hold to run').first()).toBeVisible() // controls shown at the start
   await page.keyboard.down('Space')
@@ -104,8 +105,9 @@ test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 200, height: 420 } })
   test('a tap walks there and stops', async ({ page }) => {
     await begin(page)
+    await expect(page.getByText(game.sign.join(' '))).toBeAttached() // the trail sign, as real text
     const { progress } = await read(page)
-    await page.touchscreen.tap(68, 201) // on the trail ahead
+    await page.touchscreen.tap(150, 330) // on the trail, seen from the opening view
     await page.waitForFunction((s) => (window as TrekWindow).__trek!.progress > s + 2, progress)
     await page.waitForFunction(() => (window as TrekWindow).__trek!.speed < 0.1)
     expect((await read(page)).returns).toBe(0)
