@@ -76,6 +76,7 @@ export default function Player() {
   const joints = useRef(newPose())
   const { world } = useRapier()
   const portrait = useThree((s) => s.size.width < s.size.height)
+  const sideways = useThree((s) => s.size.width > s.size.height * 1.9) // a phone on its side: closer, or the trekker is tiny
 
   useEffect(() => {
     const query = matchMedia('(prefers-reduced-motion: reduce)')
@@ -194,7 +195,7 @@ export default function Player() {
     trailAt(f.progress + 5, ahead)
     // On an upright phone the scene sits lower, clear of the trace panel
     look.set(p.x + (ahead.x - p.x) * turn, p.y + 0.7 + (ahead.y + STAND - p.y) * 0.3 - lift * 0.3 + (portrait ? gap * (1 - bridge) * 0.8 : 0), p.z + (ahead.z - p.z) * turn)
-    const fov = (portrait ? 62 : 50) + (f.calm ? 0 : Math.max(0, h.moveSpeed - 2) * 2)
+    const fov = (portrait ? 62 : sideways ? 41 : 50) + (f.calm ? 0 : Math.max(0, h.moveSpeed - 2) * (sideways ? 1 : 2))
     if (f.glide < 1 && !game.moved) {
       goal.copy(OPENING.from)
       look.copy(OPENING.to)

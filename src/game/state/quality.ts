@@ -3,12 +3,15 @@
 /** 0 low, 1 medium, 2 high. */
 export type Quality = 0 | 1 | 2
 
-/** `dpr`: most pixels per screen pixel, on a laptop and on a phone. `shadows`: size of the shadow picture, 0 for none. `reach`: how far shadows go, in metres each way. `smooth`: edge smoothing samples. */
+/** `dpr`: most pixels per screen pixel, on a laptop and on a phone. `shadows`: size of the shadow picture, 0 for none. `reach`: how far shadows go, in metres each way, on a laptop and on a phone. `smooth`: edge smoothing samples. */
 export const LEVELS = [
-  { dpr: [1, 1], shadows: 0, reach: 0, smooth: 0 },
-  { dpr: [1, 1.25], shadows: 1024, reach: 16, smooth: 2 },
-  { dpr: [1.5, 1.5], shadows: 2048, reach: 22, smooth: 4 },
+  { dpr: [1, 1], shadows: 0, reach: [0, 0], smooth: 0 },
+  { dpr: [1, 1.25], shadows: 1024, reach: [16, 16], smooth: 2 },
+  { dpr: [1.5, 1.5], shadows: 2048, reach: [22, 16], smooth: 4 },
 ] as const
+
+/** Touch screens get simpler shapes at every level: fewer sides, less grass. */
+export const phone = () => matchMedia('(pointer: coarse)').matches
 
 /** Below this many frames a second, step down. A phone only has to hold 60 to stay on high. */
 const FLOOR = { laptop: [0, 50, 50], phone: [0, 28, 50] }

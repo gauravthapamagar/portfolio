@@ -35,9 +35,9 @@ function Contacts() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <section className="relative pb-16 pl-9 md:grid md:grid-cols-[11rem_1fr] md:gap-10 md:pl-12">
+    <section id={id} className="relative pb-16 pl-9 md:grid md:grid-cols-[11rem_1fr] md:gap-10 md:pl-12">
       {/* A lamp beside the trail that runs down the page */}
       <span aria-hidden className="absolute top-2 -left-3 size-5 rotate-45 rounded-[3px] border-4 border-paper bg-sun" />
       <h2 className="mb-6 text-2xl font-extrabold tracking-tight">{title}</h2>
@@ -98,7 +98,7 @@ export default function Resume() {
               <Entry key={e.company} title={`${e.role}, ${e.company}`} meta={e.period} points={e.note ? [e.note, ...e.points] : e.points} link={e.link} />
             ))}
           </Section>
-          <Section title={copy.skills}>
+          <Section id="skills" title={copy.skills}>
             <dl className="space-y-4">
               {profile.skills.map((s) => (
                 <div key={s.group}><dt className="font-bold">{s.group}</dt><dd>{s.items.join(", ")}</dd></div>

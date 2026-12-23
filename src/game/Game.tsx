@@ -11,7 +11,7 @@ import Player from './player/Player'
 import { input, useKeys } from './player/input'
 import { CHECKPOINTS } from './state/checkpoints'
 import { nearAt } from './state/near'
-import { LEVELS, judge, newPace, pinned } from './state/quality'
+import { LEVELS, judge, newPace, phone, pinned } from './state/quality'
 import { loadCheckpoint, useGame } from './state/store'
 import { newPayment } from './stops/bridge/payment'
 import Hud from './ui/Hud'
@@ -67,7 +67,6 @@ function TapToWalk() {
   return null
 }
 
-const phone = () => matchMedia('(pointer: coarse)').matches
 const MEASURE = 2, SETTLE = 1.5 // seconds
 /** Measures the frame rate and picks the quality level. */
 function Pace() {
@@ -126,7 +125,7 @@ function LostContext({ onFail }: { onFail: () => void }) {
 }
 
 // Set before the first render, so the trekker starts at the saved checkpoint
-const begin = () => { const checkpoint = loadCheckpoint(); useGame.setState({ quality: pinned(location.search) ?? newPace(phone()).quality, near: nearAt(CHECKPOINTS[checkpoint]), ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, map: false, bell: 'quiet', atBell: false, checkpoint }) }
+const begin = () => { const checkpoint = loadCheckpoint(); useGame.setState({ quality: pinned(location.search) ?? newPace(phone()).quality, near: nearAt(CHECKPOINTS[checkpoint]), ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, map: false, bell: 'quiet', atBell: false, atLeaf: null, reading: false, checkpoint }) }
 
 export default function Game({ onLeave, onFail, onReady }: { onLeave: () => void; onFail: () => void; onReady: () => void }) {
   useState(begin)

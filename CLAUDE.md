@@ -38,7 +38,7 @@ Open the matching images before any visual work. They set the target quality.
 
 `reference/concept-scene.js` is the plain Three.js code that drew them, and `concept-screen.html` holds the panel styles and colours. Reuse the height function, trail curve, colours, buildings, bridge, flags and trekker rather than inventing new ones. The scene is unoptimised and still, so port it, don't paste it. ESLint should ignore `reference/`.
 
-- Low-poly, flat shaded. One warm low sun with shadows, cool violet fill, pink rim light, violet haze on far peaks, a sea of clouds below.
+- Simple shapes with real surfaces: wood grain, brick, stone, cloth, needles and skin, all painted by `src/game/world/surface.ts`, no picture files. One warm low sun with shadows, cool violet fill, pink rim light, violet haze on far peaks, a sea of clouds below.
 - About 12 shared colours. Every prop belongs in Nepal: prayer flags (blue, white, red, green, yellow, in that order), rhododendron, pine, pagoda temple, brick houses with carved windows, teahouse, stone steps, suspension bridge, stupa, Dhaka topi.
 - Something always moves: flags, trees, clouds, smoke, lamps.
 - Bloom only on lamps, windows and checkpoints.

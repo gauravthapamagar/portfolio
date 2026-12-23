@@ -8,6 +8,7 @@ Every model, font, sound and picture on the site, with its source and licence.
 | `src/app/_start/*.webp` | Start screen and resume header | Rendered from our own `reference/concept-scene.js`, in git at `d6ba717` | Made for this site | Own work |
 | `src/app/opengraph-image.jpg` | Share picture | The start screen, photographed at 1200x630 with larger text | Made for this site | Own work |
 | JetBrains Mono | Trace panel at the bridge | https://fonts.google.com/specimen/JetBrains+Mono | JetBrains | SIL Open Font License 1.1 |
+| IM Fell English | The old leaves at each stop | https://fonts.google.com/specimen/IM+Fell+English | Igino Marini | SIL Open Font License 1.1 |
 | Lucide icons | Resume page | https://lucide.dev | Lucide contributors | ISC |
 | Font Awesome 6 brand icons, through react-icons | GitHub and LinkedIn logos | https://fontawesome.com | Fonticons, Inc. | CC BY 4.0 (icons); logos belong to their owners |
 

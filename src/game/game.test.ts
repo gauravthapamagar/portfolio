@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { profile } from '../content/profile'
 import { cyclePerMetre, newPose, pose } from './player/pose'
-import { CHECKPOINTS, hasFallen, parseSaved, reach } from './state/checkpoints'
+import { CHECKPOINTS, hasFallen, parseFound, parseSaved, reach } from './state/checkpoints'
 import { nearAt, type Area } from './state/near'
 import { judge, newPace, pinned, type Pace } from './state/quality'
 import { useGame } from './state/store'
@@ -144,6 +144,31 @@ describe('bell and trail map', () => {
   })
 })
 
+describe('leaves', () => {
+  const game = useGame.getState
+  it('ignores bad saves', () => {
+    expect(parseFound('[4,1,1,9,"2"]')).toEqual([1, 4])
+    for (const bad of [null, '', '3', '{}', 'x']) expect(parseFound(bad)).toEqual([])
+  })
+  it('opens once per find, and lets the broken bridge go first', () => {
+    game().restart()
+    useGame.setState({ atBell: false, atBridge: true, atLeaf: 2 })
+    game().pay('pick up'); game().pay('halfway')
+    game().use() // the bridge is broken
+    expect(game()).toMatchObject({ reading: false, found: [], payment: { step: 'answered' } })
+    game().use() // whole again, and this leaf was never read
+    expect(game()).toMatchObject({ reading: true, paused: true, found: [2] })
+    useGame.setState({ reading: false, paused: false })
+    game().use()
+    expect(game()).toMatchObject({ reading: false, found: [2] })
+    useGame.setState({ atBridge: false })
+    game().use()
+    expect(game()).toMatchObject({ reading: true, found: [2] })
+    game().restart()
+    expect(game().found).toEqual([])
+  })
+})
+
 describe('trekker', () => {
   const step = (cycle: number, speed: number) => pose(newPose(), { cycle, speed, air: false, rise: 0, time: 1 })
   it('swings legs in turn, and each arm against its leg', () => {
@@ -155,7 +180,7 @@ describe('trekker', () => {
   })
   it('plants the walking foot without sliding', () => {
     // From the furthest forward to the furthest back, a foot covers the same ground as the body
-    const stride = 0.8 * (Math.sin(step(Math.PI * 1.5, 2).thighL) - Math.sin(step(Math.PI / 2, 2).thighL))
+    const stride = 0.9 * (Math.sin(step(Math.PI * 1.5, 2).thighL) - Math.sin(step(Math.PI / 2, 2).thighL))
     expect(stride).toBeCloseTo(Math.PI / cyclePerMetre(2), 1)
   })
   it('never bends a knee forwards, and stands still when stopped', () => {

@@ -21,6 +21,8 @@ export default function Listener() {
     const unsubscribe = useGame.subscribe((now, before) => {
       if (now.sound !== before.sound || now.volumes !== before.volumes) update()
       if (now.payment !== before.payment || now.bell !== before.bell) cuesFor(now, before).forEach(cue)
+      if (now.reading && !before.reading) cue('unfurl')
+      if (now.found.length > before.found.length && now.reading) cue('pickup')
     })
     document.addEventListener('visibilitychange', update)
     return () => {

@@ -1,6 +1,9 @@
 // Builds props from simple shapes. Everything static in one place becomes one mesh, so it costs one draw call.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { KIND, surface, wind, type Kind } from './surface'
+
+export { wind }
 
 /** The shared colours, from reference/concept-scene.js. */
 export const COLOURS = {
@@ -12,12 +15,22 @@ export const COLOURS = {
 export const GLOW = { window: [6, 3.4, 1.1], lamp: [9, 5.2, 1.7], saved: [0.2, 2.6, 3.4], marker: [6, 3.6, 0.6] } satisfies Record<string, [number, number, number]>
 
 type Vec = [number, number, number]
-type Place = { at?: Vec; turn?: Vec; size?: Vec; bone?: number }
+type Place = { at?: Vec; turn?: Vec; size?: Vec; bone?: number; of?: Kind }
 const spare = new THREE.Object3D()
 
+/** What a colour stands for, unless a piece says otherwise with `of`. */
+const MADE_OF: Record<string, Kind> = {
+  [COLOURS.wood]: 'wood', '#7a4a33': 'wood', '#8d5533': 'wood', '#6b4436': 'wood', '#5a3b34': 'wood', '#2f6f8f': 'wood', '#2c1a18': 'wood', '#7d3526': 'wood',
+  [COLOURS.brick]: 'brick', '#a8604a': 'brick', [COLOURS.roof]: 'tile', '#c4472f': 'tile', '#2f8f83': 'tile',
+  [COLOURS.stone]: 'stone', '#9b8790': 'stone', '#b7a3a6': 'stone', '#9c8890': 'stone', [COLOURS.gold]: 'metal', '#ffc858': 'metal',
+  '#f7ead6': 'plaster', '#fff6ea': 'plaster', [COLOURS.cloud]: 'plaster', '#55485c': 'cloth', '#f5e3cf': 'cloth', '#58c7d8': 'water', '#c98f56': 'paper',
+}
+
 /** One coloured piece. `bone` ties it to a joint of the trekker. */
-export function part(shape: THREE.BufferGeometry, colour: string | Vec, { at = [0, 0, 0], turn = [0, 0, 0], size = [1, 1, 1], bone }: Place = {}) {
+export function part(shape: THREE.BufferGeometry, colour: string | Vec, { at = [0, 0, 0], turn = [0, 0, 0], size = [1, 1, 1], bone, of }: Place = {}) {
   const g = shape.index ? shape.toNonIndexed() : shape.clone()
+  const { radialSegments = 9 } = (shape as THREE.CylinderGeometry).parameters ?? {}
+  if (shape.type !== 'TubeGeometry' && radialSegments <= 4) g.computeVertexNormals() // four-sided roofs have edges, round posts do not
   shape.dispose()
   g.deleteAttribute('uv')
   spare.position.set(...at)
@@ -25,6 +38,10 @@ export function part(shape: THREE.BufferGeometry, colour: string | Vec, { at = [
   spare.scale.set(...size)
   spare.updateMatrix()
   g.applyMatrix4(spare.matrix)
+  g.computeBoundingBox()
+  const long = g.boundingBox!.getSize(new THREE.Vector3()), kind = of ?? (typeof colour === 'string' ? MADE_OF[colour] : Math.max(...colour) > 1.5 ? undefined : 'cloth') ?? 'plain'
+  g.boundingBox = null
+  const made = kind === 'wood' ? (long.x > Math.max(long.y, long.z) ? KIND.woodX : long.y > long.z ? KIND.woodY : KIND.woodZ) : KIND[kind]
   const count = g.getAttribute('position').count
   const c = new THREE.Color()
   if (typeof colour === 'string') c.set(colour)
@@ -33,6 +50,7 @@ export function part(shape: THREE.BufferGeometry, colour: string | Vec, { at = [
   for (let i = 0; i < count; i++) c.toArray(colours, i * 3)
   g.setAttribute('color', new THREE.BufferAttribute(colours, 3))
   g.setAttribute('push', new THREE.BufferAttribute(new Float32Array(count * 3), 3)) // see `alive`
+  g.setAttribute('kind', new THREE.BufferAttribute(new Float32Array(count).fill(made), 1))
   if (bone !== undefined) {
     const index = new Uint16Array(count * 4), weight = new Float32Array(count * 4)
     for (let i = 0; i < count; i++) { index[i * 4] = bone; weight[i * 4] = 1 }
@@ -52,46 +70,30 @@ export function merge(parts: THREE.BufferGeometry[], place?: Place) {
     spare.updateMatrix()
     g.applyMatrix4(spare.matrix)
   }
-  g.computeVertexNormals() // no shared corners, so every face stays flat
   return g
 }
 export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d)
 
-/** Seconds, for everything that sways or flickers. */
-export const wind = { value: 0 }
 /** Instanced plants lean in the wind, more towards the top. */
-export function sways(material: THREE.Material | null, amount: number) {
-  if (!material) return
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.wind = wind
-    shader.vertexShader = `uniform float wind;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float lean = max(0., position.y - .5) * ${amount.toFixed(3)}, own = instanceMatrix[3].x * .5 + instanceMatrix[3].z * .3;
+export function sways(material: THREE.Material | null, amount: number, kinds: number[]) {
+  surface(material, `sways${amount}`, kinds, `float lean = max(0., position.y - .5) * ${amount.toFixed(3)}, own = instanceMatrix[3].x * .5 + instanceMatrix[3].z * .3;
       transformed.x += lean * (sin(wind * 1.4 + own) + .4 * sin(wind * 3.7 + own * 2.));
-      transformed.z += lean * .6 * sin(wind * 1.1 + own * 1.7);`)}`
-  }
-  material.customProgramCacheKey = () => `sways${amount}`
+      transformed.z += lean * .6 * sin(wind * 1.1 + own * 1.7);`)
 }
 /**
  * Props whose flags blow in the wind and whose lights glow, in one material so each place stays one draw call.
  * The `push` attribute is the way a flag's loose edge blows, and zero for everything else. With `unfurl`, in seconds, flags start rolled up and open from the top down.
  */
+/** Everything people made, in one shader, so walking up to a stop never waits for a new one. */
+const WORN = Object.values(KIND).filter((k) => k !== KIND.needles && k !== KIND.petals && k !== KIND.peak)
 export function alive(material: THREE.Material | null, unfurl?: { value: number }) {
-  if (!material) return
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.wind = wind
-    if (unfurl) shader.uniforms.unfurl = unfurl
-    shader.vertexShader = `uniform float wind;\nuniform float unfurl;\nattribute vec3 push;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float loose = length(push);
+  surface(material, `alive${!!unfurl}`, WORN, `float loose = length(push);
       if (loose > 0.) {
         float along = position.x * 7. + position.z * 4., gust = .7 + .3 * sin(wind * .8 + position.x * .4);
         float open = ${unfurl ? `smoothstep(0., .7, unfurl - (${FURLED_TOP.toFixed(1)} - position.y - loose) * .16)` : '1.'};
         transformed += normalize(push) * (.15 * sin(along - wind * 5.) + .1) * gust * open;
         transformed.y += .05 * sin(along - wind * 6.) * open + loose * .84 * (1. - open);
-      }`)}`
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      if (max(vColor.r, max(vColor.g, vColor.b)) > 1.5) { totalEmissiveRadiance = vColor.rgb; diffuseColor.rgb = vec3(0.); }`)
-  }
-  material.customProgramCacheKey = () => `alive${!!unfurl}`
+      }`, unfurl && { unfurl })
 }
 /** Height of the highest flag that unfurls, on the summit. */
 const FURLED_TOP = 52.3
@@ -104,10 +106,10 @@ export function flagRope(a: THREE.Vector3, b: THREE.Vector3, count: number, sag:
   const rope = part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => ropeAt(i / 12))), 16, 0.025, 4), '#f5e3cf')
   const flags = Array.from({ length: count }, (_, i) => {
     const p = ropeAt((i + 0.5) / count)
-    const front = new THREE.PlaneGeometry(size, high, 4, 1)
+    const front = new THREE.PlaneGeometry(size, high, 5, 1)
     const corners = Array.from(front.index!.array)
     front.setIndex([...corners, ...corners.toReversed()]) // both sides, so the material can skip back faces
-    const flag = part(front, FLAGS[i % 5], { at: [p.x, p.y - high / 2, p.z], turn: [0, yaw, 0] })
+    const flag = part(front, FLAGS[i % 5], { of: 'cloth', at: [p.x, p.y - high / 2, p.z], turn: [0, yaw, 0] })
     const y = flag.getAttribute('position'), push = flag.getAttribute('push')
     for (let k = 0; k < y.count; k++) if (y.getY(k) < p.y - high / 2) push.setXYZ(k, Math.sin(yaw) * high, 0, Math.cos(yaw) * high)
     return flag

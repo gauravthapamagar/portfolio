@@ -48,7 +48,7 @@ function buildStill() {
 
 /** Hangs from its own middle point, so turning it swings it. */
 const buildBell = () => merge([
-  part(new THREE.LatheGeometry([[0, 0.02], [0.16, 0], [0.24, -0.1], [0.28, -0.42], [0.36, -0.66], [0.5, -0.84], [0.44, -0.84], [0.3, -0.6], [0, -0.2]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 10), gold),
+  part(new THREE.LatheGeometry([[0, 0.02], [0.16, 0], [0.24, -0.1], [0.28, -0.42], [0.36, -0.66], [0.5, -0.84], [0.44, -0.84], [0.3, -0.6], [0, -0.2]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 24), gold),
   part(new THREE.CylinderGeometry(0.31, 0.33, 0.05, 10), roof, { at: [0, -0.46, 0] }),
   part(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 4), wood, { at: [0, -0.5, 0] }),
   part(new THREE.IcosahedronGeometry(0.12, 0), wood, { at: [0, -0.94, 0] }),
@@ -56,6 +56,7 @@ const buildBell = () => merge([
 ])
 
 const unfurl = { value: 0 } // seconds since the bell first rang
+const bronze = (material: THREE.Material | null) => alive(material)
 const furls = (material: THREE.Material | null) => alive(material, unfurl)
 
 function Flags() {
@@ -79,8 +80,8 @@ function Flags() {
   })
   return (
     <group ref={small}>
-      <mesh geometry={flags} castShadow={rung} receiveShadow><meshStandardMaterial ref={furls} vertexColors flatShading roughness={0.9} /></mesh>
-      <mesh ref={swing} geometry={bell} position={HANG} castShadow><meshStandardMaterial vertexColors flatShading roughness={0.45} metalness={0.25} emissive="#c77a10" emissiveIntensity={0.35} /></mesh>
+      <mesh geometry={flags} castShadow={rung} receiveShadow><meshStandardMaterial ref={furls} vertexColors /></mesh>
+      <mesh ref={swing} geometry={bell} position={HANG} castShadow><meshStandardMaterial ref={bronze} vertexColors emissive="#c77a10" emissiveIntensity={0.15} /></mesh>
     </group>
   )
 }

@@ -33,8 +33,54 @@ export const profile = {
     { name: 'Summit', about: 'Resume and contact' },
   ],
 
+  // What each stop's old leaf says, in trail order. The summit has its own panel, with the links.
+  // CareGene: only what its public App Store page says, plus the role on the resume.
+  leaves: [
+    {
+      title: 'The guide',
+      text: 'Gaurav Thapa, software engineer. Six stops lie on this trail, and each one hides a piece of my work.',
+      findings: ['Break the seal at every stop to collect all six leaves', 'Works in Java, Swift, Python and TypeScript', 'Open to remote roles and client projects'],
+      link: { label: 'View resume', href: '/resume' },
+    },
+    {
+      title: 'CareGene Health',
+      text: 'An app for iPhone, iPad and Apple Watch. It keeps medications, symptoms, visits and records in one place, for everyone you care for.',
+      findings: ['My part on iOS: work in Swift on the app', 'My part on the backend: Java and Spring Boot', 'On the App Store today'],
+      link: { label: 'See it on the App Store', href: 'https://apps.apple.com/us/app/caregene-health/id6759856949' },
+    },
+    {
+      title: 'Ekchoti',
+      status: 'Concept, in development. The bridge is a simulation.',
+      text: 'A payment can go through while the reply gets lost. Pay again, and you might pay twice. Ekchoti is my idea for stopping that.',
+      findings: ['Every payment carries its own key', 'A key the server has seen before never moves money again', 'Carry the parcel across to watch it happen'],
+    },
+    {
+      title: 'Kubernetes pods',
+      status: 'Simulation, still being built',
+      text: 'Kubernetes keeps copies of an app running. When one falls over, it starts another, and visitors never notice.',
+      findings: ['I work with Docker, Kubernetes and CI/CD pipelines', 'These tents will act it out: one falls, another goes up'],
+      link: { label: 'See all my skills', href: '/resume#skills' },
+    },
+    {
+      title: 'Candeo Himalaya Treks',
+      text: 'A trekking website for a client. It manages treks, destinations, blogs and enquiries.',
+      findings: ['Altitude charts, galleries and itineraries', 'Next.js, Payload CMS and PostgreSQL', 'Deployed and maintained in production'],
+      link: { label: 'Visit the site', href: 'https://www.candeohimalayatreks.com' },
+    },
+  ] as { title: string; status?: string; text: string; findings: string[]; link?: { label: string; href: string } }[],
+
   // The jokes are the approved ones from CLAUDE.md
   game: {
+    leaf: {
+      sealed: 'You found an old leaf',
+      open: 'Break the seal',
+      again: 'Read the leaf again',
+      close: 'Keep climbing',
+      findings: 'Findings',
+      count: (found: number) => `${found} of 6 found`,
+      number: (stop: number) => `Leaf ${stop} of 6`,
+      found: 'Leaf found',
+    },
     loading: 'Packing noodles and a backup server...',
     fell: 'Rolled back to the last stable version.',
     sign: ['Summit: 2 hours.', 'Developer estimate: 2 weeks.'],

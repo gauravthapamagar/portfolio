@@ -29,6 +29,7 @@ const PINS = CHECKPOINTS.map(point)
 export default function TrailMap() {
   const open = useGame((s) => s.map)
   const checkpoint = useGame((s) => s.checkpoint)
+  const found = useGame((s) => s.found)
   const { visit } = useGame.getState()
   const [here, setHere] = useState(0)
   useEffect(() => useGame.subscribe((now, before) => { if (now.map && !before.map) setHere(stats.progress) }), [])
@@ -63,6 +64,7 @@ export default function TrailMap() {
               <button className="flex min-h-12 w-full items-center gap-3 rounded-lg bg-white/10 py-1.5 pr-3 pl-1.5 text-left leading-tight hover:bg-white/20" aria-current={i === checkpoint || undefined} onClick={() => visit(i)}>
                 <b className="grid size-9 shrink-0 place-items-center rounded-lg bg-sun text-lg font-extrabold text-ink">{i + 1}</b>
                 <span className="grow"><b className="block">{stop.name}</b><span className="block text-sm text-lilac">{stop.about} {'simulation' in stop && copy.simulation}</span></span>
+                {found.includes(i) && <span className="rounded bg-seal px-2 py-0.5 text-xs font-bold">{copy.leaf.found}</span>}
               </button>
             </li>
           ))}

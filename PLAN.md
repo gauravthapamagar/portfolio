@@ -93,6 +93,11 @@ tests/                  Playwright; unit tests sit beside the code they test
 - A tap goes to `tapTarget` in `trail.ts`, which keeps it within 2.2 m of the middle of the trail. An upright phone sees only 31 degrees across, so its camera follows the trekker more closely.
 - The first frame used to freeze while the graphics driver prepared one material after another. `Warm` in `Game.tsx` prepares them side by side first. They must be prepared for a half-float target, or they are all made again.
 - Frame timings on Gaurav's laptop swing by half. Repeat each setting in turn and compare the best of each.
+- One shader paints every surface (`surface.ts`). Graphics cards run all its branches for every pixel, so `only()` keeps just the surfaces a shape uses.
+- Far things draw last (`renderOrder`) and plants nearest first. Matte things use the Lambert material with `SKYLIGHT`. Together that took a frame from 20.5 to 17 ms.
+- Compare speed only by running old, new, old, new. The laptop slows by a third as it warms up.
+- The browser tests use the installed Chrome with the graphics card. On the processor the new scene is too slow for the timed checks.
+- E on the bridge means retry while it is broken, then the unread leaf, then retry again (`retryFirst` in `store.ts`).
 - Do not edit `src/` or measure anything while the browser tests run. The dev server reloads the page and tests fail for no reason.
 
 ## Phases, one per session

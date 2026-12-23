@@ -11,6 +11,7 @@
 | 6. Sound | Built, 23 Dec 2026. Nobody has listened to it yet: Gaurav has to say if the music and the levels feel right |
 | 7. Phones and speed | Built, 23 Dec 2026. Gaurav still has to try it on his Android phone and read the frame rate there |
 | 8. Launch check | Built, 23 Dec 2026. Not deployed. Gaurav still has to confirm the new wording, turn on analytics in Vercel and do the hand checks |
+| Look and leaves: real surfaces, a new trekker, an old leaf to open at each stop | Built, 23 Dec 2026. Gaurav still has to confirm the leaf wording and read the frame rate on his laptop and phone |
 | 9. After launch: teahouse, base camp, Candeo camp | Not started |
 
 ## Checks
@@ -19,10 +20,28 @@
 
 ## Not verified yet
 
-- Frame rate on a real laptop or phone. Tests run without a GPU.
+- Frame rate on a real phone, and on the laptop in normal use.
 - Tap to walk, the Jump button, the quality level it settles on and the frame rate on a real Android phone.
 - Phase 1 on a real Android phone, in Safari or Firefox, and with a screen reader.
 - "Hire me" and "Start a project" opening a real mail app.
+
+## Look and leaves numbers
+
+Same run as phase 8. Phones now draw simpler shapes than laptops at every level (`phone()` in `quality.ts`).
+
+| | 1440x900, high | 390x844, medium / high | 844x390, medium / high |
+| --- | --- | --- | --- |
+| Most triangles | 254,141 (limit 300,000) | 98,295 / 98,575 (limit 120,000) | 115,261 / 115,301 (limit 120,000) |
+| Most draw calls | 71 (limit 150) | 62 / 62 (limit 80) | 67 / 67 (limit 80) |
+| Download, start screen and game | 1.9 MB | 1.8 MB | 1.8 MB |
+
+Frames a second at the teahouse, 1440x900, no frame cap, this laptop while warm, old and new builds in turn: high 74 before and 59 now, medium 84 and 64, low 103 and 84.
+
+## Open after look and leaves
+
+- Gaurav to confirm the new words in `profile.ts`: `leaves` (five leaves) and `game.leaf`.
+- The laptop limit is 60 fps. High sits right at it on a warm laptop, and below 50 the game steps down to medium by itself.
+- The base camp leaf says the tent scene is still being built. Change it in phase 9.
 
 ## Phase 8 numbers
 

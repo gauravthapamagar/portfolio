@@ -23,3 +23,8 @@ export const hasFallen = (y: number, distance: number) => y < 0.5 || distance > 
 
 /** Reads a saved checkpoint. Anything missing or odd starts at the Trailhead. */
 export const parseSaved = (raw: string | null) => (/^[0-5]$/.test(raw ?? '') ? Number(raw) : 0)
+
+/** Reads the saved leaves, one number per stop. Anything odd starts with none. */
+export const parseFound = (raw: string | null): number[] => {
+  try { const list = JSON.parse(raw ?? '[]'); return Array.isArray(list) ? [0, 1, 2, 3, 4, 5].filter((stop) => list.includes(stop)) : [] } catch { return [] }
+}

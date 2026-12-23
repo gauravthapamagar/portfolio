@@ -2,6 +2,7 @@
 // Stop 1: a pagoda temple, two brick houses and a signpost.
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { phone } from '../../state/quality'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { profile } from '@/content/profile'
@@ -132,6 +133,13 @@ const SOLID = [
   [SIGN.x, SIGN.z, SIGN.turn, 2.2, 2.6, 0.3],
 ]
 
+/** Puffs are thickest in the middle and vanish at the edge. */
+function fades(material: THREE.Material | null) {
+  if (!material) return
+  material.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'float edge = abs(dot(normalize(vViewPosition), normalize(vNormal))); diffuseColor.a *= edge * edge * edge;\n#include <opaque_fragment>') }
+  material.customProgramCacheKey = () => 'fades'
+}
+
 const spare = new THREE.Object3D()
 /** Smoke from both chimneys. Puffs rise, drift, then shrink away. */
 const PUFFS = 36
@@ -151,8 +159,8 @@ function Smoke() {
   })
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, PUFFS]} frustumCulled={false}>
-      <icosahedronGeometry args={[1, 1]} />
-      <meshStandardMaterial color="#fff0ea" emissive="#e8b9b4" emissiveIntensity={0.5} roughness={1} transparent opacity={0.13} depthWrite={false} />
+      <icosahedronGeometry args={[1, phone() ? 1 : 2]} />
+      <meshStandardMaterial ref={fades} color="#fff0ea" emissive="#e8b9b4" emissiveIntensity={0.4} roughness={1} transparent opacity={0.3} depthWrite={false} />
     </instancedMesh>
   )
 }

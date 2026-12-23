@@ -3,26 +3,53 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { LEVELS } from '../state/quality'
+import { LEVELS, phone } from '../state/quality'
 import { useGame } from '../state/store'
-import { COLOURS, GLOW, flickers, merge, part, sways } from './build'
+import { COLOURS, GLOW, box, flickers, merge, part, sways } from './build'
 import { CELLS, SIZE, hash, noise, terrainAt, trailDistance } from './terrain'
 import { GORGE, TRAIL_LENGTH, trailAt } from './trail'
+import Grass from './Grass'
+import { kindsOf } from './surface'
 
 type Spot = { x: number; y: number; z: number; size: number; turn: number }
 const spare = new THREE.Object3D()
 const tint = new THREE.Color()
 
 const TRUNK = '#6b4436'
+/** One ring of drooping branches. `push.x` runs from 0 at the trunk to 1 at the tips, for the needles in surface.ts. */
+function branches(r: number, h: number, sides: number, y: number, turn: number, light: boolean) {
+  const g = part(new THREE.ConeGeometry(r, h, sides, phone() ? 1 : 2, true), light ? COLOURS.pineLight : COLOURS.pine, { at: [0, y, 0], turn: [0, turn, 0], of: 'needles' })
+  const p = g.getAttribute('position'), push = g.getAttribute('push')
+  for (let k = 0; k < p.count; k++) {
+    const out = Math.hypot(p.getX(k), p.getZ(k)) / r, side = Math.round(((Math.atan2(p.getZ(k), p.getX(k)) - turn) / (Math.PI * 2)) * sides)
+    push.setX(k, out)
+    const wide = out > 0.9 ? (side % 2 ? 1.12 : 0.86) : 1 // tips reach out and hang down between gaps
+    p.setXYZ(k, p.getX(k) * wide, p.getY(k) - (out > 0.9 && side % 2 ? h * 0.12 : 0) + (out > 0.4 && out < 0.6 ? h * -0.08 : 0), p.getZ(k) * wide)
+  }
+  return g
+}
+const TIERS: [number, number, number, boolean][] = [[1.2, 1.35, 1.2, false], [1.04, 1.25, 1.75, true], [0.84, 1.15, 2.3, false], [0.62, 1.05, 2.85, true], [0.38, 0.95, 3.35, false]]
+const PHONE_TIERS: typeof TIERS = [[1.2, 1.5, 1.25, false], [0.96, 1.5, 1.98, true], [0.68, 1.4, 2.7, false], [0.4, 1.1, 3.3, true]]
+const fullTree = () => merge([part(new THREE.CylinderGeometry(0.1, 0.19, 1.5, phone() ? 4 : 6, 1, true), TRUNK, { at: [0, 0.4, 0] }), ...(phone() ? PHONE_TIERS : TIERS).map(([r, h, y, light], i) => branches(r, h, phone() ? 8 : 10, y, i * 0.7, light))])
 const tree = (sides: number, trunk: boolean) => merge([
   ...(trunk ? [part(new THREE.CylinderGeometry(0.12, 0.18, 1, 5, 1, true), TRUNK, { at: [0, 0.4, 0] })] : []),
   ...[[1.05, 1.5, 1.4, 0], [0.82, 1.35, 2.2, 1], [0.55, 1.2, 2.95, 0]].map(([r, h, y, light], i) => part(new THREE.ConeGeometry(r, h, sides, 1, true), light ? COLOURS.pineLight : COLOURS.pine, { at: [0, y, 0], turn: [0, i, 0] })),
 ])
 const bush = (detail: number) => merge([
   part(new THREE.CylinderGeometry(0.12, 0.2, 1.3, 5, 1, true), TRUNK, { at: [0, 0.5, 0] }),
-  ...[[0, 1.6, 0, 0.95], [0.6, 1.35, 0.2, 0.65], [-0.5, 1.3, 0.35, 0.7]].map(([x, y, z, r], i) => part(new THREE.IcosahedronGeometry(r, detail), i ? COLOURS.flowerLight : COLOURS.flower, { at: [x, y, z] })),
+  ...[[0, 1.75, 0, 0.72], [0.68, 1.4, 0.2, 0.56], [-0.62, 1.35, 0.3, 0.6], [0.1, 1.3, -0.62, 0.58], [0.15, 1.22, 0.7, 0.5]].slice(0, phone() ? 2 : 5).map(([x, y, z, r], i) => part(rough(new THREE.IcosahedronGeometry(r, detail), 1 / r, 0.6, 0.75), i % 2 ? COLOURS.flowerLight : COLOURS.flower, { at: [x, y, z], size: [1.15, 0.82, 1.1], turn: [0, i * 2, 0], of: 'petals' })),
 ])
-const boulder = () => merge([part(new THREE.DodecahedronGeometry(1, 0), '#9c8890', { size: [1, 0.7, 0.85], turn: [0.3, 0, 0.2] })])
+/** Knocks corners off a ball, so it looks like a rock or a bush. `low` and `more`: how far in and out the surface goes. */
+function rough(g: THREE.BufferGeometry, often = 1, low = 0.72, more = 0.5) {
+  const p = g.getAttribute('position')
+  for (let k = 0; k < p.count; k++) {
+    const [x, y, z] = [p.getX(k), p.getY(k), p.getZ(k)], s = low + noise(x * often * 1.9 + 7, (y * 1.9 + z * 2.3) * often + 5) * more
+    p.setXYZ(k, x * s, y * s, z * s)
+  }
+  g.computeVertexNormals()
+  return g
+}
+const boulder = (detail = phone() ? 1 : 2) => merge([part(rough(new THREE.IcosahedronGeometry(1, detail)), '#9c8890', { size: [1, 0.7, 0.85], turn: [0.3, 0, 0.2] })])
 
 /** Times the reach of the shadows: past the corners of the shadow box in World.tsx, so every plant that can throw a shadow is inside. */
 const CORNER = 1.46
@@ -37,17 +64,17 @@ const everything = [true, false] // first the plants that can throw a shadow, th
  * Those near enough to throw a shadow come first, so the shadow pass draws only them, in the simpler `shade` shape.
  */
 function Plants({ spots, shape, shade = shape, wave = 0 }: { spots: Spot[]; shape: () => THREE.BufferGeometry; shade?: () => THREE.BufferGeometry; wave?: number }) {
-  const ref = useRef<THREE.InstancedMesh>(null)
+  const ref = useRef<THREE.InstancedMesh>(null), touch = Number(useMemo(() => phone(), []))
   const seen = useRef({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), count: 0, shadows: 0, sorted: false, reach: 0 })
-  const { geometry, fine, coarse } = useMemo(() => {
+  const { geometry, fine, coarse, kinds } = useMemo(() => {
     const detailed = shape(), simple = shade()
     const fine = detailed.getAttribute('position').count, coarse = simple.getAttribute('position').count
     const geometry = merge([detailed, simple])
     geometry.setDrawRange(0, fine)
-    return { geometry, fine, coarse }
+    return { geometry, fine, coarse, kinds: kindsOf(geometry) }
   }, [shape, shade])
   useEffect(() => () => geometry.dispose(), [geometry])
-  const { places, shades } = useMemo(() => {
+  const { places, shades, order } = useMemo(() => {
     const places = new Float32Array(spots.length * 16), shades = new Float32Array(spots.length)
     spots.forEach(({ x, y, z, size, turn }, i) => {
       spare.position.set(x, y, z)
@@ -57,14 +84,14 @@ function Plants({ spots, shape, shade = shape, wave = 0 }: { spots: Spot[]; shap
       spare.matrix.toArray(places, i * 16)
       shades[i] = 0.72 + hash(i, 3) * 0.4
     })
-    return { places, shades }
+    return { places, shades, order: spots.map((_, i) => i) }
   }, [spots])
   useLayoutEffect(() => {
     ref.current!.setColorAt(0, tint) // makes the colour buffer before the first draw
     seen.current.sorted = false
   }, [spots])
   useFrame(({ camera }) => {
-    const last = seen.current, mesh = ref.current!, reach = LEVELS[useGame.getState().quality].reach * CORNER
+    const last = seen.current, mesh = ref.current!, reach = LEVELS[useGame.getState().quality].reach[touch] * CORNER
     if (last.sorted && last.reach === reach && last.at.distanceToSquared(camera.position) < 0.25 && last.turn.angleTo(camera.quaternion) < 0.03) return
     last.sorted = true
     last.reach = reach
@@ -73,9 +100,12 @@ function Plants({ spots, shape, shade = shape, wave = 0 }: { spots: Spot[]; shap
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     camera.getWorldDirection(ahead).multiplyScalar(15).add(camera.position) // the middle of the shadow box
+    // Nearest first, so the card skips what stands behind
+    const { x: cx, z: cz } = camera.position
+    order.sort((a, b) => (spots[a].x - cx) ** 2 + (spots[a].z - cz) ** 2 - (spots[b].x - cx) ** 2 - (spots[b].z - cz) ** 2)
     let n = 0
     for (const casting of everything) {
-      for (let i = 0; i < spots.length; i++) {
+      for (const i of order) {
         const { x, y, z } = spots[i]
         if (Math.hypot(x - ahead.x, z - ahead.z) < reach !== casting) continue
         if (!casting) { ball.center.set(x, y + 1.5, z); if (!view.intersectsSphere(ball)) continue }
@@ -95,7 +125,7 @@ function Plants({ spots, shape, shade = shape, wave = 0 }: { spots: Spot[]; shap
       onAfterShadow={() => { ref.current!.count = seen.current.count; geometry.setDrawRange(0, fine) }}
     >
       {/* Cones are open below, so their insides are drawn too */}
-      <meshStandardMaterial ref={(m) => sways(m, wave)} vertexColors flatShading roughness={0.92} side={THREE.DoubleSide} shadowSide={THREE.BackSide} />
+      <meshLambertMaterial ref={(m) => sways(m, wave, kinds)} vertexColors side={THREE.DoubleSide} shadowSide={THREE.BackSide} />
     </instancedMesh>
   )
 }
@@ -133,7 +163,8 @@ function plant() {
     if (close(x, z, [...pines, ...flowers].map((p) => [p.x, p.z, 1.9])) || (flower && close(x, z, flowers.map((p) => [p.x, p.z, 5])))) continue
     ;(flower ? flowers : pines).push(spot(x, z, 0.75 + hash(i, 7) * 0.7))
   }
-  return { pines, flowers, rocks }
+  // A phone keeps five pines in six
+  return { pines: phone() ? pines.filter((_, i) => i % 6) : pines, flowers, rocks }
 }
 
 /** Lamps on both sides of the trail, all the way up. */
@@ -151,33 +182,38 @@ function Lamps() {
   }, [])
   const flames = useRef<THREE.InstancedMesh>(null)
   useLayoutEffect(() => {
-    spots.forEach(({ x, y, z }, i) => flames.current!.setMatrixAt(i, spare.matrix.makeTranslation(x, y + 1.1, z)))
+    spots.forEach(({ x, y, z }, i) => flames.current!.setMatrixAt(i, spare.matrix.makeScale(1, 1.45, 1).setPosition(x, y + 1.07, z)))
     flames.current!.instanceMatrix.needsUpdate = true
   }, [spots])
   return (
     <>
       <Plants spots={spots} shape={post} />
       <instancedMesh ref={flames} args={[undefined, undefined, spots.length]} frustumCulled={false}>
-        <octahedronGeometry args={[0.17]} />
+        <sphereGeometry args={phone() ? [0.085, 5, 4] : [0.085, 8, 6]} />
         <meshBasicMaterial ref={flickers} color={GLOW.lamp} />
       </instancedMesh>
     </>
   )
 }
+/** A post with a small roofed lantern. */
 const post = () => merge([
-  part(new THREE.CylinderGeometry(0.045, 0.06, 1.1, 5, 1, true), '#5a3b34', { at: [0, 0.4, 0] }),
-  part(new THREE.CylinderGeometry(0.1, 0.05, 0.06, 5), '#5a3b34', { at: [0, 0.93, 0] }),
+  part(new THREE.CylinderGeometry(0.04, 0.06, 1.05, 6, 1, true), '#5a3b34', { at: [0, 0.4, 0] }),
+  part(new THREE.CylinderGeometry(0.13, 0.1, 0.05, 4), '#5a3b34', { at: [0, 0.93, 0] }),
+  ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => part(box(0.022, 0.3, 0.022), '#5a3b34', { at: [x * 0.115, 1.09, z * 0.115] })),
+  part(new THREE.CylinderGeometry(0.025, 0.2, 0.13, 4), '#5a3b34', { at: [0, 1.29, 0] }),
 ])
 
-const pine = () => tree(7, true), pineShade = () => tree(5, false)
-const flower = () => bush(1), flowerShade = () => bush(0)
+const rock = () => boulder(), rockShade = () => boulder(0)
+const pine = fullTree, pineShade = () => tree(5, false)
+const flower = () => bush(phone() ? 1 : 2), flowerShade = () => bush(0)
 export default function Woods() {
   const { pines, flowers, rocks } = useMemo(() => plant(), [])
   return (
     <>
       <Plants spots={pines} shape={pine} shade={pineShade} wave={0.035} />
       <Plants spots={flowers} shape={flower} shade={flowerShade} wave={0.03} />
-      <Plants spots={rocks} shape={boulder} />
+      <Grass />
+      <Plants spots={rocks} shape={rock} shade={rockShade} />
       <Lamps />
     </>
   )

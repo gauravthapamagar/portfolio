@@ -33,7 +33,7 @@ const crash = async (page: Page) => {
   await page.keyboard.up('ShiftLeft')
 }
 
-test('held keys run from the start to the summit, in view and inside the phone limits', async ({ page }) => {
+test('held keys run from the start to the summit, in view and inside the laptop limits', async ({ page }) => {
   test.setTimeout(240_000) // about 40 s with a GPU, slower without
   await begin(page, 0, '?quality=2') // the heaviest level
   await page.evaluate(() => {
@@ -61,9 +61,32 @@ test('held keys run from the start to the summit, in view and inside the phone l
   // A bridge post passes in front as the camera swings out, and the gorge hides the fall
   expect(log.filter((t) => !t.seen && !t.atBridge && t.payment.step !== 'crashed').map((t) => t.progress), 'places where rock hid the trekker').toEqual([])
   expect(log.filter((t) => !t.seen && t.atBridge && t.payment.step !== 'crashed').length, 'tenths of a second behind a post').toBeLessThan(15)
-  expect(Math.max(...log.map((t) => t.triangles))).toBeLessThan(120_000)
-  expect(Math.max(...log.map((t) => t.calls))).toBeLessThan(80)
+  expect(Math.max(...log.map((t) => t.triangles))).toBeLessThan(300_000)
+  expect(Math.max(...log.map((t) => t.calls))).toBeLessThan(150)
   await expect(page.getByRole('button', { name: game.ring })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('an old leaf opens, links out, fits a sideways phone and stays found', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { leaves } = profile, { leaf } = game
+  await page.setViewportSize({ width: 844, height: 390 }) // a phone on its side has the least room
+  await begin(page, 1)
+  await page.keyboard.press('KeyW', { delay: 60 })
+  await expect(page.getByText(leaf.sealed)).toBeVisible()
+  await page.keyboard.press('KeyE')
+  const open = (stop: number) => page.getByRole('dialog', { name: leaves[stop].title })
+  await expect(open(1)).toContainText(leaves[1].text)
+  for (const finding of leaves[1].findings) await expect(open(1)).toContainText(finding)
+  await expect(open(1).getByRole('link')).toHaveAttribute('href', leaves[1].link!.href)
+  await expect(open(1).getByRole('button', { name: leaf.close })).toBeFocused()
+  await expect(open(1).getByRole('button', { name: leaf.close })).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Escape')
+  await expect(open(1)).toBeHidden()
+  await expect(page.getByRole('button', { name: leaf.again })).toBeVisible()
+  await begin(page) // loads the page again
+  await page.keyboard.press('KeyW', { delay: 60 })
+  await expect(page.getByRole('button', { name: leaf.again }), 'still found after a reload').toBeVisible({ timeout: 20_000 })
   expect(errors).toEqual([])
 })
 
@@ -78,7 +101,12 @@ test('the bridge breaks once, and ten retries with real keys move the money once
   await expect(trace).toContainText(bridge.status)
   await expect(trace).toContainText(bridge.noReply)
   await expect(page.getByText(bridge.goals.crashed)).toBeVisible()
-  for (let i = 0; i < 9; i++) await page.keyboard.press(i % 2 ? 'Enter' : 'KeyE')
+  await page.keyboard.press('KeyE')
+  await expect(page.getByText(bridge.paid)).toBeVisible()
+  // The bridge is whole again, so the leaf not read yet comes before another retry
+  await page.keyboard.press('KeyE')
+  await page.getByRole('dialog', { name: profile.leaves[2].title }).getByRole('button', { name: game.leaf.close }).click()
+  for (let i = 1; i < 9; i++) await page.keyboard.press(i % 2 ? 'Enter' : 'KeyE')
   await page.getByRole('button', { name: bridge.again }).click()
   await expect(trace).toContainText(`attempt 11${bridge.sameKey}`)
   await expect(trace).toContainText(bridge.entries(1))
@@ -281,6 +309,8 @@ test.describe('on a phone', () => {
       expect((await read(page)).distance, `after a tap at ${x}, ${y}`).toBeLessThan(3)
     }
     const log = await page.evaluate(() => (window as TrekWindow).__log!)
+    expect(Math.max(...log.map((t) => t.triangles)), 'the phone limits').toBeLessThan(120_000)
+    expect(Math.max(...log.map((t) => t.calls))).toBeLessThan(80)
     expect(Math.max(...log.map((t) => Math.abs(t.across))), 'from 0 in the middle of the screen to 1 at its edge').toBeLessThan(0.8)
     expect((await read(page)).returns).toBe(0)
     expect(errors).toEqual([])

@@ -5,10 +5,11 @@ import { useEffect, useRef } from 'react'
 import { FaGithub, FaLinkedin } from 'react-icons/fa6'
 import { Mail, Volume2, VolumeX } from 'lucide-react'
 import { profile } from '@/content/profile'
-import { useGame } from '../state/store'
+import { retryFirst, useGame } from '../state/store'
 import { input } from '../player/input'
-import { AMOUNT, KEY, canRetry } from '../stops/bridge/payment'
+import { AMOUNT, KEY } from '../stops/bridge/payment'
 import Dialog from './Dialog'
+import Leaf, { Bundle, fell } from './Leaf'
 import TrailMap from './TrailMap'
 import { stats } from './stats'
 
@@ -70,7 +71,7 @@ function Volumes() {
 }
 
 function Pause({ touch, onLeave }: { touch: boolean; onLeave: () => void }) {
-  const open = useGame((s) => s.paused && !s.map)
+  const open = useGame((s) => s.paused && !s.map && !s.reading)
   const { goBack, restart } = useGame.getState()
   return (
     <Dialog open={open} label={copy.paused} className="w-[min(26rem,calc(100vw-2rem))]">
@@ -115,9 +116,9 @@ function Links() {
   const { email, github, linkedin, hireMe, startProject } = profile.contact
   const { links } = copy
   return (
-    <section aria-label={copy.summit} className={`${panel} absolute bottom-6 left-4 w-96 p-5 short:bottom-3 short:py-3 max-sm:right-4 max-sm:w-auto max-sm:p-4`}>
-      <h2 className="text-2xl font-extrabold max-sm:text-xl">{copy.summit}</h2>
-      <p className="text-lilac">{profile.availability}</p>
+    <section aria-label={copy.summit} className="leaf absolute bottom-6 left-4 w-96 rounded-sm p-5! text-[#2c1a10] short:bottom-3 short:py-3! max-sm:right-4 max-sm:w-auto max-sm:p-4!">
+      <h2 className={`${fell.className} text-3xl text-seal max-sm:text-2xl`}>{copy.summit}</h2>
+      <p className="font-medium">{profile.availability}</p>
       <div className="mt-3 grid grid-cols-2 gap-2.5">
         <a className="btn btn-main px-2!" href={hireMe.href}>{hireMe.label}</a>
         <a className="btn btn-main px-2!" href={startProject.href}>{startProject.label}</a>
@@ -125,7 +126,7 @@ function Links() {
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-5 font-semibold">
         {([[links.github, github, FaGithub], [links.linkedin, linkedin, FaLinkedin], [links.email, `mailto:${email}`, Mail]] as const).map(([label, href, Icon]) => (
-          <li key={label}><a className="inline-flex min-h-11 items-center gap-2 underline decoration-lilac underline-offset-4 hover:decoration-sun" href={href}><Icon size={18} aria-hidden />{label}</a></li>
+          <li key={label}><a className="inline-flex min-h-11 items-center gap-2 underline decoration-seal underline-offset-4 hover:decoration-2" href={href}><Icon size={18} aria-hidden />{label}</a></li>
         ))}
       </ul>
     </section>
@@ -181,7 +182,7 @@ export default function Hud({ onLeave }: { onLeave: () => void }) {
 }
 
 function Panels({ onLeave }: { onLeave: () => void }) {
-  const { ready, moved, paused, checkpoint, atBridge, payment, bell, atBell } = useGame()
+  const game = useGame(), { ready, moved, paused, checkpoint, atBridge, payment, bell, atBell, found } = game, retry = retryFirst(game)
   const { bridge } = copy
   const touch = matchMedia('(pointer: coarse)').matches
   const { use, goBack } = useGame.getState()
@@ -196,7 +197,7 @@ function Panels({ onLeave }: { onLeave: () => void }) {
           <b className="grid size-9 shrink-0 place-items-center rounded-lg bg-sun text-lg font-extrabold text-ink">{(atBridge ? BRIDGE : checkpoint) + 1}</b>
           <span>
             <b className="block">{stop.name} {'simulation' in stop && <span className="font-medium text-lilac">{copy.simulation}</span>}</b>
-            <span className="block text-sm text-lilac">{summit ? copy.top : `${copy.next} ${stops[checkpoint + 1].name}`}</span>
+            <span className="block text-sm text-lilac">{summit ? copy.top : `${copy.next} ${stops[checkpoint + 1].name}`}, {copy.leaf.count(found.length)}</span>
           </span>
         </div>
         <p role="status" className={atBridge ? 'mt-2 pl-0.5 leading-snug' : 'sr-only'}>{atBridge && bridge.goals[payment.step]}</p>
@@ -208,11 +209,13 @@ function Panels({ onLeave }: { onLeave: () => void }) {
       {!moved && !paused && <div className={`${panel} absolute bottom-6 left-4 p-4 max-sm:right-4 compact:bottom-3 compact:p-3 compact:text-sm`}><Controls touch={touch} /></div>}
       {touch && moved && !(atBell && bell === 'rung') && <button className={`${panel} absolute right-4 bottom-6 size-20 rounded-full! font-bold select-none`} onPointerDown={() => { input.jump = true }}>{copy.jump}</button>}
       {atBridge && <Trace />}
-      {atBridge && moved && canRetry(payment) && <Prompts touch={touch} list={[['E', payment.step === 'crashed' ? bridge.retry : bridge.again, use], ['R', copy.back, () => goBack()]]} />}
+      {moved && retry && <Prompts touch={touch} list={[['E', payment.step === 'crashed' ? bridge.retry : bridge.again, use], ['R', copy.back, () => goBack()]]} />}
       {atBell && bell !== 'rung' && moved && <Prompts touch={touch} list={[['E', copy.ring, use]]} />}
       {atBell && bell === 'rung' && <Links />}
       {checkpoint === 0 && <p className="sr-only">{copy.sign.join(' ')}</p>}
+      {moved && !paused && !atBell && !retry && <Bundle touch={touch} />}
       <Message />
+      <Leaf />
       <Pause touch={touch} onLeave={onLeave} />
       <TrailMap />
     </div>

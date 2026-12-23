@@ -7,7 +7,7 @@ import { CuboidCollider, RigidBody, TrimeshCollider } from '@react-three/rapier'
 import { CHECKPOINTS } from '../../state/checkpoints'
 import { useGame } from '../../state/store'
 import { trekker } from '../../state/trekker'
-import { COLOURS, box, flagRope, merge, part } from '../../world/build'
+import { COLOURS, alive, box, flagRope, merge, part } from '../../world/build'
 import Prop from '../../world/Prop'
 import { hash, height, smooth } from '../../world/terrain'
 import { BRIDGE, GORGE, crossed, deckHeight, progressAt, trailAt } from '../../world/trail'
@@ -85,6 +85,8 @@ const buildParcel = () => merge([
   part(new THREE.OctahedronGeometry(0.17), [9, 6.4, 2.6], { at: [0, 0.42, 0] }),
 ])
 
+const grained = (material: THREE.Material | null) => alive(material)
+const buildPlank = () => part(box(0.37, 0.1, 1.9), '#ffffff', { of: 'wood' })
 const spare = new THREE.Object3D()
 spare.rotation.order = 'YXZ'
 const WOOD = ['#a8693f', '#8d5533', '#bb7a4b'].map((c) => new THREE.Color(c))
@@ -95,6 +97,8 @@ function Planks() {
   const step = useGame((s) => s.payment.step)
   const clock = useRef(0)
   const calm = useRef(false)
+  const plank = useMemo(() => buildPlank(), [])
+  useEffect(() => () => plank.dispose(), [plank])
   const down = step === 'crashed', fresh = step === 'answered' || step === 'delivered'
   useEffect(() => {
     calm.current = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -130,9 +134,8 @@ function Planks() {
     mesh.current!.instanceMatrix.needsUpdate = true
   })
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, PLANKS.length]} castShadow receiveShadow boundingSphere={AROUND}>
-      <boxGeometry args={[0.37, 0.1, 1.9]} />
-      <meshStandardMaterial flatShading roughness={0.92} />
+    <instancedMesh ref={mesh} args={[plank, undefined, PLANKS.length]} castShadow receiveShadow boundingSphere={AROUND}>
+      <meshStandardMaterial ref={grained} vertexColors />
     </instancedMesh>
   )
 }
@@ -155,7 +158,7 @@ function Parcel() {
     else m.position.lerp(goal, 1 - Math.exp((step === 'delivered' ? -4 : -14) * Math.min(delta, 0.1)))
     m.rotation.y = step === 'delivered' ? YAW : clock.elapsedTime * 0.7
   })
-  return <mesh ref={mesh} geometry={geometry} position={PICK_UP}><meshStandardMaterial vertexColors flatShading roughness={0.9} /></mesh>
+  return <mesh ref={mesh} geometry={geometry} position={PICK_UP}><meshStandardMaterial ref={grained} vertexColors /></mesh>
 }
 
 export default function Bridge() {

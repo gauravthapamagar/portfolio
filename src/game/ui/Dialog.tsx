@@ -10,7 +10,7 @@ export default function Dialog({ open, label, className, children }: { open: boo
     else dialog.current?.close()
   }, [open])
   return (
-    <dialog ref={dialog} aria-label={label} onClose={() => { if (open) useGame.setState({ paused: false, map: false }) }} className={`m-auto max-h-[calc(100dvh-2rem)] overflow-auto rounded-xl bg-ink p-6 text-white backdrop:bg-ink/60 ${className}`}>
+    <dialog ref={dialog} aria-label={label} onClose={() => { if (open) useGame.setState({ paused: false, map: false, reading: false }) }} className={`m-auto max-h-[calc(100dvh-2rem)] overflow-auto rounded-xl bg-ink p-6 text-white backdrop:bg-ink/60 ${className}`}>
       {children}
     </dialog>
   )
