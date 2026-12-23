@@ -154,7 +154,7 @@ export const profile = {
     title: 'Gaurav Thapa | Resume',
     description: 'Work, experience, skills and contact for Gaurav Thapa, software engineer. Open to remote roles and client projects.',
     back: 'Back to The Climb',
-    download: 'Download resume (PDF)',
+    download: 'Download PDF',
     work: 'Work',
     code: 'More projects',
     experience: 'Experience',
@@ -198,7 +198,8 @@ export const profile = {
 
   // Made from this file by `node scripts/resume-pdf.mjs`. Run it again after any change here.
   resumePdf: '/Gaurav-Thapa-Resume.pdf' as string | null,
-  resumeSummary: 'Software engineer working across iOS, backend and web, from Swift and Spring Boot to Next.js. I take ideas all the way to launch, and mentor others along the way.',
+  resumeSummary: 'Software Engineering graduate with hands-on experience across the stack, from Spring Boot microservices to Next.js interfaces. Fast learner who ships production-ready projects and mentors others along the way.',
+  softSkills: ['Communication & Collaboration', 'Adaptability', 'Time Management', 'Ownership & Accountability'],
 
   experience: [
     {
@@ -215,9 +216,8 @@ export const profile = {
       role: 'Next.js Intern',
       period: 'May 2025 to Sep 2025',
       points: [
-        'Built and maintained a full-stack marketing website in Next.js',
-        'Turned detailed designs into responsive pages and connected them to REST APIs',
-        'Mentored junior interns on Next.js and Git',
+        'Developed and maintained a full-stack marketing website in Next.js and integrated RESTful APIs with efficient data fetching and state management.',
+        'Mentored junior interns on Next.js best practices, SSR/SSG concepts, and Git workflow standards.',
       ],
     },
     {
@@ -225,8 +225,8 @@ export const profile = {
       role: 'Web Development Instructor',
       period: 'Jun 2024 to Aug 2024',
       points: [
-        'Taught a two-month course in HTML, CSS and JavaScript',
-        'Designed the curriculum, and gave one-on-one mentoring and code reviews',
+        'Delivered a 2-month web development course (HTML, CSS, JavaScript), designing the curriculum and mentoring students through code reviews.',
+        'Guided students through real-world frontend projects with one-on-one mentoring and code reviews.',
       ],
     },
   ],
@@ -238,9 +238,9 @@ export const profile = {
       date: 'September 2025',
       tech: ['Next.js', 'Payload CMS', 'PostgreSQL'],
       points: [
-        'Trekking website that manages treks, destinations, blogs and enquiries',
-        'Altitude charts, galleries, itineraries and enquiry forms',
-        'Deployed and maintained in production',
+        'Built a full-stack trekking website with Next.js and Payload CMS, managing treks, destinations, blogs, and inquiries.',
+        'Created interactive pages with itinerary sections, altitude charts, galleries, and inquiry flows to improve user engagement.',
+        'Deployed and maintained the production website, supporting content updates and stable performance.',
       ],
       link: { label: 'Visit the site', href: 'https://www.candeohimalayatreks.com' },
     },
@@ -265,9 +265,9 @@ export const profile = {
       tech: ['Next.js', 'Django', 'PostgreSQL'],
       summary: 'Dashboards for patients, therapists and admins, with therapist matching based on patient assessments.',
       points: [
-        'Role-based dashboards for patients, therapists and admins',
-        'Therapist matching that recommends from patient assessment data',
-        'Secure sign-in, payments and automatic email notifications for the whole consultation',
+        'Built a full-stack mental health platform with role-based dashboards for patients, therapists, and admins.',
+        'Developed a therapist-matching system that generated personalized recommendations from patient assessment data.',
+        'Implemented secure authentication, payment processing, and automated email notifications to support end-to-end consultation workflows.',
       ],
       link: { label: 'Code on GitHub', href: 'https://github.com/gauravthapamagar/Mental-Health-Support-System' },
     },
@@ -277,9 +277,9 @@ export const profile = {
       tech: ['React', 'Django', 'PostgreSQL'],
       summary: 'Job seekers browse and track applications. Employers post vacancies and manage candidates.',
       points: [
-        'Job seekers create profiles, browse openings, apply and track their applications',
-        'Employers post vacancies, review candidates and manage applications from a dashboard',
-        'Sign-in and role-based access protect user and employer data',
+        'Built a full-stack job portal allowing job seekers to create profiles, browse openings, apply for jobs, and track their applications.',
+        'Developed employer features to post vacancies, review candidate submissions, and manage applications via an admin dashboard.',
+        'Implemented secure data handling, authentication, and role-based access to protect user and employer information.',
       ],
       link: { label: 'Code on GitHub', href: 'https://github.com/gauravthapamagar/JobMania-JobPortal' },
     },
@@ -288,16 +288,16 @@ export const profile = {
   skills: [
     { group: 'Languages', items: ['Java', 'Swift', 'Python', 'JavaScript (ES6+)', 'TypeScript', 'HTML5', 'CSS3'] },
     {
-      group: 'Backend',
+      group: 'Backend Development',
       items: ['Spring Boot', 'Node.js', 'Express.js', 'Django', 'REST API', 'Microservices Architecture', 'gRPC', 'Protocol Buffers', 'Apache Kafka', 'Payload CMS'],
     },
-    { group: 'Frontend', items: ['React.js', 'Next.js', 'Tailwind CSS'] },
     { group: 'Databases', items: ['PostgreSQL', 'TimescaleDB', 'MongoDB'] },
-    { group: 'DevOps and tools', items: ['Docker', 'Kubernetes', 'CI/CD Pipelines', 'Git', 'Postman'] },
+    { group: 'DevOps & Tools', items: ['Docker', 'Kubernetes', 'CI/CD Pipelines', 'Git', 'Postman'] },
+    { group: 'Frontend Development', items: ['React.js', 'Next.js', 'Tailwind CSS'] },
   ],
 
   education: {
-    degree: 'BE Software Engineering',
+    degree: 'Bachelor of Software Engineering',
     school: 'Nepal College of Information Technology',
     period: '2022 to 2026',
   },

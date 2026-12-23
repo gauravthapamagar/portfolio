@@ -5,8 +5,9 @@ Every model, font, sound and picture on the site, with its source and licence.
 | Asset | Used for | Source | Author | Licence |
 | --- | --- | --- | --- | --- |
 | Bricolage Grotesque | All text | https://fonts.google.com/specimen/Bricolage+Grotesque | Mathieu Triay | SIL Open Font License 1.1 |
-| `src/app/_start/*.webp` | Start screen and resume header | Rendered from our own `reference/concept-scene.js`, in git at `d6ba717` | Made for this site | Own work |
-| `src/app/opengraph-image.jpg` | Share picture | The start screen, photographed at 1200x630 with larger text | Made for this site | Own work |
+| `src/app/_start/*.webp` | Start screen and resume header | Photographed from our own game by `scripts/stills.mjs` | Made for this site | Own work |
+| `src/app/opengraph-image.jpg` | Share picture | The start screen, photographed at 1200x630 with larger text by `scripts/stills.mjs` | Made for this site | Own work |
+| Figtree | The resume PDF | https://fonts.google.com/specimen/Figtree | Erik Kennedy | SIL Open Font License 1.1 |
 | JetBrains Mono | Trace panel at the bridge | https://fonts.google.com/specimen/JetBrains+Mono | JetBrains | SIL Open Font License 1.1 |
 | IM Fell English | The old leaves at each stop | https://fonts.google.com/specimen/IM+Fell+English | Igino Marini | SIL Open Font License 1.1 |
 | Lucide icons | Resume page | https://lucide.dev | Lucide contributors | ISC |

@@ -41,6 +41,7 @@ const GROUPS: [string, Row[]][] = [
     ["Bricolage Grotesque", "All text", "Mathieu Triay", "https://fonts.google.com/specimen/Bricolage+Grotesque", "SIL Open Font License 1.1"],
     ["JetBrains Mono", "Trace panel at the bridge", "JetBrains", "https://fonts.google.com/specimen/JetBrains+Mono", "SIL Open Font License 1.1"],
     ["IM Fell English", "The old leaves at each stop", "Igino Marini", "https://fonts.google.com/specimen/IM+Fell+English", "SIL Open Font License 1.1"],
+    ["Figtree", "The resume PDF", "Erik Kennedy", "https://fonts.google.com/specimen/Figtree", "SIL Open Font License 1.1"],
     ["Lucide", "Icons", "Lucide contributors", "https://lucide.dev", "ISC"],
     ["Font Awesome 6 brand icons", "GitHub and LinkedIn logos, which belong to their owners", "Fonticons, Inc.", "https://fontawesome.com", "CC BY 4.0"],
   ]],

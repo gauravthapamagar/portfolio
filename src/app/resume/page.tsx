@@ -72,31 +72,33 @@ export default function Resume() {
       <header className="relative isolate overflow-hidden bg-ink text-white">
         <Image src={wide} alt="" sizes="(max-width: 1023px) 1200px, 90vw" preload className="absolute inset-y-0 right-0 -z-20 size-full object-cover object-[48%_0] lg:w-2/3" />
         <div className="absolute inset-0 -z-10 bg-ink/80 lg:bg-transparent lg:bg-linear-to-r lg:from-ink lg:from-34% lg:via-ink/75 lg:via-50% lg:to-transparent lg:to-75%" />
-        <div className="mx-auto max-w-5xl px-6 pt-6 pb-14">
+        <div className="mx-auto max-w-5xl px-6 pt-5 pb-7">
           <Link href="/" className="inline-flex items-center gap-1.5 font-semibold underline-offset-4 hover:underline"><ArrowLeft size={18} aria-hidden />{copy.back}</Link>
-          <h1 className="mt-12 text-5xl leading-none font-extrabold tracking-[-0.03em] sm:text-7xl">{profile.name}</h1>
-          <p className="mt-5 max-w-lg text-xl leading-snug font-bold sm:text-2xl">{profile.start.lead}</p>
-          <p className="mt-2 mb-8 text-lg">{profile.availability}</p>
-          <Paths />
-          <div className="mt-8"><Contacts /></div>
-          {profile.resumePdf && (
-            <a href={profile.resumePdf} download className={`${LINK} mt-5 inline-flex items-center gap-2 font-medium`}><Download size={18} aria-hidden />{copy.download}</a>
-          )}
+          <h1 className="mt-4 text-4xl leading-none font-extrabold tracking-[-0.03em] sm:text-5xl">{profile.name}</h1>
+          <p className="mt-2 text-lg"><b>{profile.role}.</b> {profile.availability}</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a href={contact.hireMe.href} className="btn btn-main">{contact.hireMe.label}</a>
+            <a href={contact.startProject.href} className="btn">{contact.startProject.label}</a>
+            {profile.resumePdf && (
+              <a href={profile.resumePdf} download className="btn inline-flex! items-center gap-2"><Download size={18} aria-hidden />{copy.download}</a>
+            )}
+          </div>
+          <div className="mt-5"><Contacts /></div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 pt-16">
+      <main className="mx-auto max-w-5xl px-6 pt-10">
         <div className="border-l-4 border-dotted border-dirt">
+          <Section title={copy.experience}>
+            {profile.experience.map((e) => (
+              <Entry key={e.company} title={`${e.role}, ${e.company}`} meta={e.period} points={e.note ? [e.note, ...e.points] : e.points} link={e.link} />
+            ))}
+          </Section>
           <Section title={copy.work}>
             {profile.work.map((w) => <Entry key={w.title} {...w} meta={`${w.context}, ${w.date}`} />)}
           </Section>
           <Section title={copy.code}>
             {profile.codeProjects.map((c) => <Entry key={c.title} {...c} meta={c.date} points={[c.summary]} />)}
-          </Section>
-          <Section title={copy.experience}>
-            {profile.experience.map((e) => (
-              <Entry key={e.company} title={`${e.role}, ${e.company}`} meta={e.period} points={e.note ? [e.note, ...e.points] : e.points} link={e.link} />
-            ))}
           </Section>
           <Section id="skills" title={copy.skills}>
             <dl className="space-y-4">

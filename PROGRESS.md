@@ -16,10 +16,7 @@
 
 ## Next session, start here (24 Dec 2026)
 
-Suggested, waiting for a yes from Gaurav:
-
-- Resume page: he pressed "View resume" and was not sure it was the resume, because the first screen looks like another cover. Make the top much shorter so Experience and the CareGene job show without scrolling, and turn the PDF link into a button beside "Hire me" and "Start a project".
-- The mountain picture on the resume page still shows the old blocky look. Redraw it to match the game, and check the start screen, loading and share pictures too.
+Done on 24 Dec 2026: the short resume page top with a PDF button, Experience first, the resume PDF in the layout of Gaurav's own resume, and all start screen, loading, 404, resume and share pictures photographed from the real game.
 
 Waiting for Gaurav: read the resume PDF, confirm the leaf wording, try an Android phone with `?debug`, listen to the sounds, then say yes to deploying. Phase 9 comes after launch.
 
@@ -198,12 +195,12 @@ Run from start to summit, shadows included, in Chrome with a GPU.
 
 - Gaurav to confirm two new lines in `profile.ts`: "For a remote software engineering role." and "For a website or app you need built."
 - `public/avatar.jpg` is no longer used. It was not on the delete list, so it is still there.
-- The start screen pictures come from `node reference/render-stills.mjs` (needs Chrome, about 12 seconds, and `reference/` from git, see PLAN.md). It writes `positions.json` without `trail`, so keep that part.
+- The start screen and share pictures come from `scripts/stills.mjs`, which photographs the real game. Run it after the look of the mountain changes. `smoke`, `stops` and `trail` in `positions.json` are kept as they are.
 
 ## Decisions, 23 Dec 2026
 
 - Confirmed facts are in `src/content/profile.ts`.
 - "Hire me" and "Start a project" open a ready-to-send email. No form, no server.
-- The resume PDF was remade from `profile.ts` on 24 Dec 2026, as "Software Engineer". Gaurav to read it once.
+- The resume PDF follows the layout and wording of Gaurav's own resume. The phone number and places are left out on purpose.
 - Shramsansar is shown without a link because its site was offline. Check it again before launch.
 - CareGene screenshots for the teahouse still need Gaurav's confirmed permission (phase 9).

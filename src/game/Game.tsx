@@ -16,6 +16,7 @@ import { loadCheckpoint, useGame } from './state/store'
 import { newPayment } from './stops/bridge/payment'
 import Hud from './ui/Hud'
 import { stats } from './ui/stats'
+import { wind } from './world/surface'
 import { groundAt } from './world/terrain'
 import { tapTarget } from './world/trail'
 import World from './world/World'
@@ -139,7 +140,10 @@ export default function Game({ onLeave, onFail, onReady }: { onLeave: () => void
   return (
     <>
       <div className="absolute inset-0 touch-none" role="img" aria-label={profile.game.canvas}>
-        <Canvas shadows="percentage" dpr={[1, dpr[Number(phone())]]} frameloop={warm && shown ? 'always' : 'never'} camera={{ fov: 50, near: 0.2, far: 700 }} onCreated={({ gl }) => { gl.info.autoReset = false }} gl={{ toneMappingExposure: 0.9, powerPreference: 'high-performance' }}>
+        <Canvas shadows="percentage" dpr={[1, dpr[Number(phone())]]} frameloop={warm && shown ? 'always' : 'never'} camera={{ fov: 50, near: 0.2, far: 700 }} onCreated={({ gl, get }) => {
+          gl.info.autoReset = false
+          if (process.env.NEXT_PUBLIC_TEST === '1') Object.assign(window, { __still: { get, useGame, LEVELS, wind } }) // for scripts/stills.mjs
+        }} gl={{ toneMappingExposure: 0.9, powerPreference: 'high-performance' }}>
           <Counter />
           <LostContext onFail={onFail} />
           <TapToWalk />

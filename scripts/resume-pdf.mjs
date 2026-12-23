@@ -1,43 +1,47 @@
 // Prints the resume PDF from src/content/profile.ts, so the site and the PDF always say the same.
+// The layout copies Gaurav's own resume: same order, black on white, a line under each heading.
 // Run: node scripts/resume-pdf.mjs (needs Chrome, and the internet for the font)
 import { chromium } from '@playwright/test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { FaEnvelope, FaGithub, FaLinkedin } from 'react-icons/fa6'
 import { profile } from '../src/content/profile.ts'
 
-const { name, role, contact, resumeSummary, experience, work, codeProjects, skills, education, resumePdf } = profile
+const { name, role, contact, resumeSummary, experience, work, codeProjects, skills, softSkills, education, resumePdf } = profile
 const safe = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-const link = (href, text = href.replace(/^https:\/\/(www\.)?/, '')) => `<a href="${href}">${safe(text)}</a>`
+const link = (href, text) => (href ? `<a href="${href}">${safe(text)}</a>` : safe(text))
+const reach = (icon, href, text = href.replace('https://', '')) => `<span>${renderToStaticMarkup(createElement(icon))}${link(href, text)}</span>`
+const dates = (text) => text.replace(' to ', ' - ').replace('present', 'Present')
 const list = (points) => `<ul>${points.map((p) => `<li>${safe(p)}</li>`).join('')}</ul>`
-const entry = ({ title, side, date, points, more, note }) => `<article><header><h3>${safe(title)}${side ? `<span> | ${safe(side)}</span>` : ''}</h3><time>${date}</time></header>${note ? `<p class="note">${safe(note)}</p>` : ''}${list(points)}${more ? `<p class="more">${more}</p>` : ''}</article>`
+const row = (left, date) => `<header><h3>${left}</h3><time>${dates(date)}</time></header>`
 const section = (title, body) => `<section><h2>${title}</h2>${body}</section>`
+const candeo = work.find((w) => w.title.startsWith('Candeo')) // the three projects on Gaurav's own resume
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name} | ${role}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400..800;1,400..800&display=block">
 <style>
-  @page { size: A4; margin: 12mm 15mm 10mm }
+  @page { size: A4; margin: 7mm 8.5mm }
   * { margin: 0; padding: 0; box-sizing: border-box }
-  body { font: 9.5pt/1.38 'Bricolage Grotesque', sans-serif; color: #211d33; font-variant-ligatures: none }
-  a { color: inherit; text-decoration: underline; text-decoration-color: #c9a24a; text-underline-offset: 2px }
-  h1 { font-size: 25pt; line-height: 1; font-weight: 800; letter-spacing: -.02em }
-  .role { font-size: 12.5pt; font-weight: 600; color: #8f2419; margin: 4px 0 5px }
-  .contact { display: flex; gap: 16px }
-  .summary { margin-top: 7px }
-  h2 { font-size: 11pt; font-weight: 700; color: #8f2419; border-bottom: 1px solid #c9b58c; margin: 10px 0 5px; padding-bottom: 2px }
-  article { margin-bottom: 6px; break-inside: avoid }
-  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
-  h3 { font-size: 10pt; font-weight: 700 } h3 span { font-weight: 400 }
-  time { white-space: nowrap; font-weight: 600 }
-  ul { padding-left: 14px } li::marker { color: #c9a24a }
-  .note { color: #55506a }
-  .more { padding-left: 14px }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 1px 14px } dt { font-weight: 700 }
+  body { font: 9.6pt/13.9pt Figtree, sans-serif; color: #000; font-variant-ligatures: none }
+  a { color: inherit; text-decoration: none }
+  h1 { font-size: 23pt; line-height: 28pt; font-weight: 700; text-align: center }
+  .contact { display: flex; justify-content: center; gap: 22pt; margin-top: 3pt }
+  .contact span { display: inline-flex; align-items: center; gap: 4pt } svg { width: 11pt; height: 11pt }
+  h2 { font-size: 10.8pt; line-height: 14pt; font-weight: 700; border-bottom: .8pt solid #000; margin: 6.5pt 0 3.5pt; padding-bottom: 1.5pt }
+  article { margin-bottom: 4.5pt; break-inside: avoid }
+  header { display: flex; justify-content: space-between; gap: 12pt }
+  h3 { font-size: inherit; font-weight: 700 } h3 span { font-weight: 400 } time { font-weight: 700; white-space: nowrap }
+  ul { padding-left: 18pt } li { padding-left: 1pt; margin-bottom: .6pt }
+  .soft { display: flex; gap: 30pt; padding-left: 13pt }
 </style></head><body>
-<h1>${name}</h1><p class="role">${role}</p>
-<p class="contact">${link(`mailto:${contact.email}`, contact.email)}${link(contact.linkedin)}${link(contact.github)}</p>
-<p class="summary">${safe(resumeSummary)}</p>
-${section('Experience', experience.map((e) => entry({ title: e.role, side: e.company, date: e.period, points: e.points, note: e.note, more: e.link && link(e.link.href, e.link.label) })).join(''))}
-${section('Projects', [...work.map((w) => entry({ title: w.title, side: `${w.context}, ${w.tech.join(', ')}`, date: w.date, points: w.points, more: w.link && link(w.link.href) })), ...codeProjects.map((c) => entry({ title: c.title, side: c.tech.join(', '), date: c.date, points: c.points, more: link(c.link.href) }))].join(''))}
-${section('Skills', `<dl>${skills.map((s) => `<dt>${s.group}</dt><dd>${safe(s.items.join(', '))}</dd>`).join('')}</dl>`)}
-${section('Education', `<header><h3>${education.degree}<span> | ${education.school}</span></h3><time>${education.period}</time></header>`)}
+<h1>${name}</h1>
+<p class="contact">${reach(FaEnvelope, `mailto:${contact.email}`, contact.email)}${reach(FaLinkedin, contact.linkedin)}${reach(FaGithub, contact.github)}</p>
+${section('Education', `${row(education.school, education.period)}<i>${education.degree}</i>`)}
+${section('Professional Summary', `<p>${safe(resumeSummary)}</p>`)}
+${section('Technical Skills', skills.map((s) => `<p><b>${safe(s.group)}:</b> ${safe(s.items.join(', '))}</p>`).join(''))}
+${section('Experience', experience.map((e) => `<article>${row(link(e.link?.href, e.company), e.period)}<i>${e.role}</i>${list(e.note ? [e.note, ...e.points] : e.points)}</article>`).join(''))}
+${section('Projects', [...codeProjects, candeo].map((p) => `<article>${row(`${link(p.link?.href, p.title)}<span>&ensp;|&ensp;<i>${p.tech.join(', ')}</i></span>`, p.date)}${list(p.points)}</article>`).join(''))}
+${section('Soft Skills', `<ul class="soft">${softSkills.map((s) => `<li>${safe(s)}</li>`).join('')}</ul>`)}
 </body></html>`
 
 const browser = await chromium.launch({ channel: 'chrome' })

@@ -99,7 +99,7 @@ tests/                  Playwright; unit tests sit beside the code they test
 - The browser tests use the installed Chrome with the graphics card. On the processor the new scene is too slow for the timed checks.
 - E on the bridge means retry while it is broken, then the unread leaf, then retry again (`retryFirst` in `store.ts`).
 - Walking and running are foot paths in `pose.ts`; hips and knees bend to reach them. A run has each foot down for under half the cycle, so both feet leave the ground. `Object.values(bones)` is not in `JOINTS` order: build the skeleton from `JOINTS`.
-- The resume PDF is made by `node scripts/resume-pdf.mjs` from `profile.ts`. Run it after every change to the facts. It leaves out the phone number and address on purpose.
+- The resume PDF is made by `node scripts/resume-pdf.mjs` from `profile.ts`. Run it after every change to the facts. It copies the layout of Gaurav's own resume, and leaves out the phone number and places on purpose.
 - The trekker's face is Gaurav's, shaped in code in `Trekker.tsx` from his photo. The photo itself is not in the repo.
 - Do not edit `src/` or measure anything while the browser tests run. The dev server reloads the page and tests fail for no reason.
 
