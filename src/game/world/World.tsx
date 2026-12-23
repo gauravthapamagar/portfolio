@@ -4,12 +4,16 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RigidBody, TrimeshCollider } from '@react-three/rapier'
+import { input } from '../player/input'
 import { CHECKPOINTS } from '../state/checkpoints'
+import { nearAt } from '../state/near'
+import { LEVELS } from '../state/quality'
 import { useGame } from '../state/store'
 import Bridge from '../stops/bridge/Bridge'
 import Camps from '../stops/camps/Camps'
 import Summit from '../stops/summit/Summit'
 import Trailhead from '../stops/trailhead/Trailhead'
+import { stats } from '../ui/stats'
 import { COLOURS, GLOW, wind } from './build'
 import Sky, { CLOUDS } from './Sky'
 import { CELLS, cellTriangles, corners, groundAt, hash, noise, smooth, trailDistance } from './terrain'
@@ -119,9 +123,24 @@ function Checkpoints() {
   )
 }
 
+const UP = new THREE.Vector3(0, 0, 1), slope = new THREE.Vector3()
+/** Shows where a tap is taking the trekker. */
+function TapMark() {
+  const mesh = useRef<THREE.Mesh>(null)
+  useFrame(() => {
+    const { on, x, z } = input.tap, m = mesh.current!
+    m.visible = on
+    if (!on || (m.position.x === x && m.position.z === z)) return
+    m.position.set(x, groundAt(x, z) + 0.12, z)
+    slope.set(groundAt(x - 0.4, z) - groundAt(x + 0.4, z), 0.8, groundAt(x, z - 0.4) - groundAt(x, z + 0.4)).normalize()
+    m.quaternion.setFromUnitVectors(UP, slope) // lies on the ground
+  })
+  return <mesh ref={mesh} visible={false}><torusGeometry args={[0.42, 0.06, 4, 20]} /><meshBasicMaterial color="#ffc62e" /></mesh>
+}
+
 const SUN = new THREE.Vector3(-70, 62, 58).normalize().multiplyScalar(90)
 /** One low sun whose shadow follows the camera, so a small shadow map stays sharp. */
-function Light() {
+function Light({ shadows, reach }: { shadows: number; reach: number }) {
   const sun = useRef<THREE.DirectionalLight>(null)
   const scene = useThree((s) => s.scene)
   useLayoutEffect(() => {
@@ -139,8 +158,8 @@ function Light() {
   return (
     <>
       <hemisphereLight args={['#ffd9cf', '#4b4a78', 1.55]} />
-      <directionalLight ref={sun} color="#ffc48a" intensity={4.2} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.08}>
-        <orthographicCamera attach="shadow-camera" args={[-22, 22, 22, -22, 1, 170]} />
+      <directionalLight ref={sun} color="#ffc48a" intensity={4.2} castShadow={shadows > 0} shadow-mapSize={[shadows, shadows]} shadow-bias={-0.0006} shadow-normalBias={0.08}>
+        <orthographicCamera attach="shadow-camera" args={[-reach, reach, reach, -reach, 1, 170]} />
       </directionalLight>
       <directionalLight color="#ff7aa0" intensity={1.1} position={[60, 25, -60]} />
     </>
@@ -148,11 +167,16 @@ function Light() {
 }
 
 export default function World() {
-  useFrame((_, delta) => { wind.value += delta })
+  const { shadows, reach } = LEVELS[useGame((s) => s.quality)]
+  useFrame((_, delta) => {
+    wind.value += delta
+    const { near } = useGame.getState(), next = nearAt(stats.progress, near)
+    if (next !== near) useGame.setState({ near: next })
+  })
   return (
     <>
       <fog attach="fog" args={['#b77f9c', 110, 460]} />
-      <Light />
+      <Light key={shadows} shadows={shadows} reach={reach} />
       <Sky />
       <Terrain />
       <Bridge />
@@ -161,6 +185,7 @@ export default function World() {
       <Summit />
       <Woods />
       <Checkpoints />
+      <TapMark />
     </>
   )
 }

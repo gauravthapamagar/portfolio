@@ -9,7 +9,7 @@
 | 4. Broken bridge | Built, 23 Dec 2026. Gaurav still has to confirm the new wording, and read the frame rate on his laptop and phone |
 | 5. Summit and trail map | Built, 23 Dec 2026. Gaurav still has to confirm the new wording, and read the frame rate on his laptop and phone |
 | 6. Sound | Built, 23 Dec 2026. Nobody has listened to it yet: Gaurav has to say if the music and the levels feel right |
-| 7. Phones and speed | Not started |
+| 7. Phones and speed | Built, 23 Dec 2026. Gaurav still has to try it on his Android phone and read the frame rate there |
 | 8. Launch check | Not started |
 | 9. After launch: teahouse, base camp, Candeo camp | Not started |
 
@@ -20,9 +20,32 @@
 ## Not verified yet
 
 - Frame rate on a real laptop or phone. Tests run without a GPU.
-- Tap to walk, the Jump button and the frame rate on a real Android phone.
+- Tap to walk, the Jump button, the quality level it settles on and the frame rate on a real Android phone.
 - Phase 1 on a real Android phone, in Safari or Firefox, and with a screen reader.
 - "Hire me" and "Start a project" opening a real mail app.
+
+## Phase 7 numbers
+
+Run from start to summit with one fall, one retry and the bell, shadows included, in Chrome with a GPU, on the production build. "Before" is the end of phase 6, which had one level. A phone starts on medium, a laptop on high.
+
+| | 1440x900 | 390x844 | 844x390, sideways | Phone limit |
+| --- | --- | --- | --- | --- |
+| Most triangles | 114,277 to 112,324 | 99,195 to 89,665 | 117,290 to 109,685 | 120,000 |
+| Most draw calls | 75 to 71 | 68 to 60 | 76 to 70 | 80 |
+| Download, start screen and game | 1.9 MB, the same | 1.7 MB, the same | 1.9 MB, the same | 3 MB |
+
+- From pressing "Start the climb" to standing on the trail, phone size, processor slowed 4 times: 4.9 and 5.7 s before (two runs), 3.2 s after (three runs).
+- Drawing one frame at the Trailhead at 1440x900, best of three on the laptop's own graphics: high 13.9 ms, the settings of medium 9.0 ms, low 5.5 ms. Single readings swing by half, and this is no frame rate for a real screen or phone.
+- A phone that holds 55 fps moves up to high: sideways that is at most 117,205 triangles and 75 calls. Low, sideways, lower half of the trail: 99,100 and 55, before its shadow distance was set to none.
+
+## Open after phase 7
+
+- The quality level is only proven on this laptop: an oversized 4K window stepped down from high to low by itself.
+- Picking a level by hand is not offered to visitors. `?quality=0`, `1` or `2` in the address holds one, for testing.
+- A step between levels takes a moment while the picture is set up again.
+- On an upright phone, tapping behind the trekker right after the start can put them at the edge of the screen for a moment, while the first view turns.
+- The bridge post still passes in front of the trekker for about a second, on phones too (open since phase 4).
+- The tents (seen from the village) and the teahouse (from 93 m) no longer show as small spots between the trees. This keeps the heaviest places light.
 
 ## Phase 6 numbers
 

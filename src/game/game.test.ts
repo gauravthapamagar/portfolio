@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { profile } from '../content/profile'
 import { cyclePerMetre, newPose, pose } from './player/pose'
 import { CHECKPOINTS, hasFallen, parseSaved, reach } from './state/checkpoints'
+import { nearAt, type Area } from './state/near'
+import { judge, newPace, pinned, type Pace } from './state/quality'
 import { useGame } from './state/store'
 import { groundAt } from './world/terrain'
-import { TRAIL_LENGTH, deckAt, progressAt, steer, trailAt } from './world/trail'
+import { TRAIL_LENGTH, deckAt, progressAt, steer, tapTarget, trailAt } from './world/trail'
 
 const at = (s: number) => trailAt(s, { x: 0, y: 0, z: 0 })
 
@@ -41,6 +43,67 @@ describe('steering', () => {
   })
   it('pulls back when walking along, off centre', () => expect(run([1, 0], 3).z).toBeGreaterThan(0.2))
   it('never stops the visitor leaving', () => expect(run([0, -1], 10).z).toBeLessThan(-0.9))
+})
+
+describe('tap to walk', () => {
+  it('goes to a tap on the trail, however far', () => {
+    for (let s = 0; s <= TRAIL_LENGTH; s += 5) {
+      const p = at(s)
+      expect(Math.abs(tapTarget(p.x, p.y, p.z, 0).s - s)).toBeLessThan(0.3)
+    }
+  })
+  it('never leaves the trail, wherever the tap is', () => {
+    for (let x = -60; x <= 60; x += 6) for (let z = -50; z <= 50; z += 6) for (const progress of [7, 60, 140, 200]) {
+      const to = tapTarget(x, groundAt(x, z), z, progress), p = at(to.s)
+      expect(Math.hypot(to.x - p.x, to.z - p.z)).toBeLessThan(2.21)
+      if (deckAt(p.x, p.z) !== null) expect(deckAt(to.x, to.z, 0.1), 'stays on the bridge').not.toBeNull()
+    }
+  })
+  it('takes a tap on a rock wall as the trail close by, not a far coil', () => {
+    const wall = at(60)
+    expect(Math.abs(tapTarget(wall.x, wall.y + 5, wall.z - 5, 45).s - 45)).toBeLessThanOrEqual(25)
+  })
+})
+
+describe('stops that are built when near', () => {
+  // Measured on 23 Dec 2026 at 1440x900 and 844x390: each place painted one flat colour, and its pixels counted all the way up.
+  // Left out: the tents from the village and the teahouse from 93 m, never more than a 500th of the screen.
+  const SEEN: [Area, number, number][] = [
+    ['village', 0, 19], ['village', 134, 141], ['teahouse', 7, 29], ['teahouse', 132, 132], ['bridge', 11, 107], ['bridge', 160, 176],
+    ['tents', 90, 135], ['tents', 160, 170], ['candeo', 90, 147], ['stupa', 49, 102], ['summit', 155, TRAIL_LENGTH],
+  ]
+  it('are always there before they show, and stay until they are gone', () => {
+    for (const [area, from, to] of SEEN) for (let s = Math.max(0, from - 5); s <= to + 5; s++) expect(nearAt(s)[area], `${area} at ${s} m`).toBe(true)
+  })
+  it('go away when far, and do not flicker on a border', () => {
+    expect(nearAt(60)).toMatchObject({ village: false, teahouse: false, bridge: true, summit: false })
+    const near = nearAt(28)
+    expect(nearAt(29).village).toBe(false)
+    expect(nearAt(29, near)).toBe(near) // the same object: nothing is redrawn
+  })
+})
+
+describe('quality', () => {
+  const run = (rates: number[], phone: boolean) => rates.reduce((p: Pace, fps) => judge(p, fps, phone), newPace(phone))
+  it('starts high on a laptop and medium on a phone, and stays when fast enough', () => {
+    expect(run([60, 58, 60], false).quality).toBe(2)
+    expect(run([31, 35, 40, 33], true).quality).toBe(1)
+  })
+  it('steps down one level at a time while too slow', () => {
+    expect(run([40], false).quality).toBe(1)
+    expect(run([20, 26], true).quality).toBe(0)
+    expect(run([12, 14, 15, 9, 8], true).quality).toBe(0)
+  })
+  it('steps up on a fast phone, and does not come back after high was too heavy', () => {
+    expect(run([60, 60], true).quality).toBe(1)
+    expect(run([60, 60, 60], true).quality).toBe(2)
+    expect(run([60, 60, 60, 38, 60, 60, 60, 60], true).quality).toBe(1)
+  })
+  it('gives the better picture back when less drawing did not help, such as with a battery saver', () => {
+    expect(run([30, 30, 30, 29, 30], false).quality).toBe(2)
+    expect(run([30, 30, 15], false).quality).toBe(1)
+  })
+  it('can be held from the address', () => expect(['?quality=0', '?a=1&quality=2', '?quality=9', ''].map(pinned)).toEqual([0, 2, null, null]))
 })
 
 describe('checkpoints', () => {

@@ -95,6 +95,24 @@ export function toCentre(x: number, z: number, progress: number, out: Direction)
   return distance
 }
 
+const REACH = 2.2, ON_BRIDGE = 0.6
+/**
+ * Where a tap at (x, y, z) sends the trekker: `s` metres along the trail, then to (x, z).
+ * A tap on the trail goes there, however far. Any other tap goes to the nearest bit of trail close by, so a tap never leads off the mountain.
+ */
+export function tapTarget(x: number, y: number, z: number, progress: number) {
+  const apart = (s: number) => { trailAt(s, centre); return Math.hypot(centre.x - x, centre.y - y, centre.z - z) }
+  let s = progressAt(x, y, z)
+  if (apart(s) > REACH) {
+    s = progress
+    for (let k = Math.max(0, progress - 25); k <= Math.min(TRAIL_LENGTH, progress + 25); k += 0.5) if (apart(k) < apart(s)) s = k
+  }
+  trailAt(s, centre)
+  const reach = Math.abs(centre.x - GORGE.x) < 9 && centre.z > 24 ? ON_BRIDGE : REACH
+  const k = Math.min(1, reach / (Math.hypot(centre.x - x, centre.z - z) || 1))
+  return { s, x: centre.x + (x - centre.x) * k, z: centre.z + (z - centre.z) * k }
+}
+
 export type Direction = { x: number; z: number }
 /**
  * Bends the way the visitor is walking so the trail is easy to follow.

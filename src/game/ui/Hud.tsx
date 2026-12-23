@@ -18,7 +18,7 @@ const panel = 'rounded-xl bg-ink text-white'
 
 function Controls({ touch }: { touch: boolean }) {
   return (
-    <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-left">
+    <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-left compact:gap-x-3 compact:gap-y-1">
       {(touch ? copy.touchControls : copy.controls).map(([keys, action]) => (
         <div key={keys} className="contents">
           <dt><kbd className="inline-block rounded-md bg-white px-2 py-0.5 font-sans text-sm font-extrabold text-ink">{keys}</kbd></dt>
@@ -102,7 +102,7 @@ function Debug() {
       const fps = ((stats.frames - frames) * 1000) / (now - from)
       frames = stats.frames
       from = now
-      if (box.current) box.current.textContent = `${fps.toFixed(0)} fps\n${stats.triangles.toLocaleString('en')} triangles\n${stats.calls} draw calls\n${stats.progress.toFixed(0)} m along, ${stats.height.toFixed(0)} m up\n${innerWidth}x${innerHeight} at ${stats.dpr}x`
+      if (box.current) box.current.textContent = `${fps.toFixed(0)} fps\n${stats.triangles.toLocaleString('en')} triangles\n${stats.calls} draw calls\n${stats.progress.toFixed(0)} m along, ${stats.height.toFixed(0)} m up\n${innerWidth}x${innerHeight} at ${stats.dpr}x\n${['low', 'medium', 'high'][useGame.getState().quality]} quality`
     }, 500)
     return () => clearInterval(timer)
   }, [])
@@ -204,7 +204,7 @@ function Panels({ onLeave }: { onLeave: () => void }) {
         {([[copy.menu, { paused: true }], [copy.map, { paused: true, map: true }]] as const).map(([label, change]) => <button key={label} className={`${panel} min-h-12 px-4 font-bold hover:text-sun max-sm:min-h-11`} onClick={() => useGame.setState(change)}>{label}</button>)}
       </div>
       {debug && <Debug />}
-      {!moved && !paused && <div className={`${panel} absolute bottom-6 left-4 p-4 max-sm:right-4`}><Controls touch={touch} /></div>}
+      {!moved && !paused && <div className={`${panel} absolute bottom-6 left-4 p-4 max-sm:right-4 compact:bottom-3 compact:p-3 compact:text-sm`}><Controls touch={touch} /></div>}
       {touch && moved && !(atBell && bell === 'rung') && <button className={`${panel} absolute right-4 bottom-6 size-20 rounded-full! font-bold select-none`} onPointerDown={() => { input.jump = true }}>{copy.jump}</button>}
       {atBridge && <Trace />}
       {atBridge && moved && canRetry(payment) && <Prompts touch={touch} list={[['E', payment.step === 'crashed' ? bridge.retry : bridge.again, use], ['R', copy.back, () => goBack()]]} />}

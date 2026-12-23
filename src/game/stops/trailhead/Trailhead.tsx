@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { profile } from '@/content/profile'
+import { useGame } from '../../state/store'
 import { COLOURS, GLOW, box, gable, merge, part } from '../../world/build'
 import Prop from '../../world/Prop'
 import { groundAt, hash, height } from '../../world/terrain'
@@ -156,19 +157,28 @@ function Smoke() {
   )
 }
 
-export default function Trailhead() {
+function Village() {
   const sign = useMemo(() => drawSign(), [])
   useEffect(() => () => sign.dispose(), [sign])
   return (
     <>
-      <RigidBody type="fixed" colliders={false}>
-        {SOLID.map(([x, z, turn, w, h, d], i) => <CuboidCollider key={i} position={[x, groundAt(x, z) + h / 2 - 0.3, z]} rotation={[0, turn, 0]} args={[w / 2, h / 2, d / 2]} />)}
-      </RigidBody>
       <Prop build={buildVillage} />
       <group position={[SIGN.x, height(SIGN.x, SIGN.z), SIGN.z]} rotation-y={SIGN.turn}>
         <mesh position={[0, 1.78, 0.14]} receiveShadow><planeGeometry args={[2.2, 0.825]} /><meshStandardMaterial map={sign} roughness={0.9} /></mesh>
       </group>
       <Smoke />
+    </>
+  )
+}
+
+export default function Trailhead() {
+  const near = useGame((s) => s.near.village)
+  return (
+    <>
+      <RigidBody type="fixed" colliders={false}>
+        {SOLID.map(([x, z, turn, w, h, d], i) => <CuboidCollider key={i} position={[x, groundAt(x, z) + h / 2 - 0.3, z]} rotation={[0, turn, 0]} args={[w / 2, h / 2, d / 2]} />)}
+      </RigidBody>
+      {near && <Village />}
     </>
   )
 }

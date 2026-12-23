@@ -58,7 +58,7 @@ const buildBell = () => merge([
 const unfurl = { value: 0 } // seconds since the bell first rang
 const furls = (material: THREE.Material | null) => alive(material, unfurl)
 
-export default function Summit() {
+function Flags() {
   const rung = useGame((s) => s.bell !== 'quiet')
   const { flags, bell } = useMemo(() => ({ flags: merge(buildRopes().flatMap(({ rope, flags }) => [rope, ...flags])), bell: buildBell() }), [])
   const swing = useRef<THREE.Mesh>(null)
@@ -76,8 +76,20 @@ export default function Summit() {
     swing.current!.rotation.set(0, BELL.turn, 0)
     swing.current!.rotateX(0.75 * Math.sin(t * 4.6) * Math.exp(-t * 0.55))
     small.current!.visible = rung || trekker.y > 20 // ropes, rolled flags and the bell are too small to see from below
-    const near = Math.hypot(trekker.x - BELL.x, trekker.z - BELL.z) < 4 && trekker.y > 40
-    if (near !== game.atBell) useGame.setState({ atBell: near })
+  })
+  return (
+    <group ref={small}>
+      <mesh geometry={flags} castShadow={rung} receiveShadow><meshStandardMaterial ref={furls} vertexColors flatShading roughness={0.9} /></mesh>
+      <mesh ref={swing} geometry={bell} position={HANG} castShadow><meshStandardMaterial vertexColors flatShading roughness={0.45} metalness={0.25} emissive="#c77a10" emissiveIntensity={0.35} /></mesh>
+    </group>
+  )
+}
+
+export default function Summit() {
+  const near = useGame((s) => s.near.summit)
+  useFrame(() => {
+    const game = useGame.getState(), atBell = Math.hypot(trekker.x - BELL.x, trekker.z - BELL.z) < 4 && trekker.y > 40
+    if (!game.paused && atBell !== game.atBell) useGame.setState({ atBell })
   })
   return (
     <>
@@ -85,11 +97,7 @@ export default function Summit() {
         <CuboidCollider position={[SUMMIT.x, SUMMIT.y + 0.5, SUMMIT.z]} args={[1.2, 1, 1.2]} />
         <CuboidCollider position={[HANG.x, HANG.y - 0.7, HANG.z]} rotation={[0, BELL.turn, 0]} args={[1, 1.7, 0.3]} />
       </RigidBody>
-      <Prop build={buildStill} />
-      <group ref={small}>
-        <mesh geometry={flags} castShadow={rung} receiveShadow><meshStandardMaterial ref={furls} vertexColors flatShading roughness={0.9} /></mesh>
-        <mesh ref={swing} geometry={bell} position={HANG} castShadow><meshStandardMaterial vertexColors flatShading roughness={0.45} metalness={0.25} emissive="#c77a10" emissiveIntensity={0.35} /></mesh>
-      </group>
+      {near && <><Prop build={buildStill} /><Flags /></>}
     </>
   )
 }

@@ -159,7 +159,7 @@ function Parcel() {
 }
 
 export default function Bridge() {
-  const down = useGame((s) => s.payment.step === 'crashed')
+  const down = useGame((s) => s.payment.step === 'crashed'), near = useGame((s) => s.near.bridge)
   const strips = useMemo(() => [strip(-landing, BREAK_FROM), strip(BREAK_TO, 1), strip(BREAK_FROM, BREAK_TO)], [])
   useFrame(() => {
     const game = useGame.getState()
@@ -177,9 +177,7 @@ export default function Bridge() {
         {strips.map((args, i) => (i < 2 || !down) && <TrimeshCollider key={i} args={args} />)}
         {[0, 1].map((t) => [-1.25, 1.25].map((s) => <CuboidCollider key={`${t}${s}`} position={at(t, s, 1).toArray()} rotation={[0, YAW, 0]} args={[0.25, 2, 0.25]} />))}
       </RigidBody>
-      <Prop build={buildStill} />
-      <Planks />
-      <Parcel />
+      {near && <><Prop build={buildStill} /><Planks /><Parcel /></>}
     </>
   )
 }

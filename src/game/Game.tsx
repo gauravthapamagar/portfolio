@@ -1,5 +1,5 @@
 'use client'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing'
@@ -9,12 +9,16 @@ import { profile } from '@/content/profile'
 import Listener from './audio/Listener'
 import Player from './player/Player'
 import { input, useKeys } from './player/input'
+import { CHECKPOINTS } from './state/checkpoints'
+import { nearAt } from './state/near'
+import { LEVELS, judge, newPace, pinned } from './state/quality'
 import { loadCheckpoint, useGame } from './state/store'
 import { newPayment } from './stops/bridge/payment'
 import Hud from './ui/Hud'
 import Loading from './ui/Loading'
 import { stats } from './ui/stats'
 import { groundAt } from './world/terrain'
+import { tapTarget } from './world/trail'
 import World from './world/World'
 
 /**
@@ -52,18 +56,56 @@ function TapToWalk() {
       if (useGame.getState().bell === 'ringing') return useGame.setState({ bell: 'rung' }) // skips the sweep
       const box = canvas.getBoundingClientRect()
       ray.setFromCamera(pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), camera)
-      for (let far = 1; far < 60; far += 0.2) {
-        ray.ray.at(far, at)
-        if (at.y > groundAt(at.x, at.z)) continue
-        Object.assign(input.tap, { on: true, run: e.timeStamp - last < 350, x: at.x, z: at.z })
-        break
-      }
+      let far = 1
+      while (far < 60 && ray.ray.at(far, at).y > groundAt(at.x, at.z)) far += 0.2
+      if (far >= 60) ray.ray.at(20, at) // the sky or a far peak: walk that way
+      Object.assign(input.tap, { on: true, run: e.timeStamp - last < 350 }, tapTarget(at.x, at.y, at.z, stats.progress))
       last = e.timeStamp
     }
     canvas.addEventListener('click', tap)
     return () => canvas.removeEventListener('click', tap)
   }, [gl, camera])
   return null
+}
+
+const phone = () => matchMedia('(pointer: coarse)').matches
+const MEASURE = 2, SETTLE = 1.5 // seconds
+/** Measures the frame rate and picks the quality level. */
+function Pace() {
+  const pace = useRef({ now: newPace(phone()), frames: 0, time: -SETTLE })
+  useFrame((_, delta) => {
+    const p = pace.current, { ready, paused, quality } = useGame.getState()
+    if (!ready || paused || delta > 0.5) return void Object.assign(p, { frames: 0, time: -SETTLE })
+    p.time += delta
+    if (p.time <= 0) return
+    p.frames++
+    if (p.time < MEASURE) return
+    p.now = judge(p.now, p.frames / p.time, phone())
+    const changed = p.now.quality !== quality
+    Object.assign(p, { frames: 0, time: changed ? -SETTLE : 0 })
+    if (changed) useGame.setState({ quality: p.now.quality })
+  })
+  return null
+}
+
+/** Prepares every material side by side before the first frame. Otherwise the first frame does it one at a time and freezes. */
+function Warm({ onDone }: { onDone: (warm: boolean) => void }) {
+  const { gl, scene, camera } = useThree()
+  useEffect(() => {
+    let left = false
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) // materials differ by what they draw into, and the game draws into EffectComposer
+    gl.setRenderTarget(target)
+    const done = () => { if (!left) onDone(true) }
+    gl.compileAsync(scene, camera).then(done, done)
+    gl.setRenderTarget(null)
+    return () => { left = true; target.dispose() }
+  }, [gl, scene, camera, onDone])
+  return null
+}
+
+const watchTab = (changed: () => void) => {
+  document.addEventListener('visibilitychange', changed)
+  return () => document.removeEventListener('visibilitychange', changed)
 }
 
 /** A lost graphics context usually comes back. If it does not, the resume page is better than a frozen game. */
@@ -85,20 +127,24 @@ function LostContext({ onFail }: { onFail: () => void }) {
 }
 
 // Set before the first render, so the trekker starts at the saved checkpoint
-const begin = () => useGame.setState({ ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, map: false, bell: 'quiet', atBell: false, checkpoint: loadCheckpoint() })
+const begin = () => { const checkpoint = loadCheckpoint(); useGame.setState({ quality: pinned(location.search) ?? newPace(phone()).quality, near: nearAt(CHECKPOINTS[checkpoint]), ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, map: false, bell: 'quiet', atBell: false, checkpoint }) }
 
 export default function Game({ onLeave, onFail }: { onLeave: () => void; onFail: () => void }) {
   useState(begin)
   const ready = useGame((s) => s.ready)
   const paused = useGame((s) => s.paused)
+  const { dpr, smooth } = LEVELS[useGame((s) => s.quality)]
+  const [warm, setWarm] = useState(false)
+  const shown = useSyncExternalStore(watchTab, () => !document.hidden)
   useKeys()
   return (
     <>
       <div className="absolute inset-0 touch-none" role="img" aria-label={profile.game.canvas}>
-        <Canvas shadows="percentage" dpr={[1, 1.5]} camera={{ fov: 50, near: 0.2, far: 700 }} onCreated={({ gl }) => { gl.info.autoReset = false }} gl={{ toneMappingExposure: 0.9, powerPreference: 'high-performance' }}>
+        <Canvas shadows="percentage" dpr={[1, dpr[Number(phone())]]} frameloop={warm && shown ? 'always' : 'never'} camera={{ fov: 50, near: 0.2, far: 700 }} onCreated={({ gl }) => { gl.info.autoReset = false }} gl={{ toneMappingExposure: 0.9, powerPreference: 'high-performance' }}>
           <Counter />
           <LostContext onFail={onFail} />
           <TapToWalk />
+          {pinned(location.search) === null && <Pace />}
           <Listener />
           <Suspense>
             {/* Its own clock is off: Clock below does the stepping */}
@@ -107,9 +153,10 @@ export default function Game({ onLeave, onFail }: { onLeave: () => void; onFail:
               <Player />
               <Clock paused={paused} />
             </Physics>
+            <Warm onDone={setWarm} />
           </Suspense>
           {/* Only lamps, windows and checkpoints are brighter than the threshold */}
-          <EffectComposer multisampling={4}>
+          <EffectComposer multisampling={smooth}>
             <Bloom mipmapBlur luminanceThreshold={2} luminanceSmoothing={0.3} intensity={0.9} radius={0.68} levels={4} />
             <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
           </EffectComposer>

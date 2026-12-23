@@ -25,6 +25,7 @@ const spot = trailAt(0, new THREE.Vector3())
 const ahead = new THREE.Vector3()
 const goal = new THREE.Vector3()
 const look = new THREE.Vector3()
+const onScreen = new THREE.Vector3() // tests only
 const want = { x: 0, z: 0 }
 const toTrail = { x: 0, z: 0 }
 const tangent = { x: 0, z: 0 }
@@ -34,11 +35,11 @@ const UP = new THREE.Vector3(0, 1, 0)
 const move = { forward: false, run: false, jump: false }
 
 /** Puts `goal` behind and above the trekker, over the trail, with a clear view past the rock. */
-function aimCamera(p: THREE.Vector3, progress: number, bridge: number, lift: number) {
+function aimCamera(p: THREE.Vector3, progress: number, bridge: number, lift: number, follow: number) {
   trailAt(progress, spot)
   trailAt(progress - BEHIND, goal)
-  goal.x += (p.x - spot.x) * 0.7
-  goal.z += (p.z - spot.z) * 0.7
+  goal.x += (p.x - spot.x) * follow
+  goal.z += (p.z - spot.z) * follow
   goal.y = Math.max(p.y + 2.3, groundAt(goal.x, goal.z) + 1.6) + lift
   goal.z += bridge * 3.6 // out over the gorge, so the planks ahead are in view
   for (let tries = 0; tries < 12 && !sees(p, goal); tries++) goal.y += 0.5
@@ -124,12 +125,12 @@ export default function Player() {
     // Which way does the visitor want to go?
     const up = Number(input.has('forward')) - Number(input.has('back'))
     const side = Number(input.has('right')) - Number(input.has('left'))
-    const tap = input.tap
+    const tap = input.tap, left = tap.s - f.progress, onTrail = tap.on && Math.abs(left) > 3
     if (tap.on) {
-      want.x = tap.x - p.x
-      want.z = tap.z - p.z
+      want.x = onTrail ? tangent.x * Math.sign(left) : tap.x - p.x
+      want.z = onTrail ? tangent.z * Math.sign(left) : tap.z - p.z
       f.stuck = h.moveSpeed < 0.3 ? f.stuck + dt : 0
-      if (Math.hypot(want.x, want.z) < 0.4 || f.stuck > 1) { tap.on = false; f.stuck = 0 }
+      if ((!onTrail && Math.hypot(want.x, want.z) < 0.4) || f.stuck > 1) { tap.on = false; f.stuck = 0 }
     } else {
       if (f.glide < 1) look.set(tangent.x, 0, tangent.z) // the camera is still turning: forward means up the trail
       else camera.getWorldDirection(look)
@@ -141,7 +142,7 @@ export default function Player() {
     if (move.forward && size > 0) {
       want.x /= size
       want.z /= size
-      if (!tap.on || size > 3) steer(want, tangent, toTrail, distance, want) // the last steps go straight to the tap
+      if (!tap.on || onTrail) steer(want, tangent, toTrail, distance, want) // the last steps go straight to the tap
       h.setForwardDir(look.set(want.x, 0, want.z))
     }
     move.run = tap.on ? tap.run : input.has('run')
@@ -187,10 +188,12 @@ export default function Player() {
     // After the crash, look over the trekker's head at the gap and the new planks
     const { step } = game.payment, gap = (step === 'crashed' || step === 'answered') && p.z > 24 && t > -0.6 && t < 0.5 ? 2.8 : 0
     const lift = gap + (1.7 - gap) * bridge
-    aimCamera(p, f.progress, bridge, lift)
+    // An upright phone sees only 31 degrees across, so the camera keeps closer to the trekker
+    const follow = portrait ? 1 : 0.7, turn = portrait ? 0.1 : 0.45
+    aimCamera(p, f.progress, bridge, lift, follow)
     trailAt(f.progress + 5, ahead)
     // On an upright phone the scene sits lower, clear of the trace panel
-    look.set(p.x + (ahead.x - p.x) * 0.45, p.y + 0.7 + (ahead.y + STAND - p.y) * 0.3 - lift * 0.3 + (portrait ? gap * (1 - bridge) * 0.8 : 0), p.z + (ahead.z - p.z) * 0.45)
+    look.set(p.x + (ahead.x - p.x) * turn, p.y + 0.7 + (ahead.y + STAND - p.y) * 0.3 - lift * 0.3 + (portrait ? gap * (1 - bridge) * 0.8 : 0), p.z + (ahead.z - p.z) * turn)
     const fov = (portrait ? 62 : 50) + (f.calm ? 0 : Math.max(0, h.moveSpeed - 2) * 2)
     if (f.glide < 1 && !game.moved) {
       goal.copy(OPENING.from)
@@ -239,11 +242,12 @@ export default function Player() {
       const from = { x: p.x, y: p.y + 0.5, z: p.z }
       const to = camera.position
       const far = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z)
+      camera.updateMatrixWorld()
       const ray = { origin: from, dir: { x: (to.x - from.x) / far, y: (to.y - from.y) / far, z: (to.z - from.z) / far } }
       Object.assign(window, { __trek: {
         x: p.x, y: p.y, z: p.z, speed: h!.moveSpeed, grounded: h!.isOnGround, progress: f.progress, distance,
         checkpoint: useGame.getState().checkpoint, payment: useGame.getState().payment, atBridge: useGame.getState().atBridge, bell: useGame.getState().bell, atBell: useGame.getState().atBell, returns: useGame.getState().returns,
-        seen: !world.castRay(ray as never, far, true, undefined, undefined, undefined, h!.body), triangles: stats.triangles, calls: stats.calls, frames: stats.frames, heard, audio: audioState(),
+        seen: !world.castRay(ray as never, far, true, undefined, undefined, undefined, h!.body), triangles: stats.triangles, calls: stats.calls, quality: game.quality, near: game.near, across: onScreen.copy(p).project(camera).x, geometries: state.gl.info.memory.geometries, frames: stats.frames, heard, audio: audioState(),
       } })
     }
   })

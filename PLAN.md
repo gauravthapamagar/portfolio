@@ -31,7 +31,7 @@ src/
     stops/              one folder per stop: its scene, plus plain rules where it has any
     ui/                 panels, prompts, trail map, pause menu (HTML over the canvas)
     audio/              what is heard (rules), and the one file that plays it
-    state/              store and checkpoints
+    state/              store, checkpoints, quality levels, and which stops are built
 tests/                  Playwright; unit tests sit beside the code they test
 ```
 
@@ -48,7 +48,7 @@ tests/                  Playwright; unit tests sit beside the code they test
 
 - The start screen and resume page ship no 3D code. "Start the climb" loads the game with `next/dynamic` and `ssr: false`.
 - The base trail (terrain, trail, sky, colliders) loads first, so there is always ground under the trekker.
-- Each stop is a `React.lazy` module. It loads as the trekker approaches or when picked on the trail map, and its instances and geometry are disposed when far away.
+- Each stop is built shortly before it can be seen, or when picked on the trail map, and thrown away when out of sight (`state/near.ts`). Its colliders and rules always exist, so nobody falls through a stop that is not built yet. The code for the stops is not split into separate downloads: it is about 10 KB of 1.7 MB, and a failed download halfway up would end the game.
 - No WebGL, a failed load or a crash goes to `/resume` through one error boundary around the game.
 
 ## Three riskiest parts
@@ -82,6 +82,13 @@ tests/                  Playwright; unit tests sit beside the code they test
 - Headless Chrome only runs audio in real time with `--disable-audio-output`.
 - Windows treats `Sound.tsx` and `sound.ts` as one file. Do not name two files alike.
 - Opening a dialog focuses its first button. "Keep climbing" must stay first in the pause menu.
+
+- `?quality=0`, `1` or `2` in the address holds one level. Without it the level follows the measured frame rate, so tests that count triangles must hold it.
+- Which stops can be seen from where was measured by painting each in one flat colour and counting pixels. Checking lines of sight against the terrain alone was wrong, because trees hide a lot.
+- A tap goes to `tapTarget` in `trail.ts`, which keeps it within 2.2 m of the middle of the trail. An upright phone sees only 31 degrees across, so its camera follows the trekker more closely.
+- The first frame used to freeze while the graphics driver prepared one material after another. `Warm` in `Game.tsx` prepares them side by side first. They must be prepared for a half-float target, or they are all made again.
+- Frame timings on Gaurav's laptop swing by half. Repeat each setting in turn and compare the best of each.
+- Do not edit `src/` or measure anything while the browser tests run. The dev server reloads the page and tests fail for no reason.
 
 ## Phases, one per session
 

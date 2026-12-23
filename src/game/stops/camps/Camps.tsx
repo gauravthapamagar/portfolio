@@ -1,10 +1,8 @@
 'use client'
 // The teahouse, base camp, Candeo camp and the stupa. Buildings only: their interactive parts come in phase 9.
-import { useRef } from 'react'
 import * as THREE from 'three'
-import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
-import { trekker } from '../../state/trekker'
+import { useGame } from '../../state/store'
 import { COLOURS, GLOW, box, flagRope, gable, merge, part } from '../../world/build'
 import { groundAt, height } from '../../world/terrain'
 import Prop from '../../world/Prop'
@@ -125,20 +123,16 @@ const SOLID = [
 ]
 
 export default function Camps() {
-  const high = useRef<THREE.Group>(null)
-  // The rock hides these from the village, the busiest view, so they are not drawn there
-  useFrame(() => { high.current!.visible = trekker.x > -20 || trekker.y > 10 })
+  const near = useGame((s) => s.near)
   return (
     <>
       <RigidBody type="fixed" colliders={false}>
         {SOLID.map(([x, z, turn, w, h, d], i) => <CuboidCollider key={i} position={[x, groundAt(x, z) + h / 2 - 0.3, z]} rotation={[0, turn, 0]} args={[w / 2, h / 2, d / 2]} />)}
       </RigidBody>
-      <Prop build={buildTeahouse} />
-      <group ref={high}>
-        <Prop build={buildTents} />
-        <Prop build={buildCandeo} />
-        <Prop build={buildStupa} />
-      </group>
+      {near.teahouse && <Prop build={buildTeahouse} />}
+      {near.tents && <Prop build={buildTents} />}
+      {near.candeo && <Prop build={buildCandeo} />}
+      {near.stupa && <Prop build={buildStupa} />}
     </>
   )
 }

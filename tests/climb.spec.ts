@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { profile } from '../src/content/profile'
 import type { Payment } from '../src/game/stops/bridge/payment'
 
-type Trek = { heard: Record<string, number>; audio?: string; bell: string; x: number; z: number; speed: number; grounded: boolean; progress: number; checkpoint: number; returns: number; seen: boolean; triangles: number; calls: number; payment: Payment; atBridge: boolean }
+type Trek = { heard: Record<string, number>; audio?: string; bell: string; frames: number; quality: number; geometries: number; near: Record<string, boolean>; across: number; distance: number; x: number; z: number; speed: number; grounded: boolean; progress: number; checkpoint: number; returns: number; seen: boolean; triangles: number; calls: number; payment: Payment; atBridge: boolean }
 type TrekWindow = Window & { __trek?: Trek; __log?: Trek[] }
 const { game, start, stops } = profile
 
@@ -14,9 +14,9 @@ test.beforeEach(({ page }) => {
 })
 
 const read = (page: Page) => page.evaluate(() => (window as TrekWindow).__trek!)
-const begin = async (page: Page, checkpoint?: number) => {
+const begin = async (page: Page, checkpoint?: number, query = '') => {
   if (checkpoint) await page.addInitScript((n) => localStorage.setItem('the-climb:checkpoint', n), String(checkpoint))
-  await page.goto('/')
+  await page.goto(`/${query}`)
   await page.getByRole('link', { name: start.play }).press('Enter')
   await page.waitForFunction(() => (window as TrekWindow).__trek?.grounded)
   await expect(page.getByText(game.loading)).toHaveCount(0)
@@ -35,7 +35,7 @@ const crash = async (page: Page) => {
 
 test('held keys run from the start to the summit, in view and inside the phone limits', async ({ page }) => {
   test.setTimeout(240_000) // about 40 s with a GPU, slower without
-  await begin(page)
+  await begin(page, 0, '?quality=2') // the heaviest level
   await page.evaluate(() => {
     const w = window as TrekWindow
     w.__log = []
@@ -266,6 +266,71 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('button', { name: game.jump })).toBeVisible()
     expect(errors).toEqual([])
   })
+  test('taps alone reach the summit, and no tap leads off the trail', async ({ page }) => {
+    test.setTimeout(150_000)
+    await begin(page, 4)
+    expect((await read(page)).quality, 'a phone starts on medium').toBe(1)
+    await page.evaluate(() => { const w = window as TrekWindow; w.__log = []; setInterval(() => w.__log!.push(w.__trek!), 100) })
+    // Up the trail, the rock on one side, the drop on the other, then the sky
+    const places = [[100, 215], [185, 240], [100, 215], [15, 240], [100, 215], [100, 20]]
+    for (let i = 0; (await read(page)).checkpoint < 5; i++) {
+      const [x, y] = places[i % places.length]
+      await page.touchscreen.tap(x, y)
+      await page.touchscreen.tap(x, y) // runs
+      await page.waitForTimeout(900)
+      expect((await read(page)).distance, `after a tap at ${x}, ${y}`).toBeLessThan(3)
+    }
+    const log = await page.evaluate(() => (window as TrekWindow).__log!)
+    expect(Math.max(...log.map((t) => Math.abs(t.across))), 'from 0 in the middle of the screen to 1 at its edge').toBeLessThan(0.8)
+    expect((await read(page)).returns).toBe(0)
+    expect(errors).toEqual([])
+  })
+})
+
+test('a hidden tab draws nothing, and the climb goes on from the same place', async ({ page }) => {
+  await begin(page)
+  await page.keyboard.press('KeyW', { delay: 600 })
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.speed < 0.1)
+  const hide = (hidden: boolean) => page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { value, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+  await hide(true)
+  await page.waitForTimeout(300)
+  const from = await read(page)
+  await page.waitForTimeout(1000)
+  expect((await read(page)).frames).toBe(from.frames)
+  await hide(false)
+  await page.waitForFunction((n) => (window as TrekWindow).__trek!.frames > n + 5, from.frames)
+  expect((await read(page)).progress).toBeCloseTo(from.progress, 1)
+  expect(errors).toEqual([])
+})
+
+test('a frame rate held down by something else does not cost picture quality', async ({ page }) => {
+  await page.addInitScript(() => { window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), 125) }) // 8 a second, whatever is drawn
+  await begin(page)
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.quality === 1)
+  await page.waitForFunction(() => (window as TrekWindow).__trek!.quality === 2)
+  expect(errors).toEqual([])
+})
+
+test('stops are built when near and thrown away when far', async ({ page }) => {
+  test.setTimeout(90_000)
+  await begin(page, 0, '?quality=0')
+  const visit = async (i: number) => {
+    await page.keyboard.press('KeyM')
+    await page.getByRole('dialog', { name: game.mapTitle }).getByRole('button', { name: stops[i].name }).press('Enter')
+    await page.waitForFunction((n) => { const t = (window as TrekWindow).__trek!; return t.checkpoint === n && t.grounded }, i)
+    await page.waitForTimeout(500)
+    return read(page)
+  }
+  expect((await visit(0)).near).toMatchObject({ village: true, bridge: true, stupa: false, summit: false })
+  // The ground is sent to the graphics card the first time it is seen, so compare the second round with the first
+  const round = async () => { let last = 0; for (const i of [1, 2, 3, 4, 0, 5]) last = (await visit(i)).geometries; return last }
+  const first = await round()
+  expect((await read(page)).near).toMatchObject({ village: false, bridge: false, summit: true })
+  expect(await round(), 'nothing is left behind').toBe(first)
+  expect(errors).toEqual([])
 })
 
 test('no WebGL goes to the resume page', async ({ page }) => {

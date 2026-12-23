@@ -13,8 +13,8 @@ export const input = {
   has: (action: string) => { for (const code of held) if (KEYS[code] === action) return true; return false },
   /** Set by the Jump button; Player clears it once used. */
   jump: false,
-  /** Where a tap asked the trekker to go. */
-  tap: { on: false, run: false, x: 0, z: 0 },
+  /** Where a tap asked the trekker to go: `s` metres along the trail, then to (x, z). */
+  tap: { on: false, run: false, s: 0, x: 0, z: 0 },
 }
 export const clearInput = () => { held.clear(); input.jump = false; input.tap.on = false }
 

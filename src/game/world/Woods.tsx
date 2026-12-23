@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
+import { LEVELS } from '../state/quality'
+import { useGame } from '../state/store'
 import { COLOURS, GLOW, flickers, merge, part, sways } from './build'
 import { CELLS, SIZE, hash, noise, terrainAt, trailDistance } from './terrain'
 import { GORGE, TRAIL_LENGTH, trailAt } from './trail'
@@ -22,8 +24,8 @@ const bush = (detail: number) => merge([
 ])
 const boulder = () => merge([part(new THREE.DodecahedronGeometry(1, 0), '#9c8890', { size: [1, 0.7, 0.85], turn: [0.3, 0, 0.2] })])
 
-/** Reaches past the corners of the shadow box in World.tsx, so every plant that can throw a shadow is inside. */
-const SHADOWS = 32
+/** Times the reach of the shadows: past the corners of the shadow box in World.tsx, so every plant that can throw a shadow is inside. */
+const CORNER = 1.46
 const view = new THREE.Frustum()
 const matrix = new THREE.Matrix4()
 const ahead = new THREE.Vector3()
@@ -36,7 +38,7 @@ const everything = [true, false] // first the plants that can throw a shadow, th
  */
 function Plants({ spots, shape, shade = shape, wave = 0 }: { spots: Spot[]; shape: () => THREE.BufferGeometry; shade?: () => THREE.BufferGeometry; wave?: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
-  const seen = useRef({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), count: 0, shadows: 0, sorted: false })
+  const seen = useRef({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), count: 0, shadows: 0, sorted: false, reach: 0 })
   const { geometry, fine, coarse } = useMemo(() => {
     const detailed = shape(), simple = shade()
     const fine = detailed.getAttribute('position').count, coarse = simple.getAttribute('position').count
@@ -62,9 +64,10 @@ function Plants({ spots, shape, shade = shape, wave = 0 }: { spots: Spot[]; shap
     seen.current.sorted = false
   }, [spots])
   useFrame(({ camera }) => {
-    const last = seen.current, mesh = ref.current!
-    if (last.sorted && last.at.distanceToSquared(camera.position) < 0.25 && last.turn.angleTo(camera.quaternion) < 0.03) return
+    const last = seen.current, mesh = ref.current!, reach = LEVELS[useGame.getState().quality].reach * CORNER
+    if (last.sorted && last.reach === reach && last.at.distanceToSquared(camera.position) < 0.25 && last.turn.angleTo(camera.quaternion) < 0.03) return
     last.sorted = true
+    last.reach = reach
     last.at.copy(camera.position)
     last.turn.copy(camera.quaternion)
     camera.updateMatrixWorld()
@@ -74,7 +77,7 @@ function Plants({ spots, shape, shade = shape, wave = 0 }: { spots: Spot[]; shap
     for (const casting of everything) {
       for (let i = 0; i < spots.length; i++) {
         const { x, y, z } = spots[i]
-        if (Math.hypot(x - ahead.x, z - ahead.z) < SHADOWS !== casting) continue
+        if (Math.hypot(x - ahead.x, z - ahead.z) < reach !== casting) continue
         if (!casting) { ball.center.set(x, y + 1.5, z); if (!view.intersectsSphere(ball)) continue }
         for (let j = 0; j < 16; j++) mesh.instanceMatrix.array[n * 16 + j] = places[i * 16 + j]
         mesh.instanceColor!.array.fill(shades[i], n * 3, n * 3 + 3)

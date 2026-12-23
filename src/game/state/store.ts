@@ -3,6 +3,8 @@ import { create } from 'zustand'
 import { profile } from '../../content/profile'
 import { canRetry, newPayment, next, type Payment, type PaymentEvent } from '../stops/bridge/payment'
 import { CHECKPOINTS, parseSaved } from './checkpoints'
+import { nearAt, type Near } from './near'
+import type { Quality } from './quality'
 import { parseVolumes, type Volumes } from './volumes'
 
 const SAVE = 'the-climb:checkpoint'
@@ -26,6 +28,9 @@ type State = {
   returns: number
   message: string
   payment: Payment
+  quality: Quality
+  /** The places that are built right now. */
+  near: Near
   /** The trekker is at the bridge, so its panels show. */
   atBridge: boolean
   /** The trail map is open. The game is paused too. */
@@ -58,6 +63,8 @@ export const useGame = create<State>()((set, get) => ({
   returns: 0,
   message: '',
   payment: newPayment(),
+  quality: 2,
+  near: nearAt(CHECKPOINTS[0]),
   atBridge: false,
   map: false,
   bell: 'quiet',
@@ -81,7 +88,7 @@ export const useGame = create<State>()((set, get) => ({
     else if (atBridge && canRetry(payment)) get().pay('retry')
   },
   // The payment story starts over, so a parcel never follows the trekker off the bridge
-  visit: (stop) => { save(stop); set((s) => ({ checkpoint: stop, payment: newPayment(), returns: s.returns + 1, moved: true, paused: false, map: false, message: '' })) },
+  visit: (stop) => { save(stop); set((s) => ({ checkpoint: stop, near: nearAt(CHECKPOINTS[stop]), payment: newPayment(), returns: s.returns + 1, moved: true, paused: false, map: false, message: '' })) },
   arrive: (checkpoint) => { save(checkpoint); set({ checkpoint, message: checkpoint < CHECKPOINTS.length - 1 ? profile.game.reached : '' }) },
   goBack: (message = '') => set((s) => ({ returns: s.returns + 1, paused: false, message })),
   restart: () => { save(0); set((s) => ({ checkpoint: 0, payment: newPayment(), bell: 'quiet', returns: s.returns + 1, paused: false, message: '' })) },
