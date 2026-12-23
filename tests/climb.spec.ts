@@ -294,13 +294,29 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('button', { name: game.jump })).toBeVisible()
     expect(errors).toEqual([])
   })
+  test('the joystick walks, runs, and stops when let go', async ({ page }) => {
+    await begin(page)
+    const box = (await page.locator('[data-joystick]').boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2
+    const { progress } = await read(page)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y - 24)
+    await page.waitForFunction((s) => (window as TrekWindow).__trek!.progress > s + 2, progress)
+    expect((await read(page)).speed, 'half way walks').toBeLessThan(2.6)
+    await page.mouse.move(x, y - 90)
+    await page.waitForFunction(() => (window as TrekWindow).__trek!.speed > 4)
+    await page.mouse.up()
+    await page.waitForFunction(() => (window as TrekWindow).__trek!.speed < 0.1)
+    expect((await read(page)).returns).toBe(0)
+    expect(errors).toEqual([])
+  })
   test('taps alone reach the summit, and no tap leads off the trail', async ({ page }) => {
     test.setTimeout(150_000)
     await begin(page, 4)
     expect((await read(page)).quality, 'a phone starts on medium').toBe(1)
     await page.evaluate(() => { const w = window as TrekWindow; w.__log = []; setInterval(() => w.__log!.push(w.__trek!), 100) })
-    // Up the trail, the rock on one side, the drop on the other, then the sky
-    const places = [[100, 215], [185, 240], [100, 215], [15, 240], [100, 215], [100, 20]]
+    // Up the trail (above the leaf button on so small a screen), the rock on one side, the drop on the other, then the sky
+    const places = [[100, 170], [185, 240], [100, 170], [15, 240], [100, 170], [100, 20]]
     for (let i = 0; (await read(page)).checkpoint < 5; i++) {
       const [x, y] = places[i % places.length]
       await page.touchscreen.tap(x, y)

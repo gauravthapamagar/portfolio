@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { profile } from '../content/profile'
+import { clearInput, input, pushStick } from './player/input'
 import { SHIN, STANCE, THIGH, cyclePerMetre, newPose, pose, type Pose } from './player/pose'
 import { CHECKPOINTS, hasFallen, parseFound, parseSaved, reach } from './state/checkpoints'
 import { nearAt, type Area } from './state/near'
@@ -62,6 +63,26 @@ describe('tap to walk', () => {
   it('takes a tap on a rock wall as the trail close by, not a far coil', () => {
     const wall = at(60)
     expect(Math.abs(tapTarget(wall.x, wall.y + 5, wall.z - 5, 45).s - 45)).toBeLessThanOrEqual(25)
+  })
+})
+
+describe('joystick', () => {
+  it('rests near the middle, walks, and runs near the edge', () => {
+    pushStick(0.1, -0.1)
+    expect(input.stick).toMatchObject({ x: 0, run: false })
+    pushStick(0, -0.5)
+    expect(input.stick).toEqual({ x: 0, y: 0.5, run: false })
+    pushStick(3, 0) // a thumb far outside the ring
+    expect(input.stick.x).toBe(1)
+    expect(input.stick.run).toBe(true)
+  })
+  it('takes over from a tap, and lets go when the keys do', () => {
+    input.tap.on = true
+    pushStick(0, -1)
+    expect(input.tap.on).toBe(false)
+    clearInput()
+    expect(input.stick.y).toBeCloseTo(0)
+    expect(input.stick.run).toBe(false)
   })
 })
 

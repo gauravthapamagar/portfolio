@@ -124,8 +124,8 @@ export default function Player() {
     tangent.z = (ahead.z - spot.z) / apart
 
     // Which way does the visitor want to go?
-    const up = Number(input.has('forward')) - Number(input.has('back'))
-    const side = Number(input.has('right')) - Number(input.has('left'))
+    const up = Number(input.has('forward')) - Number(input.has('back')) + input.stick.y
+    const side = Number(input.has('right')) - Number(input.has('left')) + input.stick.x
     const tap = input.tap, left = tap.s - f.progress, onTrail = tap.on && Math.abs(left) > 3
     if (tap.on) {
       want.x = onTrail ? tangent.x * Math.sign(left) : tap.x - p.x
@@ -146,7 +146,7 @@ export default function Player() {
       if (!tap.on || onTrail) steer(want, tangent, toTrail, distance, want) // the last steps go straight to the tap
       h.setForwardDir(look.set(want.x, 0, want.z))
     }
-    move.run = tap.on ? tap.run : input.has('run')
+    move.run = tap.on ? tap.run : input.stick.run || input.has('run')
     move.jump = input.jump || input.has('jump')
     if (input.jump && !h.isOnGround) input.jump = false
     h.setMovement(move)

@@ -18,9 +18,9 @@
 
 Done on 24 Dec 2026: the short resume page top with a PDF button, Experience first, the resume PDF in the layout of Gaurav's own resume, and all start screen, loading, 404, resume and share pictures photographed from the real game.
 
-Waiting for Gaurav: read the resume PDF, confirm the leaf wording, try an Android phone with `?debug`, listen to the sounds, then say yes to deploying. Phase 9 comes after launch.
+Waiting for Gaurav: read the resume PDF, confirm the leaf wording, try the joystick and `?debug` on an Android phone, and listen to the sounds. Then phase 9.
 
-Nothing is pushed or deployed. All work is on `the-climb`.
+Live since 24 Dec 2026 at https://www.gaurav-thapa.com.np. A push to `main` goes live, a push to `the-climb` makes a private preview. Work on `the-climb` and ask before each push to `main`.
 
 ## Checks
 
@@ -29,7 +29,7 @@ Nothing is pushed or deployed. All work is on `the-climb`.
 ## Not verified yet
 
 - Frame rate on a real phone, and on the laptop in normal use.
-- Tap to walk, the Jump button, the quality level it settles on and the frame rate on a real Android phone.
+- The joystick, tap to walk, the Jump button, the quality level it settles on and the frame rate on a real Android phone.
 - Phase 1 on a real Android phone, in Safari or Firefox, and with a screen reader.
 - "Hire me" and "Start a project" opening a real mail app.
 

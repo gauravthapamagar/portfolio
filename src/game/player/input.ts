@@ -15,8 +15,16 @@ export const input = {
   jump: false,
   /** Where a tap asked the trekker to go: `s` metres along the trail, then to (x, z). */
   tap: { on: false, run: false, s: 0, x: 0, z: 0 },
+  /** The joystick on touch screens, from -1 to 1. Up is forward. */
+  stick: { x: 0, y: 0, run: false },
 }
-export const clearInput = () => { held.clear(); input.jump = false; input.tap.on = false }
+/** Moves the joystick to `x`, `y` of its reach from the middle, screen up being negative. Near the middle it rests, near the edge it runs. */
+export function pushStick(x: number, y: number) {
+  const far = Math.hypot(x, y), rest = far < 0.2
+  Object.assign(input.stick, { x: rest ? 0 : x / Math.max(1, far), y: rest ? 0 : -y / Math.max(1, far), run: far > 0.8 })
+  if (!rest) input.tap.on = false
+}
+export const clearInput = () => { held.clear(); input.jump = false; input.tap.on = false; pushStick(0, 0) }
 
 export function useKeys() {
   useEffect(() => {

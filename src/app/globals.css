@@ -145,6 +145,7 @@
     .leaf-page { margin: 0 0.4rem; }
     .leaf-rule { padding: 0.8rem 0.1rem; }
   }
+  @media (max-width: 639px) and (pointer: coarse) { .leaf-bundle { left: auto; right: 1rem; bottom: 7rem; max-width: max(10rem, 100vw - 10.5rem); } } /* above Jump, clear of the joystick and of the trail ahead, where people tap */
   @media (max-height: 480px) {
     .leaf { padding: 0.9rem 1.8rem 0.8rem; }
     .leaf-rule { padding: 0.5rem 0.2rem; }

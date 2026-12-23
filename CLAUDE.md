@@ -78,8 +78,8 @@ The "Upgrade" and "Add" versions were installed together with pnpm on 23 Dec 202
 ## Controls
 | Action | Keyboard | Phone |
 | --- | --- | --- |
-| Walk | Arrow keys or WASD | Tap the ground |
-| Run | Hold Shift while walking | Double-tap the ground |
+| Walk | Arrow keys or WASD | Joystick, or tap the ground |
+| Run | Hold Shift while walking | Push the joystick to its edge, or double-tap the ground |
 | Jump | Space | Jump button |
 | Use or talk | E or Enter | Tap the prompt |
 | Back to checkpoint | R | Menu |

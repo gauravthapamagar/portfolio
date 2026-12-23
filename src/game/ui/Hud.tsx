@@ -1,12 +1,12 @@
 'use client'
 // Panels over the canvas. Real HTML, so keyboards and screen readers can use it.
 import Link from 'next/link'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 import { FaGithub, FaLinkedin } from 'react-icons/fa6'
 import { Mail, Volume2, VolumeX } from 'lucide-react'
 import { profile } from '@/content/profile'
 import { retryFirst, useGame } from '../state/store'
-import { input } from '../player/input'
+import { input, pushStick } from '../player/input'
 import { AMOUNT, KEY } from '../stops/bridge/payment'
 import Dialog from './Dialog'
 import Leaf, { Bundle, fell } from './Leaf'
@@ -38,7 +38,7 @@ function Message() {
     return () => clearTimeout(timer)
   }, [message])
   return (
-    <p role="status" className="pointer-events-none absolute inset-x-4 bottom-28 text-center short:bottom-5">
+    <p role="status" className="pointer-events-none absolute inset-x-4 bottom-28 text-center short:bottom-5 max-sm:bottom-66">
       {message && <span className={`${panel} inline-block px-5 py-3 text-lg font-bold`}>{message}</span>}
     </p>
   )
@@ -93,6 +93,25 @@ function Pause({ touch, onLeave }: { touch: boolean; onLeave: () => void }) {
   )
 }
 
+/** Follows the thumb without React state, so walking never redraws the panels. */
+function Joystick() {
+  const knob = useRef<HTMLElement>(null)
+  useEffect(() => () => pushStick(0, 0), [])
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+    const box = e.currentTarget.getBoundingClientRect(), reach = box.width * 0.36
+    const x = (e.clientX - box.left - box.width / 2) / reach, y = (e.clientY - box.top - box.height / 2) / reach, over = Math.max(1, Math.hypot(x, y))
+    pushStick(x, y)
+    knob.current!.style.translate = `${(x / over) * reach}px ${(y / over) * reach}px`
+  }
+  const rest = () => { pushStick(0, 0); knob.current!.style.translate = '' }
+  return (
+    <div data-joystick aria-hidden className="pointer-events-auto absolute bottom-6 left-4 grid size-32 touch-none place-items-center rounded-full border-2 border-white/60 bg-ink/60 select-none short:bottom-4" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e) }} onPointerMove={move} onLostPointerCapture={rest}>
+      <i ref={knob} className="size-14 rounded-full bg-sun" />
+    </div>
+  )
+}
+
 /** Only for whoever adds ?debug to the address. */
 function Debug() {
   const box = useRef<HTMLPreElement>(null)
@@ -136,7 +155,7 @@ function Links() {
 /** The things E and R do right now, as buttons. */
 function Prompts({ list, touch }: { list: (readonly [key: string, label: string, action: () => void])[]; touch: boolean }) {
   return (
-    <div className="absolute bottom-6 left-4 flex flex-wrap gap-2 max-sm:right-28">
+    <div className={`absolute flex flex-wrap gap-2 ${touch ? 'right-4 bottom-29 short:right-28 short:bottom-9' : 'bottom-6 left-4'}`}>
       {list.slice(0, touch ? 1 : 2).map(([key, label, action]) => (
         <button key={key} className={`${panel} flex min-h-12 items-center gap-2 px-3 font-bold hover:text-sun`} onClick={(e) => { e.currentTarget.blur(); action() }}>
           {!touch && <kbd className="rounded-md bg-white px-2 py-0.5 font-sans text-sm font-extrabold text-ink">{key}</kbd>}{label}
@@ -206,7 +225,8 @@ function Panels({ onLeave }: { onLeave: () => void }) {
         {([[copy.menu, { paused: true }], [copy.map, { paused: true, map: true }]] as const).map(([label, change]) => <button key={label} className={`${panel} min-h-12 px-4 font-bold hover:text-sun max-sm:min-h-11`} onClick={() => useGame.setState(change)}>{label}</button>)}
       </div>
       {new URLSearchParams(location.search).has('debug') && <Debug />}
-      {!moved && !paused && <div className={`${panel} absolute bottom-6 left-4 p-4 max-sm:right-4 compact:bottom-3 compact:p-3 compact:text-sm`}><Controls touch={touch} /></div>}
+      {!moved && !paused && <div className={`${panel} absolute bottom-6 p-4 compact:bottom-3 compact:p-3 compact:text-sm ${touch ? 'right-4 max-w-[calc(100vw-10.5rem)]' : 'left-4 max-sm:right-4'}`}><Controls touch={touch} /></div>}
+      {touch && !(atBell && bell === 'rung') && <Joystick />}
       {touch && moved && !(atBell && bell === 'rung') && <button className={`${panel} absolute right-4 bottom-6 size-20 rounded-full! font-bold select-none`} onPointerDown={() => { input.jump = true }}>{copy.jump}</button>}
       {atBridge && <Trace />}
       {moved && retry && <Prompts touch={touch} list={[['E', payment.step === 'crashed' ? bridge.retry : bridge.again, use], ['R', copy.back, () => goBack()]]} />}

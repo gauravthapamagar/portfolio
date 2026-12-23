@@ -141,12 +141,12 @@ export const profile = {
       ['Esc', 'Pause'],
     ],
     touchControls: [
-      ['Tap', 'Walk there'],
-      ['Double-tap', 'Run there'],
+      ['Joystick', 'Walk. Push far to run'],
+      ['Tap', 'Walk there, twice to run'],
       ['Jump', 'Jump'],
       ['The prompt', 'Use'],
-      ['Map', 'Go straight to a stop'],
-      ['Menu', 'Pause, or back to checkpoint'],
+      ['Map', 'Go to any stop'],
+      ['Menu', 'Pause, checkpoint'],
     ],
   },
 
