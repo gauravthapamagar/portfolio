@@ -1,0 +1,78 @@
+# The Climb: plan
+
+Rules live in [CLAUDE.md](CLAUDE.md). Status lives in [PROGRESS.md](PROGRESS.md). Build one phase per session with `/climb-phase N`; review with `/climb-critic`.
+
+## Keep, replace, delete
+
+| | |
+| --- | --- |
+| Keep | Next.js App Router, React, TypeScript 5, Tailwind 4, pnpm, ESLint 9, `src/` layout, page metadata, `icon.svg`, lucide-react, react-icons |
+| Replace | `src/app/page.tsx`, `src/app/layout.tsx` (fonts, metadata), `src/app/globals.css` (dark green and cyan theme) |
+| Delete in phase 1, after confirming nothing imports them | All sections in `src/components/`, `src/components/effects/`, `skills/`, unused `ui/`, `src/hooks/`, `components.json`; packages framer-motion, geist, shadcn, tw-animate-css, and Base UI, class-variance-authority, clsx, tailwind-merge if unused |
+| Delete in phase 8 | `reference/`, `src/app/dev/movement/` |
+
+The old site stays live from `main` until launch.
+
+## Folders
+
+```
+src/
+  app/
+    page.tsx            start screen, server-rendered HTML
+    resume/page.tsx     resume, projects, contact; works without JavaScript
+    credits/page.tsx    asset credits (phase 8)
+    dev/movement/       temporary proof of the controls
+  content/profile.ts    every personal fact and line of copy
+  game/
+    Game.tsx            Canvas, physics, lights; the only entry point
+    world/              height function, trail curve, terrain, sky, instanced props
+    player/             input, trekker, camera
+    stops/              one folder per stop: its scene, plus plain rules where it has any
+    ui/                 panels, prompts, trail map, pause menu (HTML over the canvas)
+    audio/              phase 6
+    state/              store and checkpoints
+tests/                  Playwright; unit tests sit beside the code they test
+```
+
+## How game state flows
+
+1. Keys and taps go into one input ref. `useFrame` reads it and calls ecctrl's `setMovement()`.
+2. Fast values (position, speed, camera) stay in refs. They never enter React state.
+3. Slow values (mode, current stop, last checkpoint, open panel, settings) live in one zustand store. It is written only when something changes, such as entering a checkpoint.
+4. The HTML panels read the store. Buttons and the E, R, M and Esc keys call store actions, so keyboard, mouse and touch share one path.
+5. The bridge has its own plain TypeScript state machine. 3D code sends it events and draws its state; it never decides whether money moved.
+6. Last checkpoint and settings are saved in `localStorage`. If that is missing or blocked, the game starts at the Trailhead.
+
+## How stops load
+
+- The start screen and resume page ship no 3D code. "Start the climb" loads the game with `next/dynamic` and `ssr: false`.
+- The base trail (terrain, trail, sky, colliders) loads first, so there is always ground under the trekker.
+- Each stop is a `React.lazy` module. It loads as the trekker approaches or when picked on the trail map, and its instances and geometry are disposed when far away.
+- No WebGL, a failed load or a crash goes to `/resume` through one error boundary around the game.
+
+## Three riskiest parts
+
+| Risk | What we know | Early test |
+| --- | --- | --- |
+| 1. The climb is steep and coils round the mountain, so the trekker may slide and the camera may end up inside rock | Measured on the concept curve: 207 m long, about 1:45 walking or 0:40 running, steepest 39° just below the summit, 11% of it over 25° | Phase 2, first task, on the grey terrain: a Playwright run holds real keys from start to summit, and fails if the trekker falls, stalls, or loses line of sight to the camera |
+| 2. Too heavy for a mid-range Android | The concept scene spends 171,000 triangles on clouds and 105,800 on terrain, before trees and shadows; the phone limit is 120,000. Code is fine: all static JS is about 1.4 MB gzipped, including three and the physics engine | Phase 2: a test reads the renderer's triangle and draw call counts at every checkpoint and fails above the CLAUDE.md limits. Gaurav reads the frame rate from the debug panel on his phone before any art is built |
+| 3. The bridge: planks fall under a moving trekker while the payment story must stay exact through falls, resets and repeated retries | ecctrl's grounding on planks that disappear is untested | Phase 4, first task, before any art: unit tests for the state machine, including ten retries moving the money once, then a grey bridge that drops its planks under the trekker and returns them to the checkpoint |
+
+## Learned so far
+
+- ecctrl 2.0.2 makes run a toggle by default. Set `enableToggleRun={false}` for "hold Shift". The copy in `reference/` does not have this.
+- ecctrl's `moveSpeed` is horizontal only. Tests that wait for the trekker to stand still must also check height.
+- `next dev` writes `AGENTS.md` and puts it back if removed. Our pinned versions in CLAUDE.md win over its upgrade reminders.
+- `@types/node` is on 24 because vitest 5 needs 22 or newer.
+
+## Phases, one per session
+
+1. Start screen and resume page, without 3D. Move my confirmed facts into src/content/profile.ts. The start screen matches images 1 and 5 and uses a compressed still of the scene. The resume page has work, experience, skills, education and contact, with two clear paths: "Hire me" and "Start a project". Then delete the old sections, the effects folder, and every package nothing imports, such as framer-motion, geist and shadcn.
+2. Grey world: the whole trail in plain grey, with camera, controls, checkpoints and a debug panel. Done when walking from start to summit is fun with no art.
+3. The Trailhead village at final quality, matching image 3: pagoda temple, brick houses, signpost, lamps, pines, rhododendron, clouds, peaks, and the trekker with idle, walk, run and jump. Build the trekker from code-made parts moved by code. The rest stays grey.
+4. The broken bridge, matching image 2. Pick up a payment of NPR 1,500 with key trek-0042. Halfway, the money moves but the server crashes before it replies, and planks fall. The trace shows "attempt 1: no reply". Back at the checkpoint, retry with the same key. Cyan planks appear, the trace shows "same key found, returning the first result", and the parcel arrives. The ledger shows one entry. One plain sentence explains why that matters. Label it "Simulation" and "Concept, in development". Keep the rules in a tested state machine separate from the 3D code. A test must prove that ten retries still move the money once.
+5. The summit, matching image 4. Ringing the bell unfurls the flags and starts a four-second camera sweep that can be skipped, then shows resume, GitHub, LinkedIn, email, "Hire me" and "Start a project". Add the trail map so any stop can be reached directly.
+6. Sound, off until the visitor turns it on, with mute always visible. One calm Himalayan instrumental that loops cleanly. Wind, footsteps for grass, wood, stone and snow, jump, landing, flags, bridge creak, pickup, crash, retry success and bell. Separate music and effects volume. Load audio only after it is turned on. Under 3 MB in total. Tell me exactly which files to download, and record each source and licence in ASSETS.md.
+7. Phones and speed: tap to walk, three automatic quality levels, areas loaded when near, rendering paused in hidden tabs. Show before and after numbers.
+8. Launch check: a loading screen that draws the trail, share image, page titles and descriptions, credits page, and privacy-friendly analytics. Remove reference/ and /dev/movement. Ask before deploying.
+9. After launch: teahouse (CareGene Health's public App Store screenshots, only once I confirm permission), base camp (a tent falls and another replaces it, like a Kubernetes pod), and Candeo camp (a map board that opens the trekking website).
