@@ -36,10 +36,12 @@ Run from start to summit, shadows included, in Chrome with a GPU. Download is fr
 
 At 1440x900 the download is also 1.9 MB. Triangles and calls there were not run again after the last savings; before them they were 129,619 and 85, against limits of 300,000 and 150.
 
+Gaurav's laptop: 60 fps standing by the trail sign, 1536x748 at 1.25x, 98,334 triangles, 73 draw calls (23 Dec 2026). Phone not read yet.
+
 ## Open after phase 3
 
 - Landscape phones have almost no room left: 2 draw calls and 3,000 triangles. Phase 4 must free some, or load stops only when near.
-- The mountain past the village is still grey, and so are the woods and lamps there.
+- The mountain past the village is still grey. Phase 4 colours the ground, woods and lamps; phase 5 finishes the remaining buildings.
 - The controls panel covers the red bush in the opening view on a laptop. On a phone the trail sign is off screen until the trekker walks.
 - The browser prints two deprecation warnings from inside the 3D libraries (`THREE.Clock` and the physics start-up). They are not errors, and our code cannot remove them.
 
