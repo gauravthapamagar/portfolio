@@ -196,8 +196,9 @@ export const profile = {
     },
   },
 
-  // Set to the file's public path once the new resume PDF exists
-  resumePdf: null as string | null,
+  // Made from this file by `node scripts/resume-pdf.mjs`. Run it again after any change here.
+  resumePdf: '/Gaurav-Thapa-Resume.pdf' as string | null,
+  resumeSummary: 'Software engineer working across iOS, backend and web, from Swift and Spring Boot to Next.js. I take ideas all the way to launch, and mentor others along the way.',
 
   experience: [
     {
@@ -256,12 +257,18 @@ export const profile = {
     },
   ],
 
+  // `points` are for the PDF, from Gaurav's own earlier resume
   codeProjects: [
     {
       title: 'Digital Mental Health Platform',
       date: 'February 2026',
       tech: ['Next.js', 'Django', 'PostgreSQL'],
       summary: 'Dashboards for patients, therapists and admins, with therapist matching based on patient assessments.',
+      points: [
+        'Role-based dashboards for patients, therapists and admins',
+        'Therapist matching that recommends from patient assessment data',
+        'Secure sign-in, payments and automatic email notifications for the whole consultation',
+      ],
       link: { label: 'Code on GitHub', href: 'https://github.com/gauravthapamagar/Mental-Health-Support-System' },
     },
     {
@@ -269,6 +276,11 @@ export const profile = {
       date: 'November 2025',
       tech: ['React', 'Django', 'PostgreSQL'],
       summary: 'Job seekers browse and track applications. Employers post vacancies and manage candidates.',
+      points: [
+        'Job seekers create profiles, browse openings, apply and track their applications',
+        'Employers post vacancies, review candidates and manage applications from a dashboard',
+        'Sign-in and role-based access protect user and employer data',
+      ],
       link: { label: 'Code on GitHub', href: 'https://github.com/gauravthapamagar/JobMania-JobPortal' },
     },
   ],

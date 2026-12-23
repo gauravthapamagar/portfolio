@@ -80,7 +80,7 @@ export function pose(out: Pose, { cycle, speed, air, rise, time, slope = 0 }: Mo
   out.lean = 0.04 + go * 0.05 + run * 0.2 + go * slope * 0.25 + run * 0.035 * Math.cos((at - 0.1) * Math.PI * 4) + (1 - go) * Math.sin(time * 1.7 - 0.6) * 0.035
   // Standing still, the trekker looks around at the view
   out.head = (1 - go) * (Math.sin(time * 0.6) * 0.5 + Math.sin(time * 0.23) * 0.35)
-  out.twist = s * go * mix(0.13, 0.27, run) + out.head * 0.4
+  out.twist = s * go * mix(0.13, 0.27, run) + out.head * 0.12 // mostly the neck: a bigger turn pushes the hips through the jacket
   out.roll = -Math.sin(cycle + 0.4) * go * mix(0.025, 0.055, run)
   return out
 }

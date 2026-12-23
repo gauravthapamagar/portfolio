@@ -87,7 +87,10 @@ test.describe('with JavaScript off', () => {
       await expect(link).toHaveAttribute('href', path.href)
       await expect(link).toBeVisible()
     }
-    await expect(page.getByText('Download')).toHaveCount(0) // no resume PDF yet
+    await expect(page.getByRole('link', { name: 'Download' })).toHaveAttribute('href', profile.resumePdf!)
+    const pdf = await page.request.get(profile.resumePdf!)
+    expect(pdf.headers()['content-type']).toBe('application/pdf')
+    expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-')
   })
 })
 

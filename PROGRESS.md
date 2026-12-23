@@ -193,6 +193,6 @@ Run from start to summit, shadows included, in Chrome with a GPU.
 
 - Confirmed facts are in `src/content/profile.ts`.
 - "Hire me" and "Start a project" open a ready-to-send email. No form, no server.
-- The resume PDF is held back until Gaurav makes a new one. Hide the download while `resumePdf` is null.
+- The resume PDF was remade from `profile.ts` on 24 Dec 2026, as "Software Engineer". Gaurav to read it once.
 - Shramsansar is shown without a link because its site was offline. Check it again before launch.
 - CareGene screenshots for the teahouse still need Gaurav's confirmed permission (phase 9).
