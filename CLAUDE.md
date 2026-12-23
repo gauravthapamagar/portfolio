@@ -1,0 +1,121 @@
+# The Climb
+
+A playable 3D portfolio for Gaurav Thapa, software engineer. Visitors walk a low-poly Himalayan trail at sunrise. Each stop is a piece of his work.
+
+Audience, both equally: companies hiring for remote roles, and clients who need a website or app built. A visitor must understand who he is and reach the resume or contact within 10 seconds, without playing.
+
+## First screen (approved copy, use it word for word)
+- Small, above the header: "Gaurav Thapa"
+- Header: "The Climb"
+- Bold line: "Software engineer. I take ideas all the way to launch."
+- Line below: "Play The Climb, or take the shortcut to my resume. No oxygen needed."
+- Buttons: "Start the climb" and "View resume", plus a plain "Contact" link in the top corner.
+- Browser tab title: "Gaurav Thapa | Software Engineer", so his name is what search engines show.
+
+## Humour
+Light and dry, inside the game only. One short joke per stop at most, never hiding what the stop shows, and it must make sense to someone who is not a developer. Joke about bugs, servers and trekking. Never joke about clients, employers, health or Gaurav's skill. The resume, contact and CareGene parts stay serious.
+- Loading: "Packing noodles and a backup server..."
+- Falling off: "Rolled back to the last stable version."
+- Bridge breaks: "It worked on my mountain."
+- Retry works: "Paid once. Even the yak checked."
+- Tent falls: "Tent down. Kubernetes already pitched another."
+- Standing still: "Taking a tea break? Fair."
+- Trail sign: "Summit: 2 hours. Developer estimate: 2 weeks."
+- 404 page: "You left the trail. Even the yak is confused."
+
+## Look
+Open the matching images before any visual work. They set the target quality.
+
+| Image in `reference/` | Shows |
+| --- | --- |
+| `1-start-screen.png` | Laptop start screen and the whole trail |
+| `2-broken-bridge.png` | The bridge in play, with game panels |
+| `3-trailhead.png` | Stop 1, the village up close |
+| `4-summit.png` | The summit. In the game, keep the bell clear of the flags |
+| `5-phone.png` | Phone start screen |
+
+`reference/concept-scene.js` is the plain Three.js code that drew them, and `concept-screen.html` holds the panel styles and colours. Reuse the height function, trail curve, colours, buildings, bridge, flags and trekker rather than inventing new ones. The scene is unoptimised and still, so port it, don't paste it. ESLint should ignore `reference/`.
+
+- Low-poly, flat shaded. One warm low sun with shadows, cool violet fill, pink rim light, violet haze on far peaks, a sea of clouds below.
+- About 12 shared colours. Every prop belongs in Nepal: prayer flags (blue, white, red, green, yellow, in that order), rhododendron, pine, pagoda temple, brick houses with carved windows, teahouse, stone steps, suspension bridge, stupa, Dhaka topi.
+- Something always moves: flags, trees, clouds, smoke, lamps.
+- Bloom only on lamps, windows and checkpoints.
+- Never: neon grids, floating cubes, particle backgrounds, gradient text, glass cards, stock sci-fi, mismatched asset packs, heavy blur, lorem ipsum.
+
+## Stack
+This is an existing portfolio repo. We keep its base and replace its design.
+
+| | |
+| --- | --- |
+| Keep | Next.js App Router, React, TypeScript 5, Tailwind CSS 4, pnpm, ESLint 9, `src/` layout, SEO metadata, lucide-react, react-icons for brand logos |
+| Upgrade first | next and eslint-config-next 16.2.6 to 16.5.3, react and react-dom 19.2.4 to 19.3.1. ecctrl needs React 19.2.7 or newer |
+| Add | three 0.187.0, @react-three/fiber 9.8.2, @react-three/drei 10.7.9, @react-three/rapier 2.2.0, @react-three/postprocessing 3.2.2, postprocessing 6.39.6, ecctrl 2.0.2, three-custom-shader-material 6.4.0, gsap 3.15.1, zustand 5.1.1, howler 2.2.4 |
+| Add for development | @types/three 0.187.0, @types/howler 2.2.13, vitest, @playwright/test |
+| Remove once nothing imports them | framer-motion, tw-animate-css, geist, shadcn, the unused card component, and Base UI, class-variance-authority or shadcn components the new design does not use |
+
+The "Upgrade" and "Add" versions were installed together with pnpm on 23 Dec 2026, in a copy of this stack, and passed build, lint and a movement test. Use `pnpm add -E` so versions stay exact.
+
+- Do not carry over the old look: no ParticleField, cursor glow, orbs, beams, morphing text, tilt cards, or dark green and cyan theme.
+- One animation system: GSAP for camera and panels, CSS for small hovers. Do not mix in Framer Motion.
+- Fonts: Bricolage Grotesque for text and JetBrains Mono for the trace panel, both through `next/font/google`.
+
+### Structure
+- `src/app/page.tsx`: start screen as server-rendered HTML; the game loads after it
+- `src/app/resume/page.tsx`: full resume, projects and contact
+- `src/app/credits/page.tsx`: asset credits
+- `src/game/`: `world/`, `player/`, `stops/`, `ui/`, `audio/`, `state/`
+- `src/content/profile.ts`: every personal fact and line of copy
+
+### Known traps
+- Do not upgrade three to 0.188: `postprocessing` 6.39.6 requires a version below it. Do not force past peer dependency errors.
+- ecctrl 2.0.2 does not read the keyboard itself. Call `setMovement()` every frame, as in `reference/movement-example.tsx.txt`, which is tested (it ends in .txt so the type check skips it).
+- `PCFSoftShadowMap` was removed from three. Use `<Canvas shadows="percentage">`.
+- WebGL renderer, not WebGPU. Load the game with `next/dynamic` and `ssr: false` from a client component.
+- These libraries change often. Read the types in `node_modules` before using an API you are unsure of.
+
+## Controls
+| Action | Keyboard | Phone |
+| --- | --- | --- |
+| Walk | Arrow keys or WASD | Tap the ground |
+| Run | Hold Shift while walking | Double-tap the ground |
+| Jump | Space | Jump button |
+| Use or talk | E or Enter | Tap the prompt |
+| Back to checkpoint | R | Menu |
+| Trail map | M | Map button |
+| Pause and settings | Esc | Menu button |
+
+Movement is relative to the camera. The trail gently pulls the player back; there are no invisible walls on it. Start at walk 2 m/s, run 5 m/s, jump about 1.7 m, then tune by feel. Game keys never scroll the page, never fire inside a form or dialog, and are cleared when the window loses focus. Show the controls once at the start and always in the pause menu.
+
+## Code rules
+- Never set React state or allocate objects inside `useFrame`. Use refs and reuse vectors.
+- Smooth with `1 - Math.exp(-k * dt)` so it feels the same at 30 and 120 fps.
+- Repeated things (trees, rocks, flags, lamps) are instanced. Dispose what you remove.
+- Game rules live in plain TypeScript with unit tests, separate from 3D components.
+- All personal facts and copy live in one file, `src/content/profile.ts`, used by both the resume page and the game.
+
+## Limits
+| | Laptop | Mid-range Android |
+| --- | --- | --- |
+| Frame rate | 60 fps | 30 fps or more |
+| Download before play | under 5 MB | under 3 MB |
+| Triangles in view | under 300,000 | under 120,000 |
+| Draw calls | under 150 | under 80 |
+
+A headless browser has no real GPU, so never report its frame rate as the result. Ask Gaurav to read the debug panel on his laptop and phone.
+
+## Always true
+- "Start the climb", "View resume" and "Contact" are real HTML and visible on the first screen. The resume page is server-rendered, works with JavaScript off, and is never blocked by 3D.
+- No WebGL, a failed load or a crash in the game leads to the resume page, never to a blank screen.
+- With reduced motion on, offer the resume page first and remove camera sweeps and shake.
+- Everything can be reached by keyboard. Text is real text with good contrast.
+
+## Truth
+- Do not state where Gaurav is from or lives, anywhere on the site, unless he asks. The scenery is Nepali; stop 1 is called "Trailhead", not a real town.
+- Never invent numbers, clients, reviews, dates or achievements. If a fact is missing, ask.
+- Ekchoti is planned, not built. Its scene says "Concept, in development" and has no project link until Gaurav gives one.
+- The bridge and base camp scenes carry a visible "Simulation" label.
+- CareGene: only what its public App Store page shows. No internal architecture, names, code, screenshots of internal tools or patient data.
+
+## Safety
+- The old site stays live on the main branch until launch. Work only on the `the-climb` branch. Do not deploy, push, change DNS or delete existing files without a yes.
+- Every model, font and sound goes in `ASSETS.md` with its source link, author and licence before it is used.
