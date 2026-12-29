@@ -1,8 +1,9 @@
 // Builds props from simple shapes. Everything static in one place becomes one mesh, so it costs one draw call.
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { KIND, surface, wind, type Kind } from './surface'
-import { hash } from './terrain'
+import { phone } from '../state/quality'
+import { hash, noise } from './terrain'
 
 export { wind }
 
@@ -23,14 +24,14 @@ const MADE_OF: Record<string, Kind> = {
   [COLOURS.wood]: 'wood', '#7a4a33': 'wood', '#8d5533': 'wood', '#6b4436': 'wood', '#5a3b34': 'wood', '#2f6f8f': 'wood', '#2c1a18': 'wood', '#7d3526': 'wood',
   [COLOURS.brick]: 'brick', '#a8604a': 'brick', [COLOURS.roof]: 'tile', '#c4472f': 'tile', '#2f8f83': 'tile',
   [COLOURS.stone]: 'stone', '#948c84': 'stone', '#aea69c': 'stone', '#8f8a82': 'stone', [COLOURS.gold]: 'metal', '#ffc858': 'metal',
-  '#f7ead6': 'plaster', '#fff6ea': 'plaster', [COLOURS.cloud]: 'plaster', '#55485c': 'cloth', '#f5e3cf': 'cloth', '#58c7d8': 'water', '#c98f56': 'paper',
+  '#f7ead6': 'plaster', '#fff6ea': 'plaster', [COLOURS.cloud]: 'plaster', '#55485c': 'cloth', '#f5e3cf': 'cloth', '#c98f56': 'paper',
 }
 
 /** One coloured piece. `bone` ties it to a joint of the trekker. */
 export function part(shape: THREE.BufferGeometry, colour: string | Vec, { at = [0, 0, 0], turn = [0, 0, 0], size = [1, 1, 1], bone, of }: Place = {}) {
   const g = shape.index ? shape.toNonIndexed() : shape.clone()
   const { radialSegments = 9 } = (shape as THREE.CylinderGeometry).parameters ?? {}
-  if (shape.type !== 'TubeGeometry' && radialSegments <= 4) g.computeVertexNormals() // four-sided roofs have edges, round posts do not
+  if (shape.type !== 'TubeGeometry' && shape.type !== 'BufferGeometry' && radialSegments <= 4) g.computeVertexNormals() // four-sided roofs have edges, round posts do not
   shape.dispose()
   g.deleteAttribute('uv')
   spare.position.set(...at)
@@ -77,6 +78,27 @@ export function merge(parts: THREE.BufferGeometry[], place?: Place) {
   }
   return g
 }
+/** A weathered stone: a ball with flat breaks in it and rounded edges between them, never a cut gem. */
+export function stone(size: number, seed: number, detail = phone() ? 1 : 2) {
+  const g = new THREE.IcosahedronGeometry(1, detail), p = g.getAttribute('position'), v = new THREE.Vector3(), flat = new THREE.Vector3()
+  for (let k = 0; k < p.count; k++) {
+    v.fromBufferAttribute(p, k)
+    let r = 1
+    for (let i = 0; i < 9; i++) { // each break cuts a little off one side
+      const along = v.dot(flat.set(hash(i, seed) - 0.5, hash(i, seed + 1) - 0.5, hash(i, seed + 2) - 0.5).normalize())
+      const reach = 0.66 + hash(i, seed + 3) * 0.24
+      if (along > reach) r = Math.min(r, reach / along)
+    }
+    r *= 0.94 + 0.16 * noise(v.x * 2.3 + seed, (v.y + v.z * 1.3) * 2.3 + 5)
+    v.multiplyScalar(r * size).toArray(p.array, k * 3)
+  }
+  g.deleteAttribute('uv')
+  g.deleteAttribute('normal')
+  const round = mergeVertices(g)
+  round.computeVertexNormals()
+  g.dispose()
+  return round
+}
 export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d)
 
 /**
@@ -84,7 +106,7 @@ export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w,
  * The `push` attribute is the way a flag's loose edge blows, and zero for everything else. With `unfurl`, in seconds, flags start rolled up and open from the top down.
  */
 /** Everything people made, in one shader, so walking up to a stop never waits for a new one. */
-const WORN = Object.values(KIND).filter((k) => k !== KIND.peak)
+const WORN = Object.values(KIND)
 export function alive(material: THREE.Material | null, unfurl?: { value: number }) {
   surface(material, `alive${!!unfurl}`, WORN, `float loose = length(push);
       if (loose > 0.) {

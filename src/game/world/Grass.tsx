@@ -8,6 +8,7 @@ import { useGame } from '../state/store'
 import { stats } from '../ui/stats'
 import { hash, noise, smooth, terrainAt } from './terrain'
 import { GORGE, TRAIL_LENGTH, trailAt } from './trail'
+import { MEADOW } from './ground'
 import { leafy, pictures, uvIn } from './leaves'
 
 const HIGHEST = 27 // above this only rock and snow
@@ -23,19 +24,19 @@ function grow() {
     for (let k = 0; k < PER_METRE; k++) {
       const n = m * PER_METRE + k, s = m + hash(n, 301)
       trailAt(s, a); trailAt(s + 0.3, b)
-      const length = Math.hypot(b.x - a.x, b.z - a.z), side = (k % 2 ? 1 : -1) * (1.2 + hash(n, 302) ** 1.7 * 5.6)
+      const length = Math.hypot(b.x - a.x, b.z - a.z), side = (k % 2 ? 1 : -1) * (0.95 + hash(n, 302) ** 1.7 * 5.85)
       const x = a.x - ((b.z - a.z) / length) * side, z = a.z + ((b.x - a.x) / length) * side, y = terrainAt(x, z)
       const steep = Math.max(Math.abs(terrainAt(x + 0.5, z) - y), Math.abs(terrainAt(x, z + 0.5) - y))
       if (y > HIGHEST - noise(x * 0.3, z * 0.3) * 6 || steep > 0.5 || (Math.abs(x - GORGE.x) < 7.6 && z > 22) || noise(x * 0.5 + 40, z * 0.5) < 0.3) continue
-      const tall = (0.55 + hash(n, 303) * 0.75) * Math.min(1, 0.45 + (Math.abs(side) - 1.2) * 0.5)
+      const tall = (0.55 + hash(n, 303) * 0.75) * Math.min(1, 0.42 + (Math.abs(side) - 0.95) * 0.45)
       // Slanted like the ground under it, so no tuft stands on a step
       const wide = 0.9 + hash(n, 307) * 0.6, slope = (dx: number, dz: number) => (terrainAt(x + dx, z + dz) - terrainAt(x - dx, z - dz)) * wide
       places.push(wide, slope(0.5, 0), 0, 0, 0, tall, 0, 0, 0, slope(0, 0.5), wide, 0, x, y - 0.03, z, 1)
       // The colours of the ground below, from `ground` in surface.ts, so the grass grows out of it
-      const patch = noise(x * 0.12, z * 0.12), lush = smooth(0.2, 0.65, patch), dry = smooth(12, 25, y + patch * 8) * 0.8, own = 0.8 + hash(n, 309) * 0.45
-      const mix = (dark: number, light: number, old: number) => ((dark + (light - dark) * lush) * (1 - dry) + old * dry) * own
+      const patch = noise(x * 0.12, z * 0.12), lush = smooth(0.2, 0.65, patch), dry = smooth(MEADOW.from, MEADOW.to, y + patch * 8) * 0.85, own = 0.8 + hash(n, 309) * 0.45
+      const mix = (c: 0 | 1) => ((MEADOW.dark[c] + (MEADOW.lush[c] - MEADOW.dark[c]) * lush) * (1 - dry) + MEADOW.dry[c] * dry) * own
       const blooms = hash(n, 310) < (noise(x * 0.35 + 11, z * 0.35) - 0.42) * 0.55 && y < 20
-      shades.push(mix(0.052, 0.155, 0.3), mix(0.115, 0.235, 0.24), Number(blooms))
+      shades.push(mix(0), mix(1), Number(blooms))
     }
     starts.push(places.length / 16)
   }
@@ -68,7 +69,7 @@ const blades = (material: THREE.Material | null) => leafy(material, {
     transformed.x += up * up * (.05 * gust + .05);
     transformed.z += up * up * .035 * gust;
     vUvs = uv + vec2(instanceColor.b * .25, 0.);
-    vTone = vec3(instanceColor.rg, instanceColor.g * .34) * mix(1.75, 2.9, up);
+    vTone = vec3(instanceColor.rg, instanceColor.g * mix(.34, .56, smoothstep(.9, 1.1, instanceColor.r / instanceColor.g))) * mix(1.7, 2.7, up);
     thin = up * .5;
     vFade = 1.;`,
   paint: 'tone = mix(tone, vec3(1.), smoothstep(.12, .3, leaf.r - leaf.g));', // flowers keep their own colour

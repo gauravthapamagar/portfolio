@@ -7,7 +7,7 @@ import { useFrame } from '@react-three/fiber'
 import { CHECKPOINTS } from '../state/checkpoints'
 import { useGame } from '../state/store'
 import { trekker } from '../state/trekker'
-import { COLOURS, GLOW, alive, flickers, merge, part } from '../world/build'
+import { COLOURS, GLOW, alive, flickers, merge, part, stone } from '../world/build'
 import { groundAt, hash } from '../world/terrain'
 import { trailAt } from '../world/trail'
 
@@ -20,7 +20,7 @@ const LAMPS = [0.4, 1.97, 3.54, 5.11] // where the lamps stand in each ring, cle
 const buildRing = () => merge([
   ...Array.from({ length: 15 }, (_, i) => {
     const a = (i / 15) * Math.PI * 2, r = 1.28 + (hash(i, 81) - 0.5) * 0.16, s = 0.1 + hash(i, 82) * 0.075
-    return part(new THREE.IcosahedronGeometry(s, phone() ? 0 : 1), i % 2 ? COLOURS.stone : '#aea69c', { at: [Math.cos(a) * r, 0.02, Math.sin(a) * r], turn: [i, i * 2, 0], size: [1.25, 0.72, 1] })
+    return part(stone(s, i, 1), i % 2 ? COLOURS.stone : '#aea69c', { at: [Math.cos(a) * r, 0.02, Math.sin(a) * r], turn: [i, i * 2, 0], size: [1.25, 0.72, 1] })
   }),
   ...LAMPS.map((a) => part(new THREE.CylinderGeometry(0.075, 0.045, 0.09, 8), COLOURS.gold, { at: [Math.cos(a) * 1.28, 0.16, Math.sin(a) * 1.28] })),
 ])

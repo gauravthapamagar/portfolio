@@ -47,14 +47,14 @@ const softMaterial = () => new THREE.ShaderMaterial({
     vec3 r = at(uv2 + dx) - here, l = here - at(uv2 - dx), u = at(uv2 + dy) - here, d = here - at(uv2 - dy);
     vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
     float sum = 0.;
-    vec2 wide = min(.55 / (lens * -here.z) * .5, vec2(.12));
-    for (int i = 0; i < 7; i++) {
-      float a = turn * .8 + float(i) * 2.4, reach = sqrt((float(i) + .6) / 7.); // a small turn: a large one shows as grain
+    vec2 wide = min(.55 / (lens * -here.z) * .5, vec2(.08));
+    for (int i = 0; i < 6; i++) {
+      float a = turn * .8 + float(i) * 2.4, reach = sqrt((float(i) + .6) / 6.); // a small turn: a large one shows as grain
       vec3 v = at(uv2 + vec2(cos(a), sin(a)) * reach * wide) - here;
       float d2 = dot(v, v);
       sum += max(dot(v, n) - .012 - .0025 * -here.z, 0.) / (d2 + .02) * smoothstep(.5, .15, d2);
     }
-    return mix(1., exp(-sum * .26), smoothstep(45., 25., -here.z));
+    return mix(1., exp(-sum * .3), smoothstep(45., 25., -here.z));
   }
   void main() {
     float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), light = 0.;

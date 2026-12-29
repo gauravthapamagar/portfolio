@@ -33,6 +33,9 @@ Natural and realistic, chosen by Gaurav on 29 Dec 2026. Phases 11 to 17 in PLAN.
 | `4-night-city.jpg` | https://www.instagram.com/p/DhdsIP4JTkJ/ | Lit windows with depth, warm lamps against cool air, moving cloth, wet ground | 14, 15 |
 | No picture: Instagram hides it | https://www.instagram.com/p/Dhei67tytqh/ | Not seen. By Gaurav's list, an old bike game remade: Verlet physics, real models, reflections, colour grading | 14 |
 | `6-yatra.jpg` | https://yatrakathmandu.com | Nepali buildings, stupa and trees in natural light | 12, 14 |
+| `7-himalayan-town.jpg` **same subject as ours, also three.js** | https://www.instagram.com/p/DhhOq-TS5Ju/ | Sharp ridges with snow lying in the gullies, warm sun on one side and blue shade on the other, mist rising at the foot of the peaks, stacked houses with deep lit windows. Ours stays in morning sun | 13, 14 |
+| `8-movement.jpg` | https://www.instagram.com/p/DhibK6mTDEv/ | Movement only: weight, lean, and cloth that follows late. Its method list is in PLAN.md | 15 |
+| `9-snow-road.jpg` | https://www.instagram.com/p/DhdtP5HztwM/ | Top half: packed snow with tracks, soft banks, blowing snow lit by the light, a scarf and coat pulled by the wind. Bottom half is what to avoid. Rendered in Blender, not live, so a browser gets near it, not level | 13, 14, 15, 16 |
 
 Match their realism, not their subject: no cars, night city or neon here. Learn from them, never copy their models, pictures or code. The pictures belong to their makers and are only on Gaurav's laptop: git ignores the folder, so never commit or publish them.
 

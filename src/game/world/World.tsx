@@ -2,8 +2,7 @@
 // The whole mountain.
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { RigidBody, TrimeshCollider } from '@react-three/rapier'
 import { input } from '../player/input'
 import { nearAt } from '../state/near'
@@ -17,68 +16,24 @@ import Trailhead from '../stops/trailhead/Trailhead'
 import { stats } from '../ui/stats'
 import { wind } from './build'
 import { SUN } from './air'
-import { ground } from './surface'
-import Sky, { CLOUDS } from './Sky'
-import { CELLS, cellTriangles, corners, groundAt, noise, terrainAt, trailDistance } from './terrain'
+import { ground, pictures, unpack } from './ground'
+import { buildLand } from './land'
+import { MIRRORED } from './River'
+import Sky from './Sky'
+import { corners, groundAt } from './terrain'
 import Woods from './Woods'
 
-const CHUNKS = 5
 const slope = new THREE.Vector3()
-
-/** Terrain pieces, so whatever is behind the camera or outside the shadow is not drawn. */
-function buildTerrain() {
-  const all: number[] = []
-  const chunks = Array.from({ length: CHUNKS ** 2 }, () => [] as number[])
-  for (let j = 0; j < CELLS; j++) for (let i = 0; i < CELLS; i++) {
-    const cell = cellTriangles(i, j)
-    for (const tri of [cell.slice(0, 3), cell.slice(3)]) {
-      if (tri.every((v) => corners[v * 3 + 1] < CLOUDS)) continue
-      all.push(...tri)
-      chunks[Math.floor((j / CELLS) * CHUNKS) * CHUNKS + Math.floor((i / CELLS) * CHUNKS)].push(...tri)
-    }
-  }
-  // Shadows use a coarser copy with a quarter of the triangles. Each corner sits at the lowest ground near it, so it never darkens the real surface.
-  const shade = chunks.map(() => [] as number[])
-  const low = (i: number, j: number) => {
-    let y = Infinity
-    for (let b = Math.max(0, j - 1); b <= Math.min(CELLS, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(CELLS, i + 1); a++) y = Math.min(y, corners[(b * (CELLS + 1) + a) * 3 + 1])
-    const v = (j * (CELLS + 1) + i) * 3
-    return [corners[v], y, corners[v + 2]]
-  }
-  for (let j = 0; j < CELLS; j += 2) for (let i = 0; i < CELLS; i += 2) {
-    const [a, b, c, d] = [low(i, j), low(i, j + 2), low(i + 2, j), low(i + 2, j + 2)]
-    if (Math.max(a[1], b[1], c[1], d[1]) < CLOUDS) continue
-    shade[Math.floor((j / CELLS) * CHUNKS) * CHUNKS + Math.floor((i / CELLS) * CHUNKS)].push(...a, ...b, ...c, ...b, ...d, ...c)
-  }
-  const pieces = chunks.map((index, n) => ({ index, shade: shade[n] })).filter(({ index }) => index.length).map(({ index, shade }) => {
-    const geometry = new THREE.BufferGeometry()
-    const position = new Float32Array(index.length * 3 + shade.length)
-    index.forEach((v, k) => position.set(corners.subarray(v * 3, v * 3 + 3), k * 3))
-    position.set(shade, index.length * 3)
-    geometry.setAttribute('position', new THREE.BufferAttribute(position, 3))
-    // What the ground shader needs: the way each corner faces, how far the trail is, and a slow change from patch to patch
-    const normal = new Float32Array(position.length), trail = new Float32Array((position.length / 3) * 2)
-    index.forEach((v, k) => {
-      const x = corners[v * 3], z = corners[v * 3 + 2]
-      slope.set(terrainAt(x - 0.6, z) - terrainAt(x + 0.6, z), 1.2, terrainAt(x, z - 0.6) - terrainAt(x, z + 0.6)).normalize().toArray(normal, k * 3)
-      trail.set([trailDistance[v], noise(x * 0.12, z * 0.12)], k * 2)
-    })
-    geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
-    geometry.setAttribute('trail', new THREE.BufferAttribute(trail, 2))
-    // Corners that touch share one point, so the card works out each only once
-    return { geometry: mergeVertices(geometry), fine: index.length, coarse: shade.length / 3 }
-  })
-  return { pieces, index: new Uint32Array(all) }
-}
+const mirrored = (mesh: THREE.Object3D | null) => { mesh?.layers.enable(MIRRORED) }
 
 function Terrain() {
-  const { pieces, index } = useMemo(() => buildTerrain(), [])
+  const { pieces, index } = useMemo(() => buildLand(), [])
   // Drawn after the houses, whose walls hide some of it, and before the trees, many of which it hides
   return (
     <RigidBody type="fixed" colliders={false}>
       <TrimeshCollider args={[corners, index]} />
       {pieces.map(({ geometry, fine, coarse }) => (
-        <mesh key={geometry.uuid} geometry={geometry} renderOrder={0.3} castShadow receiveShadow onBeforeShadow={() => geometry.setDrawRange(fine, coarse)} onAfterShadow={() => geometry.setDrawRange(0, fine)}>
+        <mesh ref={mirrored} key={geometry.uuid} geometry={geometry} renderOrder={0.3} castShadow receiveShadow onBeforeShadow={() => geometry.setDrawRange(fine, coarse)} onAfterShadow={() => geometry.setDrawRange(0, fine)}>
           <meshLambertMaterial ref={ground} />
         </mesh>
       ))}
@@ -109,6 +64,7 @@ function Light({ shadows, reach }: { shadows: number; reach: number }) {
   useLayoutEffect(() => {
     const target = sun.current!.target
     scene.add(target)
+    sun.current!.layers.enable(MIRRORED)
     return () => { scene.remove(target) }
   }, [scene])
   const odd = useRef(false)
@@ -131,6 +87,8 @@ function Light({ shadows, reach }: { shadows: number; reach: number }) {
 }
 
 export default function World() {
+  const photos = useLoader(THREE.ImageLoader, useMemo(() => pictures(), []))
+  useMemo(() => unpack(photos), [photos])
   const { shadows, reach } = LEVELS[useGame((s) => s.quality)], touch = Number(useMemo(() => phone(), []))
   useFrame((_, delta) => {
     wind.value += delta

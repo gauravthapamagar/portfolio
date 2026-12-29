@@ -1,5 +1,5 @@
 // The mountain's height, ported from reference/concept-scene.js, sampled once into a grid.
-import { GORGE, deckAt, nearTrail, type NearTrail } from './trail'
+import { GORGE, bend, deckAt, nearTrail, type NearTrail } from './trail'
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export const smooth = (a: number, b: number, x: number) => {
@@ -32,7 +32,7 @@ const near: NearTrail = { distance: 0, y: 0 }
 export function height(x: number, z: number) {
   nearTrail(x, z, near)
   const h = mix(near.y, mountain(x, z), smooth(1.7, 8.5, near.distance))
-  const across = Math.abs(x - GORGE.x - Math.sin(z * 0.16) * 1.4)
+  const across = Math.abs(x - GORGE.x - bend(z))
   const cut = mix(h, Math.min(h, -3.2), (1 - smooth(2.2, GORGE.halfWidth + 0.6, across)) * smooth(16, 25, z))
   // the rock never pokes up through the bridge
   return Math.min(cut, (deckAt(x, z, 0.9) ?? Infinity) - 0.12)

@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { useGame } from '../../state/store'
 import { trekker } from '../../state/trekker'
-import { COLOURS, GLOW, alive, box, flagRope, merge, part } from '../../world/build'
+import { COLOURS, GLOW, alive, box, flagRope, merge, part, stone as pebble } from '../../world/build'
 import { hash, height } from '../../world/terrain'
 import Prop from '../../world/Prop'
 import { SUMMIT } from '../../world/trail'
@@ -29,16 +29,16 @@ function buildStill() {
   return merge([
     part(new THREE.CylinderGeometry(1.2, 1.7, 1.2, 8), '#948c84', { at: at(0, 0, 0) }),
     part(new THREE.CylinderGeometry(0.8, 1.2, 0.7, 8), '#aea69c', { at: at(0, 0.95, 0) }),
-    ...Array.from({ length: 9 }, (_, i) => part(new THREE.DodecahedronGeometry(0.26 + hash(i, 71) * 0.2, 0), i % 2 ? stone : '#aea69c', { at: at(Math.cos(i * 0.7) * 1.75, -0.2, Math.sin(i * 0.7) * 1.75), turn: [i, i * 2, 0] })),
+    ...Array.from({ length: 9 }, (_, i) => part(pebble(0.3 + hash(i, 71) * 0.22, i), i % 2 ? stone : '#aea69c', { at: at(Math.cos(i * 0.7) * 1.75, -0.2, Math.sin(i * 0.7) * 1.75), turn: [i, i * 2, 0] })),
     part(new THREE.CylinderGeometry(0.09, 0.12, 6.4, 6), TIMBER, { at: at(0, 3.8, 0) }),
     part(new THREE.CylinderGeometry(0.12, 0.16, 0.3, 6), gold, { at: at(0, 6.95, 0) }),
     part(new THREE.OctahedronGeometry(0.55), GLOW.marker, { at: at(0, 7.8, 0) }),
-    ...ROPES.flatMap(({ x, y, z }) => [part(new THREE.CylinderGeometry(0.06, 0.09, 1.5, 5), TIMBER, { at: [x, y - 0.6, z] }), part(new THREE.DodecahedronGeometry(0.3, 0), stone, { at: [x, y - 0.95, z] })]),
+    ...ROPES.flatMap(({ x, y, z }) => [part(new THREE.CylinderGeometry(0.06, 0.09, 1.5, 5), TIMBER, { at: [x, y - 0.6, z] }), part(pebble(0.34, 3), stone, { at: [x, y - 0.95, z] })]),
     merge([
       ...[-0.85, 0.85].flatMap((k) => [
         part(new THREE.CylinderGeometry(0.09, 0.12, 3.4, 6), TIMBER, { at: [k, -0.8, 0] }),
         part(box(0.1, 0.55, 0.1), wood, { at: [k * 0.76, 0.55, 0], turn: [0, 0, k * 0.9] }),
-        part(new THREE.DodecahedronGeometry(0.27, 0), stone, { at: [k, -2.2, 0.1] }),
+        part(pebble(0.3, 5), stone, { at: [k, -2.2, 0.1] }),
       ]),
       part(box(2.5, 0.18, 0.22), wood, { at: [0, 0.86, 0] }),
       part(new THREE.CylinderGeometry(0.06, 0.5, 0.34, 4).rotateY(Math.PI / 4), roof, { at: [0, 1.12, 0], size: [3.6, 1, 1] }),

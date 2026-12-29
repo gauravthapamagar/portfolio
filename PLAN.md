@@ -115,6 +115,12 @@ tests/                  Playwright; unit tests sit beside the code they test
 - All light on leaves (sun, shadow, light through the leaf, sky, haze) is worked out per corner, not per pixel. That is what made real leaves as cheap as the old cones. Sharper picture lookups on snowy trees cost 0.6 to 1 ms, so only grass has them.
 - Trees have real boughs only within `LEVELS[q].trees` metres (`quality.ts`). Beyond that they are flat pictures, photographed from the real trees at the start. `scripts/stills.mjs` looks from far away, so in phase 17 raise that number while taking the pictures.
 - Phones draw the leaf pictures at half size (`scale()` in `leaves.ts`). At full size a slow phone started a second later.
+- The ground, boulders and far peaks are one shader family in `ground.ts`. `scripts/ground.mjs` packs the photo textures and `scripts/peaks.mjs` shapes the far peaks (bent ridge noise, then rain that cuts gullies). Run them by hand after a change. `HIGH` and `LOW` must match in `peaks.mjs` and `ground.ts`, or the tops are cut flat.
+- What costs time on this laptop: 20,000 to 30,000 more triangles about 0.6 ms, haze per pixel about 1 ms (it is now per corner), anisotropy on array textures, and a second rock photo. Look up close detail only where it is near.
+- On steep rock, choose the side a picture is laid from by the true side of the shape, not the smoothed one, or the picture stretches.
+- A mask that looks full on screen can be 0.3 in the shader, because the screen brightens dark values. Test it with steps such as `x > .7`.
+- For a dent such as a boot print, use a soft bowl. A flat bottom only shows its edge, as a ring.
+- To try shader changes without a build, swap text in `gl.shaderSource` from the test browser.
 
 ## Phases, one per session
 
@@ -161,3 +167,22 @@ The pictures to compare with, and which phase uses which, are in the table under
 | Emissive maps, smoke | 14 | Lit rooms, chimneys |
 | Rigged character, camera, motion blur | 15 | The trekker already has a skeleton and foot paths |
 | Real 3D models, particles | 13 to 16 | Only where code cannot do it, CC0 first. Rain becomes blowing snow near the summit |
+
+Added from three more reels (29 Dec 2026). Look in the code first: what is marked "in" is there already, so improve it, do not build it twice.
+
+| Technique | Phase | Used for |
+| --- | --- | --- |
+| Slope-based snow | 13 | In (`ground.ts`). Compare the far peaks with `7-himalayan-town.jpg`: snow in the gullies, bare rock on the ridges |
+| Domain warping: bending one noise pattern with another | 13 | Far peaks and cliffs, so ridges branch and never repeat. Worked out once at build time, so it costs no frame time |
+| Flow maps | 13 | Ripples already run downhill (`River.tsx`). Add water that parts round stones, with foam behind them, only if it shows from the bridge |
+| Atmospheric scattering | 11, 13 | In, as a cheap version (`air.ts`). Check the new peaks still fade to blue |
+| Volumetric clouds | 13 | True ones cost too much here. Keep the cloud sheet (`Sky.tsx`) and add a few soft mist cards at the foot of the peaks, inside the frame time |
+| Tracks and soft banks in snow | 13 | The path near the summit, painted in the ground shader |
+| Stacked village (their "wave function collapse") | 14 | One small far hillside village, instanced, houses stacked by a simple fixed rule. The full algorithm is not needed. First thing to drop if triangles or draw calls run short |
+| Gait, foot locking, stride matched to speed, counter-rotation | 15 | In (`pose.ts`). Keep them, and check the feet do not slide |
+| Overlapping action | 15 | Scarf, jacket hem and backpack follow the body a moment late |
+| Additive lean | 15 | Leaning into turns, and into starts and stops |
+| Anticipation, hang time, landing recovery | 15 | A quick crouch as the jump starts, a softer top, knees that take the landing. The jump must still answer the key at once |
+| Feet set to the ground surface | 15 | Each boot tilts to the stone or slope under it, not only to the slope ahead |
+| Blowing snow in the light | 16 | Near the summit |
+| Not used: ragdoll, fight moves, wall tricks, motion capture | none | Nobody fights or climbs walls here, and the trekker is made in code |

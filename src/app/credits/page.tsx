@@ -37,8 +37,12 @@ const GROUPS: [string, Row[]][] = [
     ["Partiels_Wind_Mountain_Drome", "Wind", "Partiels", "https://freesound.org/people/Partiels/sounds/688899/", "CC0"],
     ["A flag flapping in the wind, Assem Souk", "Prayer flags", "felix.blume", "https://freesound.org/people/felix.blume/sounds/154794/", "CC0"],
   ]],
-  ["Sky", [
+  ["Sky and ground", [
     ["Kloppenheim 06 (Pure Sky)", "The sky in the game and its light", "Greg Zaal, sky edits by Jarod Guest, Poly Haven", "https://polyhaven.com/a/kloppenheim_06_puresky", "CC0"],
+    ["Rock Face 03", "Cliffs, boulders and far peaks. Changed: evened out and made smaller", "Dario Barresi, Rico Cilliers, Poly Haven", "https://polyhaven.com/a/rock_face_03", "CC0"],
+    ["Rocky Trail", "The path. Changed: evened out and made smaller", "Amal Kumar, Poly Haven", "https://polyhaven.com/a/rocky_trail", "CC0"],
+    ["Sparse Grass", "Ground under the grass. Changed: evened out and made smaller", "Amal Kumar, Poly Haven", "https://polyhaven.com/a/sparse_grass", "CC0"],
+    ["Snow 010 A", "Snow. Changed: made smaller", "Lennart Demes, ambientCG", "https://ambientcg.com/view?id=Snow010A", "CC0"],
   ]],
   ["Fonts and icons", [
     ["Bricolage Grotesque", "All text", "Mathieu Triay", "https://fonts.google.com/specimen/Bricolage+Grotesque", "SIL Open Font License 1.1"],

@@ -10,7 +10,7 @@ import { trekker } from '../../state/trekker'
 import { COLOURS, GLOW, alive, box, flagRope, merge, part } from '../../world/build'
 import Prop from '../../world/Prop'
 import { hash, height, smooth } from '../../world/terrain'
-import { BRIDGE, GORGE, crossed, deckHeight, progressAt, trailAt } from '../../world/trail'
+import { BRIDGE, crossed, deckHeight, progressAt, trailAt } from '../../world/trail'
 
 const { from, to, halfWidth, landing } = BRIDGE
 const LENGTH = Math.hypot(to.x - from.x, to.z - from.z)
@@ -48,7 +48,7 @@ function strip(a: number, b: number) {
   return args
 }
 
-/** Posts, cables, the prayer flags, the stand on the far side and the river. */
+/** Posts, cables, the prayer flags and the stand on the far side. */
 function buildStill() {
   const cable = '#55485c', pieces: THREE.BufferGeometry[] = []
   const tube = (points: THREE.Vector3[], r: number, colour: string) => pieces.push(part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 22, r, 4), colour))
@@ -67,13 +67,6 @@ function buildStill() {
   pieces.push(rope, ...flags)
   const y = height(STAND.x, STAND.z)
   pieces.push(part(box(0.75, 0.9, 0.75), COLOURS.stone, { at: [STAND.x, y + 0.3, STAND.z], turn: [0, YAW, 0] }), part(box(0.95, 0.14, 0.95), COLOURS.gold, { at: [STAND.x, y + 0.8, STAND.z], turn: [0, YAW, 0] }))
-  const river = new THREE.PlaneGeometry(6, 40, 3, 20).rotateX(-Math.PI / 2)
-  const p = river.getAttribute('position')
-  for (let i = 0; i < p.count; i++) {
-    const z = p.getZ(i) + 38
-    p.setXYZ(i, p.getX(i) + GORGE.x + Math.sin(z * 0.16) * 1.4, -2.3 + (hash(i, 4) - 0.5) * 0.25 - smooth(43, 50, z) * 7, z) // over the edge into the clouds
-  }
-  pieces.push(part(river, '#58c7d8'))
   return merge(pieces)
 }
 

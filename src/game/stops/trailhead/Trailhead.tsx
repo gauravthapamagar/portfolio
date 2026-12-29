@@ -7,7 +7,7 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { profile } from '@/content/profile'
 import { useGame } from '../../state/store'
-import { COLOURS, GLOW, box, gable, merge, part } from '../../world/build'
+import { COLOURS, GLOW, box, gable, merge, part, stone as pebble } from '../../world/build'
 import Prop from '../../world/Prop'
 import { groundAt, hash, height } from '../../world/terrain'
 
@@ -99,7 +99,7 @@ function buildVillage() {
     part(new THREE.CylinderGeometry(0.07, 0.1, 2.6, 6), '#7a4a33', { at: [0, 1.1, 0] }),
     part(new THREE.CylinderGeometry(0, 0.16, 0.2, 6), roof, { at: [0, 2.48, 0] }),
     part(box(2.3, 0.94, 0.09), '#8d5533', { at: [0, 1.78, 0.09] }),
-    ...[0, 1, 2, 3].map((i) => part(new THREE.IcosahedronGeometry(0.24, 0), stone, { at: [Math.cos(i * 1.6) * 0.24, 0, Math.sin(i * 1.6) * 0.24], turn: [i, i, 0] })),
+    ...[0, 1, 2, 3].map((i) => part(pebble(0.27, i, 1), stone, { at: [Math.cos(i * 1.6) * 0.24, 0, Math.sin(i * 1.6) * 0.24], turn: [i, i, 0] })),
   ], { at: [SIGN.x, height(SIGN.x, SIGN.z), SIGN.z], turn: [0, SIGN.turn, 0] }))
   return merge(all)
 }

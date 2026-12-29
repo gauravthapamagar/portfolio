@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { hash } from './terrain'
 
 /** Written on every corner as `kind`. The three woods differ in the way their grain runs. */
-export const KIND = { plain: 0, woodX: 1, woodY: 2, woodZ: 3, brick: 4, tile: 5, stone: 6, plaster: 7, cloth: 8, metal: 9, skin: 10, dhaka: 11, leather: 12, peak: 15, water: 16, paper: 17 }
+export const KIND = { plain: 0, woodX: 1, woodY: 2, woodZ: 3, brick: 4, tile: 5, stone: 6, plaster: 7, cloth: 8, metal: 9, skin: 10, dhaka: 11, leather: 12, paper: 17 }
 export type Kind = Exclude<keyof typeof KIND, 'woodX' | 'woodY' | 'woodZ'> | 'wood'
 
 /** Seconds, for everything that sways, flows or flickers. */
@@ -72,8 +72,6 @@ const PAINT = /* glsl */ `
   if (abs(face.y) > .95) wall = vAt.xz;
   vec2 first = flat2 * .45, second = flat2 * 2.3;
   if (k >= 1 && k <= 3) { vec3 p = vAt * 1.6; p[k - 1] *= .06; first = lay(p, face); second = first * 3.7; }
-  else if (k == 15) { first = lay(vAt, face) * .02; second = first * 4.3; }
-  else if (k == 16) { first = vAt.xz * .16 + vec2(0., -wind * .09); second = vAt.xz * .5 + vec2(.02, -wind * .22); }
   vec4 a = texture2D(grain, first), b = texture2D(grain, second);
   if (k <= 3 && k > 0) { // wood
     tone *= .5 + .62 * a.r + .42 * b.g;
@@ -136,21 +134,12 @@ const PAINT = /* glsl */ `
     tone *= .7 + .5 * a.r + .16 * b.g;
     high = b.r * .004;
     rough = .6;
-  } else if (k == 15) { // far mountains
-    float lie = smoothstep(.3, .62, face.y + (a.r - .5) * .9 + (b.r - .5) * .5);
-    tone = mix(tone * (.62 + .6 * b.r) * mix(1., .7, lie), vec3(.95, .96, 1.) * (.86 + .18 * b.r), lie * smoothstep(8., 26., vAt.y + (a.a - .5) * 22.));
-    high = a.r * 5. + b.r * .5;
-  } else if (k == 16) { // the river
-    float foam = smoothstep(.56, .72, b.r * .6 + a.r * .5);
-    tone = mix(tone * vec3(.42, .4, .42), vec3(.8, .88, .9), foam * .5);
-    rough = mix(.12, .7, foam);
-    high = (a.r + b.r * .5) * .12;
   } else if (k == 17) { // old paper
     tone *= .72 + .42 * a.r + .1 * b.g;
     high = a.r * .008;
   }
   if (!lit) diffuseColor.rgb = tone;
-  if (k != 15) high *= close;`
+  high *= close;`
 
 /** Which surfaces a shape uses. */
 export const kindsOf = (g: THREE.BufferGeometry) => [...new Set(g.getAttribute('kind').array as Float32Array)].sort((a, b) => a - b)
@@ -178,53 +167,4 @@ export function surface(material: THREE.Material | null, key: string, kinds: num
       .replace('#include <emissivemap_fragment>', `${SKYLIGHT}\nif (lit) { totalEmissiveRadiance = vColor.rgb * (.72 + .4 * a.r); diffuseColor.rgb = vec3(0.); }`)}`
   }
   material.customProgramCacheKey = () => `${key} ${kinds}`
-}
-
-/** The mountain itself: grass, worn earth, rock and snow, each fading raggedly into the next. */
-export function ground(material: THREE.Material | null) {
-  if (!material) return
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { wind, grain: { value: grain.value } })
-    const vary = 'varying vec3 vAt;\nvarying vec3 vFace;\nvarying vec2 vTrail;'
-    shader.vertexShader = `attribute vec2 trail;\n${vary}\n${shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vFace = normal; vTrail = trail;')}`
-    shader.fragmentShader = `${vary}\n${SHARED}\n${shader.fragmentShader
-      .replace('#include <color_fragment>', /* glsl */ `
-        vec3 round3 = normalize(vFace), cut = normalize(cross(dFdx(vAt), dFdy(vAt)));
-        if (dot(cut, round3) < 0.) cut = -cut;
-        float away = length(vViewPosition), close = 1. - smoothstep(8., 34., away);
-        vec4 a = texture2D(grain, vAt.xz * .06), b = texture2D(grain, vAt.xz * .41), c = texture2D(grain, vAt.xz * 1.9);
-        vec2 side = lay(vAt * vec3(1., 1.7, 1.), round3);
-        vec4 r = texture2D(grain, side * .13), s = texture2D(grain, side * .62);
-        float ragged = (a.r - .5) * .7 + (b.r - .5) * .9, up = mix(cut.y, round3.y, .65), patch2 = vTrail.y, y = vAt.y;
-        float rock = smoothstep(.8, .64, up + ragged * .16);
-        rock = max(rock, smoothstep(22., 29., y + patch2 * 5. + ragged * 7.) * .75);
-        vec3 grass = mix(vec3(.052, .115, .045), vec3(.155, .235, .052), smoothstep(.2, .65, patch2 + ragged * .5));
-        grass = mix(grass, vec3(.42, .27, .085), smoothstep(12., 25., y + patch2 * 8. + ragged * 6.) * .8);
-        grass *= .42 + .6 * c.g + .6 * b.r;
-        vec3 stone = mix(vec3(.13, .122, .112), vec3(.29, .265, .235), r.a * .7 + patch2 * .3) * (.45 + .9 * r.r + .35 * s.g);
-        float layer = texture2D(grain, vec2(side.x * .03, side.y * .55 + r.a * .25)).r; // beds in the rock
-        stone *= .68 + .6 * layer;
-        stone *= mix(1., .5 + .5 * smoothstep(0., .07, r.b), smoothstep(.45, .6, s.a) * .7);
-        diffuseColor.rgb = mix(grass, stone, rock);
-        high = mix(c.r * .05 + b.r * .05, r.r * .4 + layer * .1 + s.r * .1 + c.g * .01, rock);
-        // The path: packed earth with small stones, worn into the grass
-        bool gorge = abs(vAt.x - 18.) < 5. && vAt.z > 24.;
-        float path = gorge ? 0. : smoothstep(1.62, 1.12, vTrail.x + ragged * .75) * smoothstep(.62, .76, up);
-        float pebble = smoothstep(.42, .7, texture2D(grain, vAt.xz * .9).b) * smoothstep(.56, .74, b.a);
-        vec3 earth = vec3(.43, .27, .15) * (.56 + .5 * b.r + .34 * c.g);
-        earth = mix(earth, vec3(.42, .34, .31) * (.7 + .5 * c.r), pebble * .6);
-        diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., .72, smoothstep(2.3, 1.5, vTrail.x) * (1. - rock)), earth, path);
-        high = mix(high, b.r * .035 + c.r * .012 + pebble * .012, path);
-        float snow = smoothstep(27., 32., y + patch2 * 7. + ragged * 5.) * smoothstep(.42, .66, up + ragged * .2);
-        snow *= mix(1., .55, path);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.92, .93, .95) * (.9 + .12 * b.r), snow);
-        high = mix(high, b.r * .07 + a.r * .1, snow) * close;
-        rough = mix(.96, .55 + .3 * c.g, snow);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(normalize(mix(round3, cut, rock * (1. - snow) * .55)), 0.)).xyz);\n${BUMPS}`)
-      .replace('#include <emissivemap_fragment>', SKYLIGHT)
-      // Mist gathers where the slopes sink into the clouds
-      .replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.8, .84, .9), smoothstep(.5, -5.5, vAt.y + (a.r - .5) * 6. + (b.r - .5) * 2.) * .8);')}`
-  }
-  material.customProgramCacheKey = () => 'ground'
 }

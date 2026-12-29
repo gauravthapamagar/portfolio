@@ -16,25 +16,52 @@
 | 10. Portfolio home page | Built, 29 Dec 2026. Committed, not live. Gaurav still has to confirm the new words |
 | 11. Light and air | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
 | 12. Trees, flowers and grass | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
-| 13 to 17. The realistic mountain, see PLAN.md | Not started. Next: 13, rock, ground, peaks and water |
+| 13. Rock, ground, peaks and water | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
+| 14 to 17. The realistic mountain, see PLAN.md | Not started. Next: 14, buildings, bridge and cloth |
 
 ## Next session, start here (29 Dec 2026)
 
 Paste this:
 
 ```
-/climb-phase 13
+/climb-phase 14
 
-Rock, ground, peaks and water, from "Second round" in PLAN.md. Read "Learned so far" there first: light, haze, leaves, draw order and how to measure speed.
-Open the pictures in reference/look/. Match 1-path-in-low-sun.jpg (worn dirt path with soft edges, hazy mountain) and 5-snow-rally.jpg (soft snow with blue shadows, snow on rocks, broken ridges), and the right half of 2-car-drift.jpg for real materials. Its left half is what to avoid. Compare our result side by side with all three before you call phase 13 done. Copy nothing from them, and never commit them.
+Buildings, bridge and cloth, from "Second round" in PLAN.md. Read "Learned so far" there first, and every row marked 14 in both tables of "Where each technique goes".
+Open the pictures in reference/look/. Match 7-himalayan-town.jpg (stacked houses with deep lit windows), 4-night-city.jpg (rooms with depth, warm lamps against cool air, moving cloth), 6-yatra.jpg (Nepali buildings and stupa in natural light), 9-snow-road.jpg (cloth pulled by the wind) and the right half of 2-car-drift.jpg (real materials, smoke with body). Compare our result side by side with all five before you call phase 14 done. Copy nothing from them, and never commit them. We stay in morning sun.
 Keep a production build of today's game before you change anything, to compare with.
-Then: photo textures with height and roughness for rock, ground and snow, real bumps in the cliff, broken ridges on the far peaks instead of smooth pyramids, wet stones, snow that sits on ledges, and a river with moving ripples and one true reflection. Fix what phase 12 left: the smooth cliff beside the trees, the hard line between path and grass, dry grass that is too yellow (it takes its colour from the ground), rocks that look like cut gems, and the grain on the ground. Textures are CC0 and in ASSETS.md first. No new light, trees or buildings.
-Do not go above today's frame time at any stop, 300,000 triangles on a laptop and 120,000 on a phone, or 15 MB and 6 MB before play. The reflection draws the scene again, so free its time first, or keep it for the high level only. Show me all six stops before and after. Do not commit or push without asking. When phase 13 is done, stop and write the prompt for phase 14.
+Then: worn wood, brick and plaster from CC0 photo textures (in ASSETS.md first), carved windows with a lit room behind them instead of flat yellow panes, prayer flags and bridge ropes that hang and swing by simple Verlet physics, tents that breathe in the wind, and chimney smoke with body. Add one small far hillside village, instanced and stacked by a simple fixed rule. It is the first thing to drop if triangles or draw calls run short.
+Fix what phase 13 left: the smooth grey cairn at the summit, the foot stone and post of the bell frame that hang in the air, and the bridge pillars, which look plain beside the new rock. No new light, ground or trees.
+Do not go above today's frame time at any stop, 300,000 triangles and 150 draw calls on a laptop, 120,000 and 80 on a phone, or 15 MB and 6 MB before play. Phones have about 20,000 triangles and 11 draw calls left. Show me all six stops before and after. Do not commit or push without asking. When phase 14 is done, stop and write the prompt for phase 15.
 ```
 
-Waiting for Gaurav: confirm the new words in `profile.ts` (`home` and `featured`). Phases 10 to 12 and the visitor counting are committed on `the-climb`, not pushed.
+Waiting for Gaurav: confirm the new words in `profile.ts` (`home` and `featured`). Phases 10 to 13 and the visitor counting are committed on `the-climb`, not pushed.
 
 Phase 10 numbers, production build: the home page weighs 681 KB at 1440x900 and 584 KB at 390x844 with every picture seen. The home page pictures of the game, the first screen picture and the share picture still show the old look, and are taken again in phase 17.
+
+## Phase 13 numbers
+
+Frame time in ms on Gaurav's laptop, measured as in phase 12: phase 12 and phase 13 builds open together, taking turns. Below zero is faster, swings of 0.5 ms are noise. The laptop was warmer than in phase 12, so do not compare these with the table below.
+
+| | Trailhead | Teahouse | Bridge | Base camp | Candeo camp | Summit |
+| --- | --- | --- | --- | --- | --- | --- |
+| High, before | 13.5 | 14.3 | 14.2 | 16.8 | 13.6 | 12.1 |
+| High, now | 13.2 | 15.7 | 13.9 | 16.5 | 13.4 | 11.9 |
+| High, gap | -0.07 | +0.07 | +0.13 | +0.01 | -0.08 | -0.28 |
+| Medium, gap | -0.18 | | | about +0.5 | | |
+
+Base camp on medium gave gaps from -0.09 to +1.47 in six runs, +0.5 in the middle, and the same build against itself gave -0.18 to +0.60. So it is probably a little slower there, and too close to the noise to say by how much.
+
+| Start to summit, real keys | 1440x900, high | 390x844, medium | 844x390, medium | Limit, laptop / phone |
+| --- | --- | --- | --- | --- |
+| Most triangles | 172,260 | 91,322 | 100,327 | 300,000 / 120,000 |
+| Most draw calls | 75 | 62 | 69 | 150 / 80 |
+| Download before play | 4.59 MB | 2.34 MB | 2.53 MB | 15 MB / 6 MB |
+
+Open after phase 13:
+- The game starts 0.5 to 0.7 s later on a slow phone (processor slowed 4 times, middle of five runs: 6.9 s before, 7.4 s now, best run 6.5 s and 7.2 s). Not measured on a real phone.
+- Next to `7-himalayan-town.jpg` our peaks have the ridges, gullies, mist and warm and blue sides, but fewer fine ridges, and one round peak stands alone. Next to `9-snow-road.jpg` our banks are lower and smoother.
+- The river and its reflection are not seen from the normal game camera on the bridge. Water that parts round stones was left out for that reason.
+- Shadows close to lamp posts show a dotted pattern on snow. It was there before phase 13.
 
 ## Phase 12 numbers
 

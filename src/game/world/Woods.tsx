@@ -6,9 +6,11 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useFrame } from '@react-three/fiber'
 import { LEVELS, phone } from '../state/quality'
 import { useGame } from '../state/store'
-import { GLOW, box, flickers, merge, part } from './build'
+import { GLOW, box, flickers, merge, part, stone } from './build'
+import { boulders } from './ground'
+import { WATER } from './River'
 import { CELLS, SIZE, hash, noise, terrainAt, trailDistance } from './terrain'
-import { GORGE, TRAIL_LENGTH, trailAt } from './trail'
+import { GORGE, TRAIL_LENGTH, bend, trailAt } from './trail'
 import Grass from './Grass'
 import Trees, { CORNER, type Spot } from './Trees'
 import { kindsOf, surface } from './surface'
@@ -16,17 +18,7 @@ import { kindsOf, surface } from './surface'
 const spare = new THREE.Object3D()
 const tint = new THREE.Color()
 
-/** Knocks corners off a ball, so it looks like a rock or a bush. `low` and `more`: how far in and out the surface goes. */
-function rough(g: THREE.BufferGeometry, often = 1, low = 0.72, more = 0.5) {
-  const p = g.getAttribute('position')
-  for (let k = 0; k < p.count; k++) {
-    const [x, y, z] = [p.getX(k), p.getY(k), p.getZ(k)], s = low + noise(x * often * 1.9 + 7, (y * 1.9 + z * 2.3) * often + 5) * more
-    p.setXYZ(k, x * s, y * s, z * s)
-  }
-  g.computeVertexNormals()
-  return g
-}
-const boulder = (detail = phone() ? 1 : 2) => merge([part(rough(new THREE.IcosahedronGeometry(1, detail)), '#8f8a82', { size: [1, 0.7, 0.85], turn: [0.3, 0, 0.2] })])
+const boulder = (detail = phone() ? 1 : 2) => merge([part(stone(1, 7, detail), '#8f8a82', { size: [1, 0.74, 0.88], turn: [0.3, 0, 0.2] })])
 
 const view = new THREE.Frustum()
 const matrix = new THREE.Matrix4()
@@ -38,7 +30,7 @@ const everything = [true, false] // first the plants that can throw a shadow, th
  * Copies of one plant or rock in a single draw call, each a slightly different shade. Off-screen ones are skipped.
  * Those near enough to throw a shadow come first, so the shadow pass draws only them, in the simpler `shade` shape.
  */
-function Plants({ spots, shape, shade = shape, open = false }: { spots: Spot[]; shape: () => THREE.BufferGeometry; shade?: () => THREE.BufferGeometry; open?: boolean }) {
+function Plants({ spots, shape, shade = shape, open = false, paint }: { spots: Spot[]; shape: () => THREE.BufferGeometry; shade?: () => THREE.BufferGeometry; open?: boolean; paint?: (material: THREE.Material | null) => void }) {
   const ref = useRef<THREE.InstancedMesh>(null), touch = Number(useMemo(() => phone(), []))
   const seen = useRef({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), count: 0, shadows: 0, sorted: false, reach: 0 })
   const { geometry, fine, coarse, kinds } = useMemo(() => {
@@ -100,7 +92,7 @@ function Plants({ spots, shape, shade = shape, open = false }: { spots: Spot[]; 
       onAfterShadow={() => { ref.current!.count = seen.current.count; geometry.setDrawRange(0, fine) }}
     >
       {/* Lamp posts are open below, so their insides are drawn too */}
-      <meshLambertMaterial ref={(m) => surface(m, 'plants', kinds)} vertexColors side={open ? THREE.DoubleSide : THREE.FrontSide} shadowSide={THREE.BackSide} />
+      <meshLambertMaterial ref={paint ?? ((m) => surface(m, 'plants', kinds))} vertexColors side={open ? THREE.DoubleSide : THREE.FrontSide} shadowSide={THREE.BackSide} />
     </instancedMesh>
   )
 }
@@ -137,6 +129,11 @@ function plant() {
     const flower = hash(i, 64) < 0.2 && y < 17
     if (close(x, z, [...pines, ...flowers].map((p) => [p.x, p.z, 1.9])) || (flower && close(x, z, flowers.map((p) => [p.x, p.z, 5])))) continue
     ;(flower ? flowers : pines).push(spot(x, z, 0.75 + hash(i, 7) * 0.7))
+  }
+  // Wet stones in the river and along its banks, clear of the bridge's shadow line
+  for (let i = 0; i < 26; i++) {
+    const z = 21 + i * 0.86, side = (i % 2 ? 1 : -1) * (0.9 + hash(i, 91) * 2.6), size = 0.3 + hash(i, 92) * 0.62
+    rocks.push({ x: GORGE.x + bend(z) + side, y: WATER - size * 0.18, z, size, turn: i * 2.4 })
   }
   // A phone keeps five pines in six
   return { pines: phone() ? pines.filter((_, i) => i % 6) : pines, flowers, rocks }
@@ -185,7 +182,7 @@ export default function Woods() {
     <>
       <Trees pines={pines} flowers={flowers} />
       <Grass />
-      <Plants spots={rocks} shape={rock} shade={rockShade} />
+      <Plants spots={rocks} shape={rock} shade={rockShade} paint={boulders} />
       <Lamps />
     </>
   )

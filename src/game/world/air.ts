@@ -26,21 +26,24 @@ export const HEAVEN = /* glsl */ `
   }`
 
 // Every material's fog becomes real air: blue with distance, warm towards the sun, and thick in the valley. `<fog>` in World.tsx only switches it on.
-THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vAir;\n#endif'
-THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvAir = (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz;\n#endif' // from the camera, in world directions
 /** `haze(air)`: the colour of the air between the camera and a point, and how much of it there is. */
 export const HAZE = /* glsl */ `
+  #ifndef HAZED
+  #define HAZED
   vec4 haze(vec3 air) {
     float far = length(air), drop = clamp(air.y / 5., -6., 6.);
     drop = abs(drop) < .01 ? .01 : drop;
     float valley = .035 * exp(-max(cameraPosition.y + 5., 0.) / 5.) * (1. - exp(-drop)) / drop;
     float sunward = pow(max(dot(air / far, ${vec(SUN_SEEN)}), 0.), 5.);
     return vec4(mix(vec3(.47, .6, .78), vec3(1.25, .95, .68), sunward * .75), 1. - exp(-far * (.0026 + valley)));
-  }`
-THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vAir;${HAZE}\n#endif`
+  }
+  #endif`
+// Worked out per corner: air changes slowly, and per pixel it costs 1 ms a frame. `vAir`: from the camera, in world directions
+THREE.ShaderChunk.fog_pars_vertex = `#ifdef USE_FOG\nvarying vec3 vAir;\nvarying vec4 vMist;${HAZE}\n#endif`
+THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvAir = (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz;\nvMist = haze(vAir);\n#endif'
+THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\nvarying vec3 vAir;\nvarying vec4 vMist;\n#endif'
 THREE.ShaderChunk.fog_fragment = /* glsl */ `#ifdef USE_FOG
-  { vec4 air = haze(vAir);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, air.rgb, air.a);
+  { gl_FragColor.rgb = mix(gl_FragColor.rgb, vMist.rgb, vMist.a);
     #ifdef OPAQUE
       gl_FragColor.a = length(vAir); // how far away this is, for Finish.tsx. Copying the real depth costs 2 ms a frame
     #endif
