@@ -273,7 +273,7 @@ test('jump, checkpoint key, pause menu and saved progress', async ({ page }) => 
   await page.keyboard.up('KeyW')
 
   await page.goBack() // the browser's Back button leaves the game
-  await expect(page.getByRole('heading', { name: start.title })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: profile.name })).toBeVisible()
   await page.reload()
   await page.getByRole('link', { name: start.play }).click()
   await page.waitForFunction(() => (window as TrekWindow).__trek?.grounded)

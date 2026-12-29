@@ -46,7 +46,7 @@
   /* The still. The frame always covers the window, and everything on it is placed in % of the frame. */
   .scene { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #6b4a86; }
   .scene-frame {
-    --w: max(100cqw, 222.23cqh);
+    --w: max(100cqw, 222.23cqh, 222.23svh); /* svh: the home page shows a little less than a full window, at the same size */
     position: absolute;
     top: 0;
     left: calc(-1 * min(0.1 * var(--w), var(--w) - 100cqw));

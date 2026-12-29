@@ -55,13 +55,13 @@ export default function Play({ children }: { children: ReactNode }) {
 }
 
 /** A plain link to the resume until JavaScript is ready, then the way into the game. */
-export function StartButton({ className }: { className: string }) {
+export function StartButton({ className, children = profile.start.play }: { className: string; children?: ReactNode }) {
   const start = useContext(Start)
   return (
-    <Link href="/resume" className={className} onClick={(e) => {
+    <Link href="/resume" data-untracked className={className} onClick={(e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return
       e.preventDefault()
       start()
-    }}>{profile.start.play}</Link>
+    }}>{children}</Link>
   )
 }

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import Tracker from "@/analytics/Tracker";
 import { profile } from "@/content/profile";
 import "./globals.css";
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         {/* The script only exists on Vercel. Anywhere else it would be a 404. */}
         {process.env.VERCEL && <Analytics />}
+        {(process.env.VERCEL_ENV === "production" || process.env.NEXT_PUBLIC_TEST === "1") && <Tracker />}
       </body>
     </html>
   );
