@@ -9,7 +9,6 @@ export { wind }
 /** The shared colours, from reference/concept-scene.js. */
 export const COLOURS = {
   brick: '#c9703f', roof: '#ad5432', wood: '#4a2a22', stone: '#8a827a', gold: '#f4b942',
-  pine: '#3c5f36', pineLight: '#4f7443', flower: '#d42e58', flowerLight: '#e8436a',
   grass: '#6f9a4a', moss: '#3f7a56', meadow: '#c79a45', path: '#e4b98a', rock: '#675a76', rockLight: '#857084', snow: '#fff4f0', cloud: '#ffe3da',
 }
 /** Brighter than white, so only these bloom. */
@@ -80,18 +79,12 @@ export function merge(parts: THREE.BufferGeometry[], place?: Place) {
 }
 export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d)
 
-/** Instanced plants lean in the wind, more towards the top. */
-export function sways(material: THREE.Material | null, amount: number, kinds: number[]) {
-  surface(material, `sways${amount}`, kinds, `float lean = max(0., position.y - .5) * ${amount.toFixed(3)}, own = instanceMatrix[3].x * .5 + instanceMatrix[3].z * .3;
-      transformed.x += lean * (sin(wind * 1.4 + own) + .4 * sin(wind * 3.7 + own * 2.));
-      transformed.z += lean * .6 * sin(wind * 1.1 + own * 1.7);`)
-}
 /**
  * Props whose flags blow in the wind and whose lights glow, in one material so each place stays one draw call.
  * The `push` attribute is the way a flag's loose edge blows, and zero for everything else. With `unfurl`, in seconds, flags start rolled up and open from the top down.
  */
 /** Everything people made, in one shader, so walking up to a stop never waits for a new one. */
-const WORN = Object.values(KIND).filter((k) => k !== KIND.needles && k !== KIND.petals && k !== KIND.peak)
+const WORN = Object.values(KIND).filter((k) => k !== KIND.peak)
 export function alive(material: THREE.Material | null, unfurl?: { value: number }) {
   surface(material, `alive${!!unfurl}`, WORN, `float loose = length(push);
       if (loose > 0.) {

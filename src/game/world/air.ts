@@ -10,7 +10,7 @@ const towards = (degreesUp: number) => { const up = (degreesUp * Math.PI) / 180;
 export const SUN = towards(27)
 /** Where the sun is seen in the picture. */
 export const SUN_SEEN = towards(4.7 + LIFT)
-const vec = (v: THREE.Vector3) => `vec3(${v.toArray().map((n) => n.toFixed(4)).join(', ')})`
+export const vec = (v: THREE.Vector3) => `vec3(${v.toArray().map((n) => n.toFixed(4)).join(', ')})`
 
 /** Written as the distance of the sky. Everything else is nearer. */
 export const SKY_FAR = 1000
@@ -28,15 +28,21 @@ export const HEAVEN = /* glsl */ `
 // Every material's fog becomes real air: blue with distance, warm towards the sun, and thick in the valley. `<fog>` in World.tsx only switches it on.
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vAir;\n#endif'
 THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvAir = (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz;\n#endif' // from the camera, in world directions
-THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\nvarying vec3 vAir;\n#endif'
-THREE.ShaderChunk.fog_fragment = /* glsl */ `#ifdef USE_FOG
-  { float far = length(vAir), drop = clamp(vAir.y / 5., -6., 6.);
+/** `haze(air)`: the colour of the air between the camera and a point, and how much of it there is. */
+export const HAZE = /* glsl */ `
+  vec4 haze(vec3 air) {
+    float far = length(air), drop = clamp(air.y / 5., -6., 6.);
     drop = abs(drop) < .01 ? .01 : drop;
     float valley = .035 * exp(-max(cameraPosition.y + 5., 0.) / 5.) * (1. - exp(-drop)) / drop;
-    float sunward = pow(max(dot(vAir / far, ${vec(SUN_SEEN)}), 0.), 5.);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(.47, .6, .78), vec3(1.25, .95, .68), sunward * .75), 1. - exp(-far * (.0026 + valley)));
+    float sunward = pow(max(dot(air / far, ${vec(SUN_SEEN)}), 0.), 5.);
+    return vec4(mix(vec3(.47, .6, .78), vec3(1.25, .95, .68), sunward * .75), 1. - exp(-far * (.0026 + valley)));
+  }`
+THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vAir;${HAZE}\n#endif`
+THREE.ShaderChunk.fog_fragment = /* glsl */ `#ifdef USE_FOG
+  { vec4 air = haze(vAir);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, air.rgb, air.a);
     #ifdef OPAQUE
-      gl_FragColor.a = far; // how far away this is, for Finish.tsx. Copying the real depth costs 2 ms a frame
+      gl_FragColor.a = length(vAir); // how far away this is, for Finish.tsx. Copying the real depth costs 2 ms a frame
     #endif
   }
 #endif`

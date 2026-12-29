@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { hash } from './terrain'
 
 /** Written on every corner as `kind`. The three woods differ in the way their grain runs. */
-export const KIND = { plain: 0, woodX: 1, woodY: 2, woodZ: 3, brick: 4, tile: 5, stone: 6, plaster: 7, cloth: 8, metal: 9, skin: 10, dhaka: 11, leather: 12, needles: 13, petals: 14, peak: 15, water: 16, paper: 17 }
+export const KIND = { plain: 0, woodX: 1, woodY: 2, woodZ: 3, brick: 4, tile: 5, stone: 6, plaster: 7, cloth: 8, metal: 9, skin: 10, dhaka: 11, leather: 12, peak: 15, water: 16, paper: 17 }
 export type Kind = Exclude<keyof typeof KIND, 'woodX' | 'woodY' | 'woodZ'> | 'wood'
 
 /** Seconds, for everything that sways, flows or flickers. */
@@ -60,7 +60,8 @@ export const BUMPS = /* glsl */ `
     normal = normalize(abs(area) * normal - sign(area) * (rise.x * r1 + rise.y * r2)); }`
 
 /** Matte materials skip the reflected sky, so they get its colours here: light thrown back by the clouds from below, blue from above. */
-export const SKYLIGHT = '#include <emissivemap_fragment>\n#ifdef LAMBERT\ntotalEmissiveRadiance += diffuseColor.rgb * mix(vec3(.17, .15, .13), vec3(.19, .225, .285), .5 + .5 * dot(normal, viewMatrix[1].xyz));\n#endif'
+export const skylight = (normal: string) => `mix(vec3(.17, .15, .13), vec3(.19, .225, .285), .5 + .5 * dot(${normal}, viewMatrix[1].xyz))`
+export const SKYLIGHT = `#include <emissivemap_fragment>\n#ifdef LAMBERT\ntotalEmissiveRadiance += diffuseColor.rgb * ${skylight('normal')};\n#endif`
 
 const PAINT = /* glsl */ `
   int k = int(vKind + .5);
@@ -71,7 +72,6 @@ const PAINT = /* glsl */ `
   if (abs(face.y) > .95) wall = vAt.xz;
   vec2 first = flat2 * .45, second = flat2 * 2.3;
   if (k >= 1 && k <= 3) { vec3 p = vAt * 1.6; p[k - 1] *= .06; first = lay(p, face); second = first * 3.7; }
-  else if (k == 13) { float turn = atan(vAt.z, vAt.x); first = vec2(turn * 1.6, vEdge * .35 + vAt.y * .1); second = vec2(turn * 5., vEdge * .9); }
   else if (k == 15) { first = lay(vAt, face) * .02; second = first * 4.3; }
   else if (k == 16) { first = vAt.xz * .16 + vec2(0., -wind * .09); second = vAt.xz * .5 + vec2(.02, -wind * .22); }
   vec4 a = texture2D(grain, first), b = texture2D(grain, second);
@@ -136,20 +136,6 @@ const PAINT = /* glsl */ `
     tone *= .7 + .5 * a.r + .16 * b.g;
     high = b.r * .004;
     rough = .6;
-  } else if (k == 13) { // pine needles: dark by the trunk, ragged at the tips
-    if (vEdge > .5 + .62 * b.r) discard;
-    tone *= mix(.3, 1.2, smoothstep(.05, .95, vEdge)) * (.55 + .8 * b.g);
-    tone = mix(tone, vec3(.86, .84, .9), smoothstep(18., 25., vTall) * smoothstep(.45, .7, a.a + vEdge * .25) * .85);
-    high = b.r * .035;
-  } else if (k == 14) { // rhododendron: red flower heads over dark leaves
-    float rim = abs(dot(normalize(vViewPosition), normalize(vNormal)));
-    if (rim < .62 * b.r + .14 * a.a - .02) discard;
-    vec4 leafy = texture2D(grain, flat2 * 1.7), heads = texture2D(grain, flat2 * .62 + 3.);
-    float bloom = smoothstep(.1, .3, heads.b) * smoothstep(.36, .5, heads.a + (leafy.r - .5) * .5);
-    vec3 leaf = vec3(.035, .1, .045) * (.6 + 1.3 * b.g);
-    tone = mix(leaf, tone * (.3 + 1.1 * leafy.r + .25 * b.g), bloom);
-    tone *= .62 + .5 * smoothstep(-.8, .9, face.y);
-    high = bloom * .06 + b.r * .12 + leafy.r * .08;
   } else if (k == 15) { // far mountains
     float lie = smoothstep(.3, .62, face.y + (a.r - .5) * .9 + (b.r - .5) * .5);
     tone = mix(tone * (.62 + .6 * b.r) * mix(1., .7, lie), vec3(.95, .96, 1.) * (.86 + .18 * b.r), lie * smoothstep(8., 26., vAt.y + (a.a - .5) * 22.));
@@ -180,12 +166,9 @@ export function surface(material: THREE.Material | null, key: string, kinds: num
   if (!material) return
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, { wind, grain: { value: grain.value } })
-    const vary = 'varying vec3 vAt;\nvarying vec3 vFace;\nvarying float vKind;\nvarying float vEdge;\nvarying float vTall;'
+    const vary = 'varying vec3 vAt;\nvarying vec3 vFace;\nvarying float vKind;'
     shader.vertexShader = `uniform float wind;\n${Object.keys(uniforms).map((name) => `uniform float ${name};`).join('\n')}\nattribute vec3 push;\nattribute float kind;\n${vary}\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vAt = position; vFace = normal; vKind = kind; vEdge = push.x; vTall = 0.;
-      #ifdef USE_INSTANCING
-        vTall = instanceMatrix[3].y;
-      #endif
+      vAt = position; vFace = normal; vKind = kind;
       ${move}`)}`
     shader.fragmentShader = `${vary}\n${SHARED}\n${shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>\n${only(kinds)}`)

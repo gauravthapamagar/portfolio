@@ -11,6 +11,7 @@ Every model, font, sound and picture on the site, with its source and licence.
 | `src/app/_work/candeo.webp` | Home page, picture of client work | Screenshots of www.candeohimalayatreks.com, 29 Dec 2026 | Candeo Himalaya Treks, site built by Gaurav | Belongs to Candeo. Shown as Gaurav's work, confirmed by Gaurav on 29 Dec 2026 |
 | `src/app/_work/caregene.webp` | Home page, picture of CareGene Health | Three pictures from its public App Store page, 29 Dec 2026 | Caregene, Inc. | Belongs to Caregene. Used with permission, confirmed by Gaurav on 29 Dec 2026 |
 | `src/game/world/sky/*.webp` | The sky in the game, its light and its reflections. Changed: cut to the part that shows, made smaller, brightness squeezed into 8 bits | https://polyhaven.com/a/kloppenheim_06_puresky | Greg Zaal, sky edits by Jarod Guest, Poly Haven | CC0 |
+| Needles, leaves, petals, grass and bark pictures in the game | Trees, rhododendron, flowers and grass. Drawn by code when the game starts (`src/game/world/leaves.ts`), so there is no file | Our own code | Made for this site | Own work |
 | Figtree | The resume PDF | https://fonts.google.com/specimen/Figtree | Erik Kennedy | SIL Open Font License 1.1 |
 | JetBrains Mono | Trace panel at the bridge | https://fonts.google.com/specimen/JetBrains+Mono | JetBrains | SIL Open Font License 1.1 |
 | IM Fell English | The old leaves at each stop | https://fonts.google.com/specimen/IM+Fell+English | Igino Marini | SIL Open Font License 1.1 |

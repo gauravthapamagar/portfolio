@@ -23,7 +23,18 @@ Light and dry, inside the game only. One short joke per stop at most, never hidi
 - 404 page: "You left the trail. Even the yak is confused."
 
 ## Look
-Natural and realistic, chosen by Gaurav on 29 Dec 2026. The quality to aim for is Yatra: Kathmandu (its picture: https://yatrakathmandu.com/share.jpg). Learn from it, never copy its models, pictures or code. Phases 11 to 17 in PLAN.md get us there.
+Natural and realistic, chosen by Gaurav on 29 Dec 2026. Phases 11 to 17 in PLAN.md get us there. The quality to aim for is set by these, picked by Gaurav. Open the pictures before any visual work and compare every result with them:
+
+| Picture in `reference/look/` | From | Learn from it | Phases |
+| --- | --- | --- | --- |
+| `1-path-in-low-sun.jpg` **closest to our trail** | https://www.instagram.com/p/DhfmPpGgkrW/ | A dirt path through soft grass and flowers, long shadows, sun rays past a hazy mountain | 12, 13, all |
+| `5-snow-rally.jpg` **a three.js game, like ours** | https://www.instagram.com/p/DhbFapateJF/ | Thin, uneven pines with snow on them, soft snow with blue shadows, broken ridges, haze between trees | 12, 13, 15 |
+| `2-car-drift.jpg` | https://www.instagram.com/p/DhgBoAOhNxM/ | Its left half is what to avoid: cone trees and flat boxes. Its right half: real materials, contact shadows, smoke with body. Made in C++, so not all of it fits a browser | 13, 14, 15 |
+| `4-night-city.jpg` | https://www.instagram.com/p/DhdsIP4JTkJ/ | Lit windows with depth, warm lamps against cool air, moving cloth, wet ground | 14, 15 |
+| No picture: Instagram hides it | https://www.instagram.com/p/Dhei67tytqh/ | Not seen. By Gaurav's list, an old bike game remade: Verlet physics, real models, reflections, colour grading | 14 |
+| `6-yatra.jpg` | https://yatrakathmandu.com | Nepali buildings, stupa and trees in natural light | 12, 14 |
+
+Match their realism, not their subject: no cars, night city or neon here. Learn from them, never copy their models, pictures or code. The pictures belong to their makers and are only on Gaurav's laptop: git ignores the folder, so never commit or publish them.
 
 The old concept pictures still set the layout of each stop, not the style. `reference/` was removed in phase 8. Bring it back with `git checkout d6ba717 -- reference`, and do not commit it again.
 

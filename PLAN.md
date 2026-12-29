@@ -110,6 +110,11 @@ tests/                  Playwright; unit tests sit beside the code they test
 - Draw order: houses and trekker, ground (0.3), trees and rocks (0.5), then the far things. Trees before ground is slower, because the hill hides many of them.
 - `mergeVertices` on the finished shapes keeps their draw ranges, so the shadow shape still works.
 - Compare speed with both builds open at once, in turns of 16 frames, and wait for the card once per turn. Waiting after every frame gives numbers that are up to twice too high.
+- Leaves, needles and grass are cards cut out of one picture, drawn by code at the start (`leaves.ts`). Its smaller copies are made by hand so that leaves keep their size far away. three's own copies make trees thin out and speckle.
+- Leaf edges use `alphaToCoverage`, but alpha also carries distance for `Finish.tsx`. So whole pixels write distance and only edge pixels write how much they cover.
+- All light on leaves (sun, shadow, light through the leaf, sky, haze) is worked out per corner, not per pixel. That is what made real leaves as cheap as the old cones. Sharper picture lookups on snowy trees cost 0.6 to 1 ms, so only grass has them.
+- Trees have real boughs only within `LEVELS[q].trees` metres (`quality.ts`). Beyond that they are flat pictures, photographed from the real trees at the start. `scripts/stills.mjs` looks from far away, so in phase 17 raise that number while taking the pictures.
+- Phones draw the leaf pictures at half size (`scale()` in `leaves.ts`). At full size a slow phone started a second later.
 
 ## Phases, one per session
 
@@ -142,6 +147,8 @@ One phase per session. Every look phase ends the same way: pictures of all six s
 17. **Phones, new pictures, launch check.** Quality levels tuned again on a real Android phone, all still pictures and the share picture taken again, the site's purple matched to the new light, all tests, then ask before going live.
 
 ### Where each technique goes
+
+The pictures to compare with, and which phase uses which, are in the table under "Look" in CLAUDE.md.
 
 | Technique from Gaurav's list | Phase | Used for |
 | --- | --- | --- |

@@ -15,24 +15,51 @@
 | 9. After launch: teahouse, base camp, Candeo camp | Moved into phase 16 |
 | 10. Portfolio home page | Built, 29 Dec 2026. Committed, not live. Gaurav still has to confirm the new words |
 | 11. Light and air | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
-| 12 to 17. The realistic mountain, see PLAN.md | Not started. Next: 12, trees, flowers and grass |
+| 12. Trees, flowers and grass | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
+| 13 to 17. The realistic mountain, see PLAN.md | Not started. Next: 13, rock, ground, peaks and water |
 
 ## Next session, start here (29 Dec 2026)
 
 Paste this:
 
 ```
-/climb-phase 12
+/climb-phase 13
 
-Trees, flowers and grass, from "Second round" in PLAN.md. Read "Learned so far" there first: light, haze, draw order and how to measure speed. There are no matching pictures in reference/ for this; compare with https://yatrakathmandu.com/share.jpg for quality only, and copy nothing from it.
+Rock, ground, peaks and water, from "Second round" in PLAN.md. Read "Learned so far" there first: light, haze, leaves, draw order and how to measure speed.
+Open the pictures in reference/look/. Match 1-path-in-low-sun.jpg (worn dirt path with soft edges, hazy mountain) and 5-snow-rally.jpg (soft snow with blue shadows, snow on rocks, broken ridges), and the right half of 2-car-drift.jpg for real materials. Its left half is what to avoid. Compare our result side by side with all three before you call phase 13 done. Copy nothing from them, and never commit them.
 Keep a production build of today's game before you change anything, to compare with.
-Then: pines and rhododendron from leaf cards with real cut-out outlines, light through the leaves when the sun is behind them, wind that moves branch and leaf apart, flat pictures of trees far away, and softer grass. The needles speckle today; they must not. Leaf pictures are CC0 and in ASSETS.md first, or made in code. No new light, no new rock or buildings.
-Trees are already the dearest thing in the frame, 2 to 3 ms of 10 to 15 on the laptop. Do not go above today's frame time at any stop, 300,000 triangles on a laptop and 120,000 on a phone, or 15 MB and 6 MB before play. Show me all six stops before and after. Do not commit or push without asking. When phase 12 is done, stop and write the prompt for phase 13.
+Then: photo textures with height and roughness for rock, ground and snow, real bumps in the cliff, broken ridges on the far peaks instead of smooth pyramids, wet stones, snow that sits on ledges, and a river with moving ripples and one true reflection. Fix what phase 12 left: the smooth cliff beside the trees, the hard line between path and grass, dry grass that is too yellow (it takes its colour from the ground), rocks that look like cut gems, and the grain on the ground. Textures are CC0 and in ASSETS.md first. No new light, trees or buildings.
+Do not go above today's frame time at any stop, 300,000 triangles on a laptop and 120,000 on a phone, or 15 MB and 6 MB before play. The reflection draws the scene again, so free its time first, or keep it for the high level only. Show me all six stops before and after. Do not commit or push without asking. When phase 13 is done, stop and write the prompt for phase 14.
 ```
 
-Waiting for Gaurav: confirm the new words in `profile.ts` (`home` and `featured`). Phases 10 and 11 and the visitor counting are committed on `the-climb`, not pushed.
+Waiting for Gaurav: confirm the new words in `profile.ts` (`home` and `featured`). Phases 10 to 12 and the visitor counting are committed on `the-climb`, not pushed.
 
 Phase 10 numbers, production build: the home page weighs 681 KB at 1440x900 and 584 KB at 390x844 with every picture seen. The home page pictures of the game, the first screen picture and the share picture still show the old look, and are taken again in phase 17.
+
+## Phase 12 numbers
+
+Frame time in ms on Gaurav's laptop, 1440x900, no frame cap, phase 11 and phase 12 builds open together and taking turns. "Gap" is new minus old, compared in pairs: below zero is faster. Swings of 0.5 ms are noise. Only compare inside a column pair, because the laptop slows as it warms up.
+
+| | Trailhead | Teahouse | Bridge | Base camp | Candeo camp | Summit |
+| --- | --- | --- | --- | --- | --- | --- |
+| High, before | 12.0 | 11.5 | 9.7 | 14.2 | 10.2 | 9.8 |
+| High, now | 11.8 | 11.2 | 9.6 | 14.2 | 10.5 | 9.1 |
+| High, gap | -0.23 | -0.03 | -0.16 | -0.36 | +0.20 | -0.23 |
+| Medium, before | 10.7 | | | 9.5 | | |
+| Medium, now | 9.4 | | | 9.7 | | |
+| Medium, gap | -1.13 | | | +0.16 | | |
+
+| Start to summit, real keys | 1440x900, high | 390x844, medium | 844x390, medium | Limit, laptop / phone |
+| --- | --- | --- | --- | --- |
+| Most triangles | 170,416 | 96,387 | 115,081 | 300,000 / 120,000 |
+| Most draw calls | 74 | 61 | 67 | 150 / 80 |
+| Download before play | 1.95 MB | 1.75 MB | 1.94 MB | 15 MB / 6 MB |
+
+Speckle, pixels that jump when the camera moves a quarter of a pixel: base camp 2.25% before and 0.38% now, teahouse 0.36% and 0.13%.
+
+Open after phase 12:
+- The game starts about 0.5 s later on a slow phone (processor slowed 4 times: 4.9 to 5.0 s before, 5.5 s now), because the leaf pictures are drawn at the start. Not measured on a real phone.
+- Next to `1-path-in-low-sun.jpg` our grass is shorter and more even, the dry grass is too yellow, and the flowers are small. Next to `5-snow-rally.jpg` our forest is thinner, and very close snowy boughs show a repeated herringbone pattern.
 
 ## Phase 11 numbers
 
@@ -57,7 +84,7 @@ What paid for it: the glow at half size, no copy of the depth, shapes that share
 
 Open after phase 11:
 - Contact shadows and sun shafts are for laptops at the high level only.
-- Needles and pebbles still speckle close up. Phases 12 and 13 replace them.
+- Pebbles still speckle close up. Phase 13 replaces them.
 - The home page pictures, the start screen and the loading screen still show the old violet look until phase 17.
 
 ## Before that (24 Dec 2026)
