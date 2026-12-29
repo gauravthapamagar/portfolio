@@ -102,6 +102,14 @@ tests/                  Playwright; unit tests sit beside the code they test
 - The resume PDF is made by `node scripts/resume-pdf.mjs` from `profile.ts`. Run it after every change to the facts. It copies the layout of Gaurav's own resume, and leaves out the phone number and places on purpose.
 - The trekker's face is Gaurav's, shaped in code in `Trekker.tsx` from his photo. The photo itself is not in the repo.
 - Do not edit `src/` or measure anything while the browser tests run. The dev server reloads the page and tests fail for no reason.
+- Light and air live in two files. `air.ts` has the sun, the sky picture and the haze: it replaces three's fog code, so every material gets it. `Finish.tsx` has contact shadows, sun shafts and colour grading.
+- `<fog>` in `World.tsx` only switches the haze on. Its colour and distances are not used.
+- Every solid surface writes its distance as alpha, and `Finish.tsx` reads it there. Reading the real depth costs 1 to 2 ms a frame on Gaurav's laptop. A new `ShaderMaterial` must write its distance too (see `Sky.tsx`). Alpha is coarse, so compare points 6 pixels apart, not 1.
+- Soft effects are drawn at half size. Contact shadows at full size cost 2 to 4 ms.
+- Set `luminancePass.resolution.scale` for a smaller glow. Overriding its `setSize` calls itself until nothing is left, and the glow disappears without an error.
+- Draw order: houses and trekker, ground (0.3), trees and rocks (0.5), then the far things. Trees before ground is slower, because the hill hides many of them.
+- `mergeVertices` on the finished shapes keeps their draw ranges, so the shadow shape still works.
+- Compare speed with both builds open at once, in turns of 16 frames, and wait for the card once per turn. Waiting after every frame gives numbers that are up to twice too high.
 
 ## Phases, one per session
 
@@ -113,4 +121,36 @@ tests/                  Playwright; unit tests sit beside the code they test
 6. Sound, off until the visitor turns it on, with mute always visible. One calm Himalayan instrumental that loops cleanly. Wind, footsteps for grass, wood, stone and snow, jump, landing, flags, bridge creak, pickup, crash, retry success and bell. Separate music and effects volume. Load audio only after it is turned on. Under 3 MB in total. Tell me exactly which files to download, and record each source and licence in ASSETS.md.
 7. Phones and speed: tap to walk, three automatic quality levels, areas loaded when near, rendering paused in hidden tabs. Show before and after numbers.
 8. Launch check: a loading screen that draws the trail, share image, page titles and descriptions, credits page, and privacy-friendly analytics. Remove reference/ and /dev/movement. Ask before deploying.
-9. After launch: teahouse (CareGene Health's public App Store screenshots, only once I confirm permission), base camp (a tent falls and another replaces it, like a Kubernetes pod), and Candeo camp (a map board that opens the trekking website).
+9. Moved into phase 16. Teahouse (CareGene Health's public App Store screenshots, only once I confirm permission), base camp (a tent falls and another replaces it, like a Kubernetes pod), and Candeo camp (a map board that opens the trekking website).
+
+
+## Second round: a clear portfolio and a realistic mountain (from 29 Dec 2026)
+
+Decided by Gaurav: name first on the home page, a natural and realistic look, up to 15 MB on a laptop and 6 MB on a phone before play, and pictures of Candeo and CareGene Health on the site.
+
+One phase per session. Every look phase ends the same way: pictures of all six stops before and after, frame time measured old, new, old, new, and the numbers written in PROGRESS.md.
+
+**The main risk is speed, not art.** The game already runs at about 59 frames a second on Gaurav's laptop at the high level, with nothing to spare. So each phase first frees the time it wants to spend, and every costly effect is for the high level only, or for nobody.
+
+10. **Portfolio home page.** Name first, work with real pictures, more projects, experience and contact on one page. The game is one click away.
+11. **Light and air.** Real sky picture for light and reflections, warm sun, blue haze, contact shadows, soft shadow edges, fog in the valley with sun shafts, windows that glow without burning white, colour grading. No new shapes. This changes the most for the least work, so it comes first.
+12. **Trees, flowers and grass.** Pines and rhododendron from leaf cards with cut-out outlines, light through the leaves, wind that moves branch and leaf apart, and flat pictures of trees far away.
+13. **Rock, ground, peaks and water.** Photo textures with height and roughness, real bumps in the cliff, broken ridges on the far peaks, wet stones, snow that sits on ledges, and a river with moving ripples and one true reflection.
+14. **Buildings, bridge and cloth.** Worn wood, brick and plaster, carved windows with rooms lit behind them, prayer flags and bridge ropes that hang and swing by simple physics, tents that breathe in the wind, chimney smoke.
+15. **Trekker and camera.** Better body, cloth and face, weight in starts, stops and landings, feet that meet the slope, a camera that eases and leans. Slight motion blur in a run and the bell sweep, high level only.
+16. **Stops that show the work.** The floating scrolls go. Each stop gets a real thing to do and a panel with the same pictures as the home page. Teahouse: CareGene Health on a phone on the table. Bridge: Ekchoti, as now. Base camp: a tent falls and another goes up, like a Kubernetes pod. Candeo camp: a map board that opens the trekking site. Village: who Gaurav is. Summit: contact.
+17. **Phones, new pictures, launch check.** Quality levels tuned again on a real Android phone, all still pictures and the share picture taken again, the site's purple matched to the new light, all tests, then ask before going live.
+
+### Where each technique goes
+
+| Technique from Gaurav's list | Phase | Used for |
+| --- | --- | --- |
+| HDRI sky, bounced lighting, soft shadows, ambient occlusion | 11 | Everything |
+| Volumetric fog and light, colour grading, emissive bloom | 11 | Valley mist, sun shafts, lamps |
+| Alpha-cut foliage, instancing, subsurface scattering | 12 | Trees, flowers, grass. Also flags, tents and skin in 14 and 15 |
+| Displacement, procedural noise and textures, normal and roughness maps, PBR materials | 13, 14 | Cliffs, ground, then buildings |
+| Planar reflections, animated normals | 13 | The river only. A reflection draws the scene again, so there is one |
+| Verlet physics, cloth simulation | 14 | Flags, bridge ropes, tents |
+| Emissive maps, smoke | 14 | Lit rooms, chimneys |
+| Rigged character, camera, motion blur | 15 | The trekker already has a skeleton and foot paths |
+| Real 3D models, particles | 13 to 16 | Only where code cannot do it, CC0 first. Rain becomes blowing snow near the summit |

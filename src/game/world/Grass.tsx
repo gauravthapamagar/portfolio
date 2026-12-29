@@ -2,6 +2,7 @@
 // Grass and small wild flowers along the trail. Only the stretch around the trekker is sent to the graphics card.
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useFrame } from '@react-three/fiber'
 import { phone } from '../state/quality'
 import { useGame } from '../state/store'
@@ -56,7 +57,7 @@ function tuft() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
   g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)) // lit like the ground it grows from
   g.setAttribute('up', new THREE.Float32BufferAttribute(up, 1))
-  return g
+  return mergeVertices(g)
 }
 
 function blades(material: THREE.Material | null) {

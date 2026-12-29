@@ -160,7 +160,7 @@ function Smoke() {
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, PUFFS]} frustumCulled={false}>
       <icosahedronGeometry args={[1, phone() ? 1 : 2]} />
-      <meshStandardMaterial ref={fades} color="#fff0ea" emissive="#e8b9b4" emissiveIntensity={0.4} roughness={1} transparent opacity={0.3} depthWrite={false} />
+      <meshStandardMaterial ref={fades} color="#f4f4f2" emissive="#b4bac4" emissiveIntensity={0.4} roughness={1} transparent opacity={0.3} depthWrite={false} />
     </instancedMesh>
   )
 }

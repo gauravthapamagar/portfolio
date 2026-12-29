@@ -64,7 +64,7 @@ const TENTS = [[-8.5, 16.4, 0.3], [-4.4, 17.2, -0.15], [-0.2, 17.4, 0.2], [3.9, 
 const buildTents = () => merge(TENTS.map(([x, z, turn], i) => {
   const cyan = i === 3, cloth: Vec = cyan ? [0.07, 0.72, 0.86] : [1.2, 0.36, 0.05], inside: Vec = cyan ? [1.6, 4.6, 5.4] : GLOW.window
   return merge([
-    part(box(3.4, 0.8, 3.4), '#9b8790', { at: [0, -0.2, 0] }),
+    part(box(3.4, 0.8, 3.4), '#948c84', { at: [0, -0.2, 0] }),
     part(box(3.1, 0.06, 3.1), TIMBER, { at: [0, 0.22, 0] }),
     part(gable(2.7, 1.75, 2.6), cloth, { at: [0, 0.24, -1.3] }),
     part(new THREE.CylinderGeometry(0.04, 0.04, 3, 5).rotateX(Math.PI / 2), wood, { at: [0, 1.99, 0] }),

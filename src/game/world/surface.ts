@@ -59,13 +59,13 @@ export const BUMPS = /* glsl */ `
     vec2 rise = vec2(dFdx(high), dFdy(high));
     normal = normalize(abs(area) * normal - sign(area) * (rise.x * r1 + rise.y * r2)); }`
 
-/** Matte materials skip the reflected sky, so they get its colours here: warm from the horizon below, violet from above. */
-export const SKYLIGHT = '#include <emissivemap_fragment>\n#ifdef LAMBERT\ntotalEmissiveRadiance += diffuseColor.rgb * mix(vec3(.5, .25, .17), vec3(.21, .15, .21), .5 + .5 * dot(normal, viewMatrix[1].xyz));\n#endif'
+/** Matte materials skip the reflected sky, so they get its colours here: light thrown back by the clouds from below, blue from above. */
+export const SKYLIGHT = '#include <emissivemap_fragment>\n#ifdef LAMBERT\ntotalEmissiveRadiance += diffuseColor.rgb * mix(vec3(.17, .15, .13), vec3(.19, .225, .285), .5 + .5 * dot(normal, viewMatrix[1].xyz));\n#endif'
 
 const PAINT = /* glsl */ `
   int k = int(vKind + .5);
   vec3 face = normalize(vFace), tone = diffuseColor.rgb;
-  float away = length(vViewPosition), close = 1. - smoothstep(9., 40., away);
+  float away = length(vViewPosition), close = 1. - smoothstep(5., 24., away);
   bool lit = max(vColor.r, max(vColor.g, vColor.b)) > 1.5;
   vec2 flat2 = lay(vAt, face), wall = vec2(dot(vAt.xz, normalize(vec2(-face.z, face.x) + 1e-5)), vAt.y / max(.35, length(face.xz)));
   if (abs(face.y) > .95) wall = vAt.xz;
@@ -140,7 +140,7 @@ const PAINT = /* glsl */ `
     if (vEdge > .5 + .62 * b.r) discard;
     tone *= mix(.3, 1.2, smoothstep(.05, .95, vEdge)) * (.55 + .8 * b.g);
     tone = mix(tone, vec3(.86, .84, .9), smoothstep(18., 25., vTall) * smoothstep(.45, .7, a.a + vEdge * .25) * .85);
-    high = b.r * .09;
+    high = b.r * .035;
   } else if (k == 14) { // rhododendron: red flower heads over dark leaves
     float rim = abs(dot(normalize(vViewPosition), normalize(vNormal)));
     if (rim < .62 * b.r + .14 * a.a - .02) discard;
@@ -152,7 +152,7 @@ const PAINT = /* glsl */ `
     high = bloom * .06 + b.r * .12 + leafy.r * .08;
   } else if (k == 15) { // far mountains
     float lie = smoothstep(.3, .62, face.y + (a.r - .5) * .9 + (b.r - .5) * .5);
-    tone = mix(tone * (.62 + .6 * b.r) * mix(1., .7, lie), vec3(1., .93, .92) * (.86 + .18 * b.r), lie * smoothstep(8., 26., vAt.y + (a.a - .5) * 22.));
+    tone = mix(tone * (.62 + .6 * b.r) * mix(1., .7, lie), vec3(.95, .96, 1.) * (.86 + .18 * b.r), lie * smoothstep(8., 26., vAt.y + (a.a - .5) * 22.));
     high = a.r * 5. + b.r * .5;
   } else if (k == 16) { // the river
     float foam = smoothstep(.56, .72, b.r * .6 + a.r * .5);
@@ -208,7 +208,7 @@ export function ground(material: THREE.Material | null) {
       .replace('#include <color_fragment>', /* glsl */ `
         vec3 round3 = normalize(vFace), cut = normalize(cross(dFdx(vAt), dFdy(vAt)));
         if (dot(cut, round3) < 0.) cut = -cut;
-        float away = length(vViewPosition), close = 1. - smoothstep(14., 55., away);
+        float away = length(vViewPosition), close = 1. - smoothstep(8., 34., away);
         vec4 a = texture2D(grain, vAt.xz * .06), b = texture2D(grain, vAt.xz * .41), c = texture2D(grain, vAt.xz * 1.9);
         vec2 side = lay(vAt * vec3(1., 1.7, 1.), round3);
         vec4 r = texture2D(grain, side * .13), s = texture2D(grain, side * .62);
@@ -218,7 +218,7 @@ export function ground(material: THREE.Material | null) {
         vec3 grass = mix(vec3(.052, .115, .045), vec3(.155, .235, .052), smoothstep(.2, .65, patch2 + ragged * .5));
         grass = mix(grass, vec3(.42, .27, .085), smoothstep(12., 25., y + patch2 * 8. + ragged * 6.) * .8);
         grass *= .42 + .6 * c.g + .6 * b.r;
-        vec3 stone = mix(vec3(.15, .115, .15), vec3(.3, .235, .245), r.a * .7 + patch2 * .3) * (.45 + .9 * r.r + .35 * s.g);
+        vec3 stone = mix(vec3(.13, .122, .112), vec3(.29, .265, .235), r.a * .7 + patch2 * .3) * (.45 + .9 * r.r + .35 * s.g);
         float layer = texture2D(grain, vec2(side.x * .03, side.y * .55 + r.a * .25)).r; // beds in the rock
         stone *= .68 + .6 * layer;
         stone *= mix(1., .5 + .5 * smoothstep(0., .07, r.b), smoothstep(.45, .6, s.a) * .7);
@@ -227,21 +227,21 @@ export function ground(material: THREE.Material | null) {
         // The path: packed earth with small stones, worn into the grass
         bool gorge = abs(vAt.x - 18.) < 5. && vAt.z > 24.;
         float path = gorge ? 0. : smoothstep(1.62, 1.12, vTrail.x + ragged * .75) * smoothstep(.62, .76, up);
-        float pebble = smoothstep(.42, .7, texture2D(grain, vAt.xz * .9).b) * smoothstep(.56, .74, texture2D(grain, vAt.xz * .9 * 9. / 128. * 3.).a);
+        float pebble = smoothstep(.42, .7, texture2D(grain, vAt.xz * .9).b) * smoothstep(.56, .74, b.a);
         vec3 earth = vec3(.43, .27, .15) * (.56 + .5 * b.r + .34 * c.g);
         earth = mix(earth, vec3(.42, .34, .31) * (.7 + .5 * c.r), pebble * .6);
         diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., .72, smoothstep(2.3, 1.5, vTrail.x) * (1. - rock)), earth, path);
         high = mix(high, b.r * .035 + c.r * .012 + pebble * .012, path);
         float snow = smoothstep(27., 32., y + patch2 * 7. + ragged * 5.) * smoothstep(.42, .66, up + ragged * .2);
         snow *= mix(1., .55, path);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .9, .93) * (.9 + .12 * b.r), snow);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.92, .93, .95) * (.9 + .12 * b.r), snow);
         high = mix(high, b.r * .07 + a.r * .1, snow) * close;
         rough = mix(.96, .55 + .3 * c.g, snow);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(normalize(mix(round3, cut, rock * (1. - snow) * .55)), 0.)).xyz);\n${BUMPS}`)
       .replace('#include <emissivemap_fragment>', SKYLIGHT)
       // Mist gathers where the slopes sink into the clouds
-      .replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.86, .6, .56), smoothstep(.5, -5.5, vAt.y + (a.r - .5) * 6. + (b.r - .5) * 2.) * .8);')}`
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.8, .84, .9), smoothstep(.5, -5.5, vAt.y + (a.r - .5) * 6. + (b.r - .5) * 2.) * .8);')}`
   }
   material.customProgramCacheKey = () => 'ground'
 }

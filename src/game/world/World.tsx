@@ -2,6 +2,7 @@
 // The whole mountain.
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RigidBody, TrimeshCollider } from '@react-three/rapier'
 import { input } from '../player/input'
@@ -15,6 +16,7 @@ import Summit from '../stops/summit/Summit'
 import Trailhead from '../stops/trailhead/Trailhead'
 import { stats } from '../ui/stats'
 import { wind } from './build'
+import { SUN } from './air'
 import { ground } from './surface'
 import Sky, { CLOUDS } from './Sky'
 import { CELLS, cellTriangles, corners, groundAt, noise, terrainAt, trailDistance } from './terrain'
@@ -63,19 +65,20 @@ function buildTerrain() {
     })
     geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
     geometry.setAttribute('trail', new THREE.BufferAttribute(trail, 2))
-    geometry.setDrawRange(0, index.length)
-    return { geometry, fine: index.length, coarse: shade.length / 3 }
+    // Corners that touch share one point, so the card works out each only once
+    return { geometry: mergeVertices(geometry), fine: index.length, coarse: shade.length / 3 }
   })
   return { pieces, index: new Uint32Array(all) }
 }
 
 function Terrain() {
   const { pieces, index } = useMemo(() => buildTerrain(), [])
+  // Drawn after the houses, whose walls hide some of it, and before the trees, many of which it hides
   return (
     <RigidBody type="fixed" colliders={false}>
       <TrimeshCollider args={[corners, index]} />
       {pieces.map(({ geometry, fine, coarse }) => (
-        <mesh key={geometry.uuid} geometry={geometry} castShadow receiveShadow onBeforeShadow={() => geometry.setDrawRange(fine, coarse)} onAfterShadow={() => geometry.setDrawRange(0, fine)}>
+        <mesh key={geometry.uuid} geometry={geometry} renderOrder={0.3} castShadow receiveShadow onBeforeShadow={() => geometry.setDrawRange(fine, coarse)} onAfterShadow={() => geometry.setDrawRange(0, fine)}>
           <meshLambertMaterial ref={ground} />
         </mesh>
       ))}
@@ -98,7 +101,7 @@ function TapMark() {
   return <mesh ref={mesh} visible={false}><torusGeometry args={[0.42, 0.06, 4, 20]} /><meshBasicMaterial color="#ffc62e" /></mesh>
 }
 
-const SUN = new THREE.Vector3(-70, 62, 58).normalize().multiplyScalar(90)
+const AWAY = SUN.clone().multiplyScalar(90)
 /** One low sun whose shadow follows the camera, so a small shadow map stays sharp. */
 function Light({ shadows, reach }: { shadows: number; reach: number }) {
   const sun = useRef<THREE.DirectionalLight>(null)
@@ -108,21 +111,22 @@ function Light({ shadows, reach }: { shadows: number; reach: number }) {
     scene.add(target)
     return () => { scene.remove(target) }
   }, [scene])
+  const odd = useRef(false)
   useFrame(({ camera }) => {
-    const { target, position } = sun.current!
+    const { target, position, shadow } = sun.current!
+    // Shadows are drawn again every second frame, which nobody sees
+    shadow.autoUpdate = false
+    if ((odd.current = !odd.current)) return
+    shadow.needsUpdate = true
     camera.getWorldDirection(target.position).multiplyScalar(15).add(camera.position)
     // whole steps only, or shadow edges shimmer while walking
     target.position.set(Math.round(target.position.x / 2) * 2, Math.round(target.position.y / 2) * 2, Math.round(target.position.z / 2) * 2)
-    position.copy(target.position).add(SUN)
+    position.copy(target.position).add(AWAY)
   })
   return (
-    <>
-      <hemisphereLight args={['#ffd9cf', '#4b4a78', 0.75]} />
-      <directionalLight ref={sun} color="#ffc48a" intensity={4.2} castShadow={shadows > 0} shadow-mapSize={[shadows, shadows]} shadow-bias={-0.0006} shadow-normalBias={0.08}>
+      <directionalLight ref={sun} color="#ffc78a" intensity={5.4} shadow-radius={3.5} castShadow={shadows > 0} shadow-mapSize={[shadows, shadows]} shadow-bias={-0.0006} shadow-normalBias={0.08}>
         <orthographicCamera attach="shadow-camera" args={[-reach, reach, reach, -reach, 1, 170]} />
       </directionalLight>
-      <directionalLight color="#ff7aa0" intensity={1.1} position={[60, 25, -60]} />
-    </>
   )
 }
 
@@ -135,7 +139,7 @@ export default function World() {
   })
   return (
     <>
-      <fog attach="fog" args={['#b77f9c', 110, 460]} />
+      <fog attach="fog" args={['#fff']} />{/* see air.ts */}
       <Light key={shadows} shadows={shadows} reach={reach[touch]} />
       <Sky />
       <Terrain />

@@ -7,7 +7,7 @@ import { CuboidCollider, RigidBody, TrimeshCollider } from '@react-three/rapier'
 import { CHECKPOINTS } from '../../state/checkpoints'
 import { useGame } from '../../state/store'
 import { trekker } from '../../state/trekker'
-import { COLOURS, alive, box, flagRope, merge, part } from '../../world/build'
+import { COLOURS, GLOW, alive, box, flagRope, merge, part } from '../../world/build'
 import Prop from '../../world/Prop'
 import { hash, height, smooth } from '../../world/terrain'
 import { BRIDGE, GORGE, crossed, deckHeight, progressAt, trailAt } from '../../world/trail'
@@ -82,7 +82,7 @@ const buildParcel = () => merge([
   part(box(0.44, 0.3, 0.34), '#c98f56'),
   part(box(0.46, 0.32, 0.08), COLOURS.roof),
   part(box(0.08, 0.32, 0.36), COLOURS.roof),
-  part(new THREE.OctahedronGeometry(0.17), [9, 6.4, 2.6], { at: [0, 0.42, 0] }),
+  part(new THREE.OctahedronGeometry(0.17), GLOW.marker, { at: [0, 0.42, 0] }),
 ])
 
 const grained = (material: THREE.Material | null) => alive(material)

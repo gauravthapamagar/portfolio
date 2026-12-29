@@ -2,17 +2,18 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { KIND, surface, wind, type Kind } from './surface'
+import { hash } from './terrain'
 
 export { wind }
 
 /** The shared colours, from reference/concept-scene.js. */
 export const COLOURS = {
-  brick: '#c9703f', roof: '#ad5432', wood: '#4a2a22', stone: '#8d7c80', gold: '#f4b942',
-  pine: '#2f6b57', pineLight: '#3d8160', flower: '#d42e58', flowerLight: '#e8436a',
+  brick: '#c9703f', roof: '#ad5432', wood: '#4a2a22', stone: '#8a827a', gold: '#f4b942',
+  pine: '#3c5f36', pineLight: '#4f7443', flower: '#d42e58', flowerLight: '#e8436a',
   grass: '#6f9a4a', moss: '#3f7a56', meadow: '#c79a45', path: '#e4b98a', rock: '#675a76', rockLight: '#857084', snow: '#fff4f0', cloud: '#ffe3da',
 }
 /** Brighter than white, so only these bloom. */
-export const GLOW = { window: [6, 3.4, 1.1], lamp: [9, 5.2, 1.7], saved: [0.2, 2.6, 3.4], marker: [6, 3.6, 0.6] } satisfies Record<string, [number, number, number]>
+export const GLOW = { window: [6.5, 2.4, 0.3], lamp: [8, 3.1, 0.45], saved: [0.2, 2.6, 3.4], marker: [6, 2.3, 0.25] } satisfies Record<string, [number, number, number]>
 
 type Vec = [number, number, number]
 type Place = { at?: Vec; turn?: Vec; size?: Vec; bone?: number; of?: Kind }
@@ -22,7 +23,7 @@ const spare = new THREE.Object3D()
 const MADE_OF: Record<string, Kind> = {
   [COLOURS.wood]: 'wood', '#7a4a33': 'wood', '#8d5533': 'wood', '#6b4436': 'wood', '#5a3b34': 'wood', '#2f6f8f': 'wood', '#2c1a18': 'wood', '#7d3526': 'wood',
   [COLOURS.brick]: 'brick', '#a8604a': 'brick', [COLOURS.roof]: 'tile', '#c4472f': 'tile', '#2f8f83': 'tile',
-  [COLOURS.stone]: 'stone', '#9b8790': 'stone', '#b7a3a6': 'stone', '#9c8890': 'stone', [COLOURS.gold]: 'metal', '#ffc858': 'metal',
+  [COLOURS.stone]: 'stone', '#948c84': 'stone', '#aea69c': 'stone', '#8f8a82': 'stone', [COLOURS.gold]: 'metal', '#ffc858': 'metal',
   '#f7ead6': 'plaster', '#fff6ea': 'plaster', [COLOURS.cloud]: 'plaster', '#55485c': 'cloth', '#f5e3cf': 'cloth', '#58c7d8': 'water', '#c98f56': 'paper',
 }
 
@@ -47,7 +48,12 @@ export function part(shape: THREE.BufferGeometry, colour: string | Vec, { at = [
   if (typeof colour === 'string') c.set(colour)
   else c.setRGB(...colour)
   const colours = new Float32Array(count * 3)
-  for (let i = 0; i < count; i++) c.toArray(colours, i * 3)
+  // A lit window is brightest low down, where the lamp stands, and no two rooms are lit the same
+  const lit = typeof colour !== 'string' && Math.max(...colour) > 1.5, y = g.getAttribute('position'), room = 0.75 + hash(at[0] * 9 + at[2], at[1] * 9) * 0.35
+  for (let i = 0; i < count; i++) {
+    c.toArray(colours, i * 3)
+    if (lit) for (let k = 0; k < 3; k++) colours[i * 3 + k] *= room * (y.getY(i) > at[1] ? 0.42 : 1)
+  }
   g.setAttribute('color', new THREE.BufferAttribute(colours, 3))
   g.setAttribute('push', new THREE.BufferAttribute(new Float32Array(count * 3), 3)) // see `alive`
   g.setAttribute('kind', new THREE.BufferAttribute(new Float32Array(count).fill(made), 1))

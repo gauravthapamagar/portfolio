@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing'
 import { Physics, useRapier } from '@react-three/rapier'
-import { ToneMappingMode } from 'postprocessing'
+import { ToneMappingMode, type BloomEffect, type EffectComposer as Composer } from 'postprocessing'
 import { profile } from '@/content/profile'
 import Listener from './audio/Listener'
 import Player from './player/Player'
@@ -19,6 +19,7 @@ import { stats } from './ui/stats'
 import { wind } from './world/surface'
 import { groundAt } from './world/terrain'
 import { tapTarget } from './world/trail'
+import Finish from './world/Finish'
 import World from './world/World'
 
 /**
@@ -102,6 +103,16 @@ function Warm({ onDone }: { onDone: (warm: boolean) => void }) {
   return null
 }
 
+/** Nobody reads the depth after the scene is drawn, so it is never copied out. */
+const shallow = (composer: Composer | null) => { if (composer) composer.inputBuffer.resolveDepthBuffer = false }
+/** Glow is soft anyway, so it is worked out on a picture half as wide and half as high. */
+function half(bloom: BloomEffect | null) {
+  if (!bloom) return
+  bloom.luminancePass.resolution.scale = 0.5
+  const blur = bloom.mipmapBlurPass, full = blur.setSize.bind(blur)
+  blur.setSize = (width, height) => full(width >> 1, height >> 1)
+}
+
 const watchTab = (changed: () => void) => {
   document.addEventListener('visibilitychange', changed)
   return () => document.removeEventListener('visibilitychange', changed)
@@ -132,9 +143,10 @@ export default function Game({ onLeave, onFail, onReady }: { onLeave: () => void
   useState(begin)
   const ready = useGame((s) => s.ready)
   const paused = useGame((s) => s.paused)
-  const { dpr, smooth } = LEVELS[useGame((s) => s.quality)]
+  const { dpr, smooth, deep } = LEVELS[useGame((s) => s.quality)]
   const [warm, setWarm] = useState(false)
   const shown = useSyncExternalStore(watchTab, () => !document.hidden)
+  const deeper = deep[Number(phone())]
   useKeys()
   useEffect(() => { if (ready) onReady() }, [ready, onReady])
   return (
@@ -159,8 +171,9 @@ export default function Game({ onLeave, onFail, onReady }: { onLeave: () => void
             <Warm onDone={setWarm} />
           </Suspense>
           {/* Only lamps, windows and checkpoints are brighter than the threshold */}
-          <EffectComposer multisampling={smooth}>
-            <Bloom mipmapBlur luminanceThreshold={2} luminanceSmoothing={0.3} intensity={0.9} radius={0.68} levels={4} />
+          <EffectComposer ref={shallow} multisampling={smooth}>
+            <Finish key={Number(deeper)} deep={deeper} />
+            <Bloom ref={half} mipmapBlur luminanceThreshold={2} luminanceSmoothing={0.3} intensity={0.55} radius={0.68} levels={3} />
             <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
           </EffectComposer>
         </Canvas>

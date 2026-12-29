@@ -2,6 +2,7 @@
 // Pines, rhododendron, boulders and lamps for the whole mountain.
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useFrame } from '@react-three/fiber'
 import { LEVELS, phone } from '../state/quality'
 import { useGame } from '../state/store'
@@ -49,7 +50,7 @@ function rough(g: THREE.BufferGeometry, often = 1, low = 0.72, more = 0.5) {
   g.computeVertexNormals()
   return g
 }
-const boulder = (detail = phone() ? 1 : 2) => merge([part(rough(new THREE.IcosahedronGeometry(1, detail)), '#9c8890', { size: [1, 0.7, 0.85], turn: [0.3, 0, 0.2] })])
+const boulder = (detail = phone() ? 1 : 2) => merge([part(rough(new THREE.IcosahedronGeometry(1, detail)), '#8f8a82', { size: [1, 0.7, 0.85], turn: [0.3, 0, 0.2] })])
 
 /** Times the reach of the shadows: past the corners of the shadow box in World.tsx, so every plant that can throw a shadow is inside. */
 const CORNER = 1.46
@@ -69,7 +70,7 @@ function Plants({ spots, shape, shade = shape, wave = 0 }: { spots: Spot[]; shap
   const { geometry, fine, coarse, kinds } = useMemo(() => {
     const detailed = shape(), simple = shade()
     const fine = detailed.getAttribute('position').count, coarse = simple.getAttribute('position').count
-    const geometry = merge([detailed, simple])
+    const geometry = mergeVertices(merge([detailed, simple])) // shared corners are worked out only once
     geometry.setDrawRange(0, fine)
     return { geometry, fine, coarse, kinds: kindsOf(geometry) }
   }, [shape, shade])
@@ -120,7 +121,7 @@ function Plants({ spots, shape, shade = shape, wave = 0 }: { spots: Spot[]; shap
   })
   return (
     <instancedMesh
-      ref={ref} args={[geometry, undefined, spots.length]} castShadow receiveShadow frustumCulled={false}
+      ref={ref} args={[geometry, undefined, spots.length]} renderOrder={0.5} castShadow receiveShadow frustumCulled={false}
       onBeforeShadow={() => { ref.current!.count = seen.current.shadows; geometry.setDrawRange(fine, coarse) }}
       onAfterShadow={() => { ref.current!.count = seen.current.count; geometry.setDrawRange(0, fine) }}
     >

@@ -12,9 +12,55 @@
 | 7. Phones and speed | Built, 23 Dec 2026. Gaurav still has to try it on his Android phone and read the frame rate there |
 | 8. Launch check | Built, 23 Dec 2026. Not deployed. Gaurav still has to confirm the new wording, turn on analytics in Vercel and do the hand checks |
 | Look and leaves: real surfaces, a new trekker, an old leaf to open at each stop | Built, 23 Dec 2026. Gaurav still has to confirm the leaf wording and read the frame rate on his laptop and phone |
-| 9. After launch: teahouse, base camp, Candeo camp | Not started |
+| 9. After launch: teahouse, base camp, Candeo camp | Moved into phase 16 |
+| 10. Portfolio home page | Built, 29 Dec 2026. Committed, not live. Gaurav still has to confirm the new words |
+| 11. Light and air | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
+| 12 to 17. The realistic mountain, see PLAN.md | Not started. Next: 12, trees, flowers and grass |
 
-## Next session, start here (24 Dec 2026)
+## Next session, start here (29 Dec 2026)
+
+Paste this:
+
+```
+/climb-phase 12
+
+Trees, flowers and grass, from "Second round" in PLAN.md. Read "Learned so far" there first: light, haze, draw order and how to measure speed. There are no matching pictures in reference/ for this; compare with https://yatrakathmandu.com/share.jpg for quality only, and copy nothing from it.
+Keep a production build of today's game before you change anything, to compare with.
+Then: pines and rhododendron from leaf cards with real cut-out outlines, light through the leaves when the sun is behind them, wind that moves branch and leaf apart, flat pictures of trees far away, and softer grass. The needles speckle today; they must not. Leaf pictures are CC0 and in ASSETS.md first, or made in code. No new light, no new rock or buildings.
+Trees are already the dearest thing in the frame, 2 to 3 ms of 10 to 15 on the laptop. Do not go above today's frame time at any stop, 300,000 triangles on a laptop and 120,000 on a phone, or 15 MB and 6 MB before play. Show me all six stops before and after. Do not commit or push without asking. When phase 12 is done, stop and write the prompt for phase 13.
+```
+
+Waiting for Gaurav: confirm the new words in `profile.ts` (`home` and `featured`). Phases 10 and 11 and the visitor counting are committed on `the-climb`, not pushed.
+
+Phase 10 numbers, production build: the home page weighs 681 KB at 1440x900 and 584 KB at 390x844 with every picture seen. The home page pictures of the game, the first screen picture and the share picture still show the old look, and are taken again in phase 17.
+
+## Phase 11 numbers
+
+Frame time in ms on Gaurav's laptop, 1440x900, no frame cap, old and new production builds in turns, middle of nine. 16.7 ms is 60 frames a second.
+
+| | Trailhead | Teahouse | Bridge | Base camp | Candeo camp | Summit |
+| --- | --- | --- | --- | --- | --- | --- |
+| High, before | 15.1 | 15.2 | 12.4 | 14.4 | 12.4 | 9.7 |
+| High, now | 13.1 | 13.0 | 10.4 | 15.2 | 11.3 | 9.6 |
+| Medium, before | 14.5 | | | 12.7 | | 9.4 |
+| Medium, now | 11.7 | | | 11.0 | | 7.1 |
+
+These swing by 1 to 2 ms between runs. Base camp was 0.8 to 1 ms slower in both of the last two runs: it looks at the sun and has the most trees.
+
+| Start to summit, real keys | 1440x900, high | 390x844, medium | Limit, laptop / phone |
+| --- | --- | --- | --- |
+| Most triangles | 265,538 | 108,359 | 300,000 / 120,000 |
+| Most draw calls | 74 | 61 | 150 / 80 |
+| Download before play | 1.94 MB | 1.74 MB | 15 MB / 6 MB |
+
+What paid for it: the glow at half size, no copy of the depth, shapes that share corners, shadows drawn every second frame, and ground drawn after houses.
+
+Open after phase 11:
+- Contact shadows and sun shafts are for laptops at the high level only.
+- Needles and pebbles still speckle close up. Phases 12 and 13 replace them.
+- The home page pictures, the start screen and the loading screen still show the old violet look until phase 17.
+
+## Before that (24 Dec 2026)
 
 Done on 24 Dec 2026: the short resume page top with a PDF button, Experience first, the resume PDF in the layout of Gaurav's own resume, and all start screen, loading, 404, resume and share pictures photographed from the real game.
 

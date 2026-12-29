@@ -7,6 +7,10 @@ Every model, font, sound and picture on the site, with its source and licence.
 | Bricolage Grotesque | All text | https://fonts.google.com/specimen/Bricolage+Grotesque | Mathieu Triay | SIL Open Font License 1.1 |
 | `src/app/_start/*.webp` | Start screen and resume header | Photographed from our own game by `scripts/stills.mjs` | Made for this site | Own work |
 | `src/app/opengraph-image.jpg` | Share picture | The start screen, photographed at 1200x630 with larger text by `scripts/stills.mjs` | Made for this site | Own work |
+| `src/app/_work/climb.webp`, `bridge.webp` | Home page, pictures of The Climb and Ekchoti | Photographed from our own game | Made for this site | Own work |
+| `src/app/_work/candeo.webp` | Home page, picture of client work | Screenshots of www.candeohimalayatreks.com, 29 Dec 2026 | Candeo Himalaya Treks, site built by Gaurav | Belongs to Candeo. Shown as Gaurav's work, confirmed by Gaurav on 29 Dec 2026 |
+| `src/app/_work/caregene.webp` | Home page, picture of CareGene Health | Three pictures from its public App Store page, 29 Dec 2026 | Caregene, Inc. | Belongs to Caregene. Used with permission, confirmed by Gaurav on 29 Dec 2026 |
+| `src/game/world/sky/*.webp` | The sky in the game, its light and its reflections. Changed: cut to the part that shows, made smaller, brightness squeezed into 8 bits | https://polyhaven.com/a/kloppenheim_06_puresky | Greg Zaal, sky edits by Jarod Guest, Poly Haven | CC0 |
 | Figtree | The resume PDF | https://fonts.google.com/specimen/Figtree | Erik Kennedy | SIL Open Font License 1.1 |
 | JetBrains Mono | Trace panel at the bridge | https://fonts.google.com/specimen/JetBrains+Mono | JetBrains | SIL Open Font License 1.1 |
 | IM Fell English | The old leaves at each stop | https://fonts.google.com/specimen/IM+Fell+English | Igino Marini | SIL Open Font License 1.1 |

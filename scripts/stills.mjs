@@ -1,5 +1,5 @@
 // Photographs the real game for the start screen: src/app/_start/*.webp, the lamps and flags in positions.json, and the share picture.
-// Run the site with NEXT_PUBLIC_TEST=1 on port 3100 (as playwright.config.ts does), then: node scripts/stills.mjs
+// Run the site with NEXT_PUBLIC_TEST=1 on port 3100 (as playwright.config.ts does), then: node scripts/stills.mjs (add --share for the share picture alone)
 import { readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { chromium } from '@playwright/test'
@@ -17,7 +17,7 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'
 const buf = (url) => Buffer.from(url.split(',')[1], 'base64')
 const positions = JSON.parse(await readFile(`${OUT}/positions.json`, 'utf8'))
 
-await Promise.all(Object.entries(SHOTS).map(async ([name, { size, fov, from, to, flags }]) => {
+await Promise.all(Object.entries(process.argv.includes('--share') ? {} : SHOTS).map(async ([name, { size, fov, from, to, flags }]) => {
   const page = await browser.newPage({ viewport: size })
   page.setDefaultTimeout(180_000)
   page.on('pageerror', (e) => console.error(name, e.message))
@@ -29,7 +29,7 @@ await Promise.all(Object.entries(SHOTS).map(async ([name, { size, fov, from, to,
     }
   })
   await page.goto('http://localhost:3100/?quality=2')
-  await page.getByRole('link', { name: 'Start the climb' }).click()
+  await page.getByRole('link', { name: 'Play The Climb' }).click()
   await page.waitForFunction(() => window.__still?.useGame.getState().ready)
 
   await page.evaluate(async ({ fov, from, to }) => {
@@ -64,7 +64,7 @@ await Promise.all(Object.entries(SHOTS).map(async ([name, { size, fov, from, to,
     window.lamps = () => { // where the flames are, if nothing stands in front
       const { scene, camera, raycaster } = get(), list = []
       const lights = scene.getObjectsByProperty('isInstancedMesh', true).find((m) => m.geometry.parameters?.radius === 0.085)
-      const place = lights.matrix.clone(), at = lights.position.clone(), solid = scene.getObjectsByProperty('isMesh', true).filter((m) => m.renderOrder === 0 && m !== lights && !m.isSkinnedMesh)
+      const place = lights.matrix.clone(), at = lights.position.clone(), solid = scene.getObjectsByProperty('isMesh', true).filter((m) => m.renderOrder < 1 && m !== lights && !m.isSkinnedMesh)
       for (let i = 0; i < lights.count; i++) {
         lights.getMatrixAt(i, place); at.setFromMatrixPosition(place)
         raycaster.set(camera.position, at.clone().sub(camera.position).normalize()); raycaster.far = at.distanceTo(camera.position) - 0.4
@@ -116,10 +116,10 @@ await writeFile(`${OUT}/positions.json`, `${JSON.stringify(positions)}\n`)
 // The share picture: the start screen with larger text and nothing to press
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' })
 await page.goto('http://localhost:3100/')
-await page.addStyleTag({ content: `nextjs-portal, .scene-pins, header a, h1 ~ p + p, h1 ~ div { display: none !important }
-  main.start { padding: 66px 60px } main.start header p { font-size: 44px } main.start h1 { font-size: 100px; margin-top: 30px }
-  main.start h1 + p { font-size: 34px; line-height: 1.3; max-width: 460px; margin-top: 40px }
-  main.start .start-shade { background: linear-gradient(100deg, rgb(58 28 84 / 0.86), rgb(58 28 84 / 0.76) 27%, transparent 50%) }` })
+await page.addStyleTag({ content: `nextjs-portal, .scene-pins, .start header, .start h1 ~ div { display: none !important }
+  .start { min-height: 100vh; padding: 130px 60px } .start h1 { font-size: 100px; margin-top: 0; max-width: 460px }
+  .start h1 + p { font-size: 34px; line-height: 1.3; max-width: 460px; margin-top: 40px }
+  .start .start-shade { background: linear-gradient(100deg, rgb(58 28 84 / 0.86), rgb(58 28 84 / 0.76) 27%, transparent 50%) }` })
 await page.waitForLoadState('networkidle')
 await writeFile('src/app/opengraph-image.jpg', await page.screenshot({ type: 'jpeg', quality: 82 }))
 await browser.close()

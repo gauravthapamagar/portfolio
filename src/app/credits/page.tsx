@@ -37,6 +37,9 @@ const GROUPS: [string, Row[]][] = [
     ["Partiels_Wind_Mountain_Drome", "Wind", "Partiels", "https://freesound.org/people/Partiels/sounds/688899/", "CC0"],
     ["A flag flapping in the wind, Assem Souk", "Prayer flags", "felix.blume", "https://freesound.org/people/felix.blume/sounds/154794/", "CC0"],
   ]],
+  ["Sky", [
+    ["Kloppenheim 06 (Pure Sky)", "The sky in the game and its light", "Greg Zaal, sky edits by Jarod Guest, Poly Haven", "https://polyhaven.com/a/kloppenheim_06_puresky", "CC0"],
+  ]],
   ["Fonts and icons", [
     ["Bricolage Grotesque", "All text", "Mathieu Triay", "https://fonts.google.com/specimen/Bricolage+Grotesque", "SIL Open Font License 1.1"],
     ["JetBrains Mono", "Trace panel at the bridge", "JetBrains", "https://fonts.google.com/specimen/JetBrains+Mono", "SIL Open Font License 1.1"],
@@ -76,7 +79,7 @@ export default function Credits() {
         ))}
         <section className={GRID}>
           <h2 className="mb-5 text-2xl font-extrabold tracking-tight">{copy.privacy}</h2>
-          <p>{copy.privacyText}</p>
+          <p>{copy.privacyText} <Link href="/privacy" className={LINK}>{profile.privacyPage.link}</Link></p>
         </section>
       </main>
     </div>

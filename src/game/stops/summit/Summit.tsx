@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { useGame } from '../../state/store'
 import { trekker } from '../../state/trekker'
-import { COLOURS, alive, box, flagRope, merge, part } from '../../world/build'
+import { COLOURS, GLOW, alive, box, flagRope, merge, part } from '../../world/build'
 import { hash, height } from '../../world/terrain'
 import Prop from '../../world/Prop'
 import { SUMMIT } from '../../world/trail'
@@ -27,12 +27,12 @@ const buildRopes = () => ROPES.map((end) => flagRope(new THREE.Vector3(SUMMIT.x,
 function buildStill() {
   const at = (x: number, y: number, z: number): [number, number, number] => [SUMMIT.x + x, SUMMIT.y + y, SUMMIT.z + z]
   return merge([
-    part(new THREE.CylinderGeometry(1.2, 1.7, 1.2, 8), '#9b8790', { at: at(0, 0, 0) }),
-    part(new THREE.CylinderGeometry(0.8, 1.2, 0.7, 8), '#b7a3a6', { at: at(0, 0.95, 0) }),
-    ...Array.from({ length: 9 }, (_, i) => part(new THREE.DodecahedronGeometry(0.26 + hash(i, 71) * 0.2, 0), i % 2 ? stone : '#b7a3a6', { at: at(Math.cos(i * 0.7) * 1.75, -0.2, Math.sin(i * 0.7) * 1.75), turn: [i, i * 2, 0] })),
+    part(new THREE.CylinderGeometry(1.2, 1.7, 1.2, 8), '#948c84', { at: at(0, 0, 0) }),
+    part(new THREE.CylinderGeometry(0.8, 1.2, 0.7, 8), '#aea69c', { at: at(0, 0.95, 0) }),
+    ...Array.from({ length: 9 }, (_, i) => part(new THREE.DodecahedronGeometry(0.26 + hash(i, 71) * 0.2, 0), i % 2 ? stone : '#aea69c', { at: at(Math.cos(i * 0.7) * 1.75, -0.2, Math.sin(i * 0.7) * 1.75), turn: [i, i * 2, 0] })),
     part(new THREE.CylinderGeometry(0.09, 0.12, 6.4, 6), TIMBER, { at: at(0, 3.8, 0) }),
     part(new THREE.CylinderGeometry(0.12, 0.16, 0.3, 6), gold, { at: at(0, 6.95, 0) }),
-    part(new THREE.OctahedronGeometry(0.55), [9, 6.6, 3], { at: at(0, 7.8, 0) }),
+    part(new THREE.OctahedronGeometry(0.55), GLOW.marker, { at: at(0, 7.8, 0) }),
     ...ROPES.flatMap(({ x, y, z }) => [part(new THREE.CylinderGeometry(0.06, 0.09, 1.5, 5), TIMBER, { at: [x, y - 0.6, z] }), part(new THREE.DodecahedronGeometry(0.3, 0), stone, { at: [x, y - 0.95, z] })]),
     merge([
       ...[-0.85, 0.85].flatMap((k) => [
