@@ -1,61 +1,50 @@
 'use client'
-// Stop 1: a pagoda temple, two brick houses and a signpost.
-import { useEffect, useMemo, useRef } from 'react'
+// Stop 1: a pagoda temple, two brick houses and a signpost, and the notice board that says who Gaurav is.
 import * as THREE from 'three'
-import { phone } from '../../state/quality'
-import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { profile } from '@/content/profile'
 import { useGame } from '../../state/store'
-import { COLOURS, GLOW, box, gable, merge, part } from '../../world/build'
+import { COLOURS, box, merge, part, stone as pebble } from '../../world/build'
+import { facing, masonry, openWindow, pitched, type Pieces } from '../../world/house'
+import { Paper, print, usePrint } from '../../world/Printed'
 import Prop from '../../world/Prop'
-import { groundAt, hash, height } from '../../world/terrain'
+import Smoke, { chimney } from '../../world/Smoke'
+import { groundAt, height } from '../../world/terrain'
+import Notice, { NOTICE, buildNotice } from './Notice'
 
 const { brick, roof, wood, stone, gold } = COLOURS
 const TEMPLE = { x: -38.6, z: 28.6, turn: 0.15, size: 1.02 }
 const HOUSES = [{ x: -44.2, z: 29.6, turn: 0.45, size: 0.8 }, { x: -33.6, z: 30, turn: -0.12, size: 0.72 }]
 const SIGN = { x: -30.4, z: 32.3, turn: -0.5 }
 
-type Pieces = THREE.BufferGeometry[]
-
-/** A carved window: wide lintel, sill, side wings and a lattice over the light. */
-function carvedWindow(p: Pieces, x: number, y: number, z: number) {
-  p.push(
-    part(box(0.74, 0.8, 0.1), wood, { at: [x, y, z] }),
-    part(box(1.02, 0.1, 0.18), wood, { at: [x, y + 0.42, z + 0.03] }),
-    part(box(0.92, 0.09, 0.18), wood, { at: [x, y - 0.42, z + 0.03] }),
-    part(box(0.035, 0.6, 0.03), wood, { at: [x, y, z + 0.1] }),
-    part(box(0.5, 0.035, 0.03), wood, { at: [x, y, z + 0.1] }),
-    part(box(0.5, 0.58, 0.05), GLOW.window, { at: [x, y, z + 0.055] }),
-  )
-}
-
 function house() {
   const p: Pieces = []
   p.push(
-    part(box(4.2, 0.9, 3.4), stone, { at: [0, -0.05, 0] }),
+    part(masonry(4.2, 0.9, 3.4, 0.98), '#aea69c', { at: [0, -0.05, 0], of: 'wall' }),
     part(box(3.7, 4.6, 2.9), brick, { at: [0, 2.6, 0] }),
-    ...[1.9, 3.4].map((y) => part(box(3.85, 0.16, 3.05), wood, { at: [0, y, 0] })),
-    part(gable(4.4, 1.2, 4.7), roof, { at: [-2.35, 4.85, 0], turn: [0, Math.PI / 2, 0] }),
-    part(box(4.75, 0.12, 0.2), '#7d3526', { at: [0, 6.03, 0] }), // ridge
-    ...[-1, 1].map((k) => part(box(4.75, 0.09, 0.14), wood, { at: [0, 4.86, k * 2.14] })),
-    // Slanted struts hold the eaves, as on old brick houses
+    ...[1.9, 3.4].map((y) => part(box(3.85, 0.14, 3.05), wood, { at: [0, y, 0] })),
+    // Beam ends show under each floor, and slanted struts hold the eaves, as on old brick houses
+    ...[1.76, 3.26].flatMap((y) => [-1.6, -0.96, -0.32, 0.32, 0.96, 1.6].map((x) => part(box(0.11, 0.11, 0.2), wood, { at: [x, y, 1.48] }))),
     ...[-1.7, -0.57, 0.57, 1.7].map((x) => part(box(0.09, 0.8, 0.09), wood, { at: [x, 4.55, 1.72], turn: [0.7, 0, 0] })),
-    part(box(0.45, 0.9, 0.45), brick, { at: [1.3, 5.9, -0.7] }),
-    part(box(0.56, 0.12, 0.56), stone, { at: [1.3, 6.38, -0.7] }),
+    part(box(0.45, 1.3, 0.45), brick, { at: [1.3, 5.7, -0.7] }),
+    part(box(0.56, 0.1, 0.56), stone, { at: [1.3, 6.38, -0.7] }),
   )
+  pitched(p, { long: 4.75, wide: 4.5, high: 1.2, y: 4.82, colour: roof, wall: brick })
   for (const x of [-1, 1]) {
-    p.push(part(box(0.86, 1.3, 0.1), wood, { at: [x * 0.95, 1.05, 1.47] }), part(box(0.6, 1.1, 0.06), '#2c1a18', { at: [x * 0.95, 0.98, 1.51] }), part(box(1.15, 0.1, 0.2), wood, { at: [x * 0.95, 1.72, 1.5] }))
-    p.push(part(box(0.1, 0.8, 0.74), wood, { at: [x * 1.87, 2.65, 0] }), part(box(0.1, 0.8, 0.74), wood, { at: [x * 1.87, 4.15, 0] }))
+    p.push(part(box(0.86, 1.3, 0.1), wood, { at: [x * 0.95, 1.05, 1.47] }), part(box(0.62, 1.12, 0.05), '#5a3b34', { at: [x * 0.95, 0.98, 1.52] }), part(box(1.15, 0.1, 0.2), wood, { at: [x * 0.95, 1.72, 1.5] }))
+    p.push(part(box(0.05, 1.1, 0.04), wood, { at: [x * 0.95, 0.98, 1.55] }), part(new THREE.TorusGeometry(0.05, 0.012, 4, 8), gold, { at: [x * 0.95 + 0.09, 1, 1.56] }))
+    const side: Pieces = []
+    for (const y of [2.62, 4.1]) openWindow(side, [0, y, 1.86], 0.55, 0.62, true)
+    p.push(facing(side, (x * Math.PI) / 2))
   }
-  for (const y of [2.65, 4.15]) for (const x of [-1.12, 0, 1.12]) carvedWindow(p, x, y, 1.47)
+  for (const y of [2.62, 4.1]) for (const x of [-1.15, 0, 1.15]) openWindow(p, [x, y, 1.46], x ? 0.5 : 0.62, 0.62, !!x)
   return p
 }
 
 function temple() {
   const p: Pieces = []
   const shine = '#ffc858'
-  ;[5.6, 4.7, 3.8].forEach((w, i) => p.push(part(box(w, i ? 0.55 : 1.4, w), '#a8604a', { at: [0, i ? i * 0.5 + 0.25 : -0.17, 0] })))
+  ;[5.6, 4.7, 3.8].forEach((w, i) => p.push(part(i ? box(w, 0.55, w) : masonry(w, 1.4, w, 0.98), i ? '#a8604a' : '#aea69c', { of: i ? 'brick' : 'wall', at: [0, i ? i * 0.5 + 0.25 : -0.17, 0] })))
   for (let i = 0; i < 4; i++) p.push(part(box(1.5, 0.28, 0.42), stone, { at: [0, 0.28 + i * 0.27, 3.2 - i * 0.36] })) // front steps
   for (const x of [-1, 1]) p.push(part(box(0.34, 0.62, 0.5), stone, { at: [x * 1.05, 1.02, 2.5] }), part(new THREE.IcosahedronGeometry(0.24, 0), stone, { at: [x * 1.05, 1.5, 2.55] })) // guardians
   let y = 1.5
@@ -64,11 +53,14 @@ function temple() {
       part(box(w, h, w), brick, { at: [0, y + h / 2, 0] }),
       part(new THREE.CylinderGeometry(r * 1.42, r * 1.42, 0.12, 4), shine, { at: [0, y + h, 0], turn: [0, Math.PI / 4, 0] }),
       part(new THREE.CylinderGeometry(w * 0.42, r * 1.4, 0.95, 4), roof, { at: [0, y + h + 0.52, 0], turn: [0, Math.PI / 4, 0] }),
-      part(box(w * 0.4 + 0.24, h * 0.6 + 0.2, 0.1), wood, { at: [0, y + h * 0.4, w / 2 + 0.01] }),
-      part(box(w * 0.4 + 0.6, 0.11, 0.2), gold, { at: [0, y + h * 0.7 + 0.14, w / 2 + 0.05] }),
-      part(box(0.04, h * 0.6, 0.04), wood, { at: [0, y + h * 0.4, w / 2 + 0.09] }),
+      part(box(w * 0.4 + 0.75, 0.1, 0.22), gold, { at: [0, y + h * 0.72 + 0.1, w / 2 + 0.08] }),
     )
-    p.push(part(box(w * 0.4, h * 0.6, 0.06), GLOW.window, { at: [0, y + h * 0.4, w / 2 + 0.05] }))
+    // The door and the windows above it, on all four sides
+    for (let side = 0; side < 4; side++) {
+      const pane: Pieces = []
+      openWindow(pane, [0, y + h * 0.4, w / 2], w * (side ? 0.3 : 0.4), h * 0.56, side > 0 || y > 2, y < 2)
+      p.push(facing(pane, (side * Math.PI) / 2))
+    }
     // Carved struts under each roof, on all four sides
     const out = (r - w / 2) * 0.62, drop = h * 0.42
     for (let side = 0; side < 4; side++) {
@@ -99,31 +91,22 @@ function buildVillage() {
     part(new THREE.CylinderGeometry(0.07, 0.1, 2.6, 6), '#7a4a33', { at: [0, 1.1, 0] }),
     part(new THREE.CylinderGeometry(0, 0.16, 0.2, 6), roof, { at: [0, 2.48, 0] }),
     part(box(2.3, 0.94, 0.09), '#8d5533', { at: [0, 1.78, 0.09] }),
-    ...[0, 1, 2, 3].map((i) => part(new THREE.IcosahedronGeometry(0.24, 0), stone, { at: [Math.cos(i * 1.6) * 0.24, 0, Math.sin(i * 1.6) * 0.24], turn: [i, i, 0] })),
-  ], { at: [SIGN.x, height(SIGN.x, SIGN.z), SIGN.z], turn: [0, SIGN.turn, 0] }))
+    ...[0, 1, 2, 3].map((i) => part(pebble(0.27, i, 1), stone, { at: [Math.cos(i * 1.6) * 0.24, 0, Math.sin(i * 1.6) * 0.24], turn: [i, i, 0] })),
+  ], { at: [SIGN.x, height(SIGN.x, SIGN.z), SIGN.z], turn: [0, SIGN.turn, 0] }), buildNotice())
   return merge(all)
 }
 
 /** The sign's words, drawn with the site's own font. Hud.tsx has the same words as real text for screen readers. */
-function drawSign() {
-  const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 384
-  const c = canvas.getContext('2d')!
+const drawSign = () => print(1024, 384, (c, font) => {
   c.fillStyle = '#f7ead6'
   c.fillRect(0, 0, 1024, 384)
   c.fillStyle = '#2b2440'
   c.textAlign = 'center'
-  const font = getComputedStyle(document.body).fontFamily
   c.font = `800 122px ${font}`
   c.fillText(profile.game.sign[0], 512, 168, 960)
   c.font = `700 74px ${font}`
   c.fillText(profile.game.sign[1], 512, 296, 960)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
-}
+})
 
 /** Things the trekker cannot walk through: [x, z, turn, width, height, depth] */
 const SOLID = [
@@ -131,50 +114,21 @@ const SOLID = [
   [TEMPLE.x, TEMPLE.z, TEMPLE.turn, 2.4, 8, 2.4],
   ...HOUSES.map((h) => [h.x, h.z, h.turn, 4.2 * h.size, 5 * h.size, 3.4 * h.size]),
   [SIGN.x, SIGN.z, SIGN.turn, 2.2, 2.6, 0.3],
+  [NOTICE.x, NOTICE.z, NOTICE.turn, 1.9, 2.6, 0.3],
 ]
 
-/** Puffs are thickest in the middle and vanish at the edge. */
-function fades(material: THREE.Material | null) {
-  if (!material) return
-  material.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'float edge = abs(dot(normalize(vViewPosition), normalize(vNormal))); diffuseColor.a *= edge * edge * edge;\n#include <opaque_fragment>') }
-  material.customProgramCacheKey = () => 'fades'
-}
-
-const spare = new THREE.Object3D()
-/** Smoke from both chimneys. Puffs rise, drift, then shrink away. */
-const PUFFS = 36
-function Smoke() {
-  const mesh = useRef<THREE.InstancedMesh>(null)
-  const from = useMemo(() => HOUSES.map(({ x, z, turn, size }) => new THREE.Vector3(1.3, 6.4, -0.7).multiplyScalar(size).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).add(new THREE.Vector3(x, height(x, z) - 0.2, z))), [])
-  useFrame(({ clock }) => {
-    for (let i = 0; i < PUFFS; i++) {
-      const life = (clock.elapsedTime * 0.14 + i / PUFFS * 2 + hash(i, 8) * 0.05) % 1, start = from[i % 2]
-      spare.position.set(start.x + life * life * 2.2, start.y + life * 3.6, start.z - life * 0.8 + Math.sin(life * 5 + i) * 0.15)
-      spare.rotation.set(i, clock.elapsedTime * 0.3 + i, 0)
-      spare.scale.setScalar((0.16 + life * 0.62) * Math.min(1, life * 6, (1 - life) * 2))
-      spare.updateMatrix()
-      mesh.current!.setMatrixAt(i, spare.matrix)
-    }
-    mesh.current!.instanceMatrix.needsUpdate = true
-  })
-  return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, PUFFS]} frustumCulled={false}>
-      <icosahedronGeometry args={[1, phone() ? 1 : 2]} />
-      <meshStandardMaterial ref={fades} color="#fff0ea" emissive="#e8b9b4" emissiveIntensity={0.4} roughness={1} transparent opacity={0.3} depthWrite={false} />
-    </instancedMesh>
-  )
-}
+const CHIMNEYS = HOUSES.map(({ x, z, turn, size }) => chimney([1.3, 6.45, -0.7], { x, y: height(x, z) - 0.2, z, turn, size }))
 
 function Village() {
-  const sign = useMemo(() => drawSign(), [])
-  useEffect(() => () => sign.dispose(), [sign])
+  const sign = usePrint(drawSign)
   return (
     <>
       <Prop build={buildVillage} />
       <group position={[SIGN.x, height(SIGN.x, SIGN.z), SIGN.z]} rotation-y={SIGN.turn}>
-        <mesh position={[0, 1.78, 0.14]} receiveShadow><planeGeometry args={[2.2, 0.825]} /><meshStandardMaterial map={sign} roughness={0.9} /></mesh>
+        <mesh position={[0, 1.78, 0.14]} receiveShadow><planeGeometry args={[2.2, 0.825]} /><Paper map={sign} /></mesh>
       </group>
-      <Smoke />
+      <Notice />
+      <Smoke from={CHIMNEYS} />
     </>
   )
 }

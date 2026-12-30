@@ -6,21 +6,69 @@ const email = 'gauravthapa926@gmail.com'
 const mailto = (subject: string, lines: string[]) =>
   `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\r\n\r\n'))}`
 
+/** One piece of work, as the home page and the panels in the game show it. Its picture is in src/app/_work, under `id`. */
+export type Piece = { id: string; title: string; meta?: string; text: string; points: string[]; tech?: string[]; link?: { label: string; href: string } | null; alt?: string }
+
+// The home page, in this order
+const featured: Piece[] = [
+  {
+    id: 'candeo',
+    title: 'Candeo Himalaya Treks',
+    meta: 'Client website, live',
+    text: 'A full website for a trekking company. I built it, launched it and maintained it in production.',
+    points: ['The client manages treks, destinations, blogs and enquiries', 'Itineraries with altitude charts and galleries'],
+    tech: ['Next.js', 'Payload CMS', 'PostgreSQL'],
+    link: { label: 'Visit the site', href: 'https://www.candeohimalayatreks.com' },
+    alt: 'The Candeo Himalaya Treks home page on a laptop and a phone, with a trek search over a mountain at sunset.',
+  },
+  {
+    // Only what its public App Store page says, plus the role on the resume
+    id: 'caregene',
+    title: 'CareGene Health',
+    meta: 'iPhone, iPad and Apple Watch app, at CareGene AI',
+    text: 'It keeps medications, symptoms, visits and records in one place, for everyone you care for.',
+    points: ['iOS work in Swift on the app', 'Backend work in Java and Spring Boot'],
+    tech: ['Swift', 'Java', 'Spring Boot'],
+    link: { label: 'See it on the App Store', href: 'https://apps.apple.com/us/app/caregene-health/id6759856949' },
+    alt: 'Three CareGene Health pictures from the App Store: the care team, the welcome screen and the week at a glance.',
+  },
+  {
+    id: 'climb',
+    title: 'The Climb',
+    meta: 'A 3D game, on this site',
+    text: 'My portfolio as a mountain trail. Walk up, and each stop shows a piece of my work.',
+    points: ['Runs in the browser, on laptops and phones', 'Works by keyboard or touch'],
+    tech: ['TypeScript', 'React', 'Three.js'],
+    link: null, // starts the game
+    alt: 'The trekker in front of a pagoda temple and brick houses at the start of the trail.',
+  },
+]
+
 export const profile = {
   name: 'Gaurav Thapa',
   role: 'Software Engineer',
   pageTitle: 'Gaurav Thapa | Software Engineer',
 
-  // Approved wording, use it word for word
+  // Name first since 29 Dec 2026. Approved wording, use it word for word
   start: {
-    title: 'The Climb',
     lead: 'Software engineer. I take ideas all the way to launch.',
     text: 'Play The Climb, or take the shortcut to my resume. No oxygen needed.',
-    play: 'Start the climb',
+    work: 'View my work',
+    play: 'Play The Climb',
     resume: 'View resume',
     contact: 'Contact',
     sceneAlt: 'A mountain trail at sunrise, climbing from a village past pines and a rope bridge to a summit strung with prayer flags.',
   },
+
+  home: {
+    nav: { label: 'Main', work: 'Work', resume: 'Resume' },
+    work: 'Selected work',
+    code: 'More projects',
+    experience: 'Experience',
+    playNow: 'Start the climb',
+  },
+
+  featured,
 
   // In trail order, the same order as `stops` in src/app/_start/positions.json
   stopsLabel: 'Stops on the trail',
@@ -33,54 +81,41 @@ export const profile = {
     { name: 'Summit', about: 'Resume and contact' },
   ],
 
-  // What each stop's old leaf says, in trail order. The summit has its own panel, with the links.
-  // CareGene: only what its public App Store page says, plus the role on the resume.
-  leaves: [
+  // What each stop's panel says, in trail order. The summit has its own, with the links.
+  panels: [
     {
-      title: 'The guide',
-      text: 'Gaurav Thapa, software engineer. Six stops lie on this trail, and each one hides a piece of my work.',
-      findings: ['Break the seal at every stop to collect all six leaves', 'Works in Java, Swift, Python and TypeScript', 'Open to remote roles and client projects'],
+      id: 'guide',
+      title: 'Gaurav Thapa',
+      text: 'Software engineer. I take ideas all the way to launch.',
+      points: ['Software Engineer at CareGene AI', 'Works in Java, Swift, Python and TypeScript', 'Open to remote roles and client projects'],
       link: { label: 'View resume', href: '/resume' },
     },
+    featured.find((p) => p.id === 'caregene')!,
     {
-      title: 'CareGene Health',
-      text: 'An app for iPhone, iPad and Apple Watch. It keeps medications, symptoms, visits and records in one place, for everyone you care for.',
-      findings: ['My part on iOS: work in Swift on the app', 'My part on the backend: Java and Spring Boot', 'On the App Store today'],
-      link: { label: 'See it on the App Store', href: 'https://apps.apple.com/us/app/caregene-health/id6759856949' },
-    },
-    {
+      id: 'ekchoti',
       title: 'Ekchoti',
-      status: 'Concept, in development. The bridge is a simulation.',
+      meta: 'Concept, in development. The bridge is a simulation.',
       text: 'A payment can go through while the reply gets lost. Pay again, and you might pay twice. Ekchoti is my idea for stopping that.',
-      findings: ['Every payment carries its own key', 'A key the server has seen before never moves money again', 'Carry the parcel across to watch it happen'],
+      points: ['Every payment carries its own key', 'A key the server has seen before never moves money again', 'Carry the parcel across to watch it happen'],
     },
     {
+      id: 'pods',
       title: 'Kubernetes pods',
-      status: 'Simulation, still being built',
+      meta: 'Simulation',
       text: 'Kubernetes keeps copies of an app running. When one falls over, it starts another, and visitors never notice.',
-      findings: ['I work with Docker, Kubernetes and CI/CD pipelines', 'These tents will act it out: one falls, another goes up'],
+      points: ['Here the copies are tents: one falls, another goes up', 'I work with Docker, Kubernetes and CI/CD pipelines'],
       link: { label: 'See all my skills', href: '/resume#skills' },
     },
-    {
-      title: 'Candeo Himalaya Treks',
-      text: 'A trekking website for a client. It manages treks, destinations, blogs and enquiries.',
-      findings: ['Altitude charts, galleries and itineraries', 'Next.js, Payload CMS and PostgreSQL', 'Deployed and maintained in production'],
-      link: { label: 'Visit the site', href: 'https://www.candeohimalayatreks.com' },
-    },
-  ] as { title: string; status?: string; text: string; findings: string[]; link?: { label: string; href: string } }[],
+    featured.find((p) => p.id === 'candeo')!,
+  ] as Piece[],
 
   // The jokes are the approved ones from CLAUDE.md
   game: {
-    leaf: {
-      sealed: 'You found an old leaf',
-      open: 'Break the seal',
-      again: 'Read the leaf again',
-      close: 'Keep climbing',
-      findings: 'Findings',
-      count: (found: number) => `${found} of 6 found`,
-      number: (stop: number) => `Leaf ${stop} of 6`,
-      found: 'Leaf found',
-    },
+    // What E does at each stop, in trail order. The summit has `ring`
+    prompts: ['Open the notice board', 'Pick up the phone', 'Read about Ekchoti', 'Loosen a tent rope', 'Unroll the map'],
+    seen: 'Seen',
+    count: (seen: number) => `${seen} of 6 seen`,
+    tents: 'Tent down. Kubernetes already pitched another.',
     loading: 'Packing noodles and a backup server...',
     fell: 'Rolled back to the last stable version.',
     sign: ['Summit: 2 hours.', 'Developer estimate: 2 weeks.'],
@@ -153,7 +188,7 @@ export const profile = {
   resumePage: {
     title: 'Gaurav Thapa | Resume',
     description: 'Work, experience, skills and contact for Gaurav Thapa, software engineer. Open to remote roles and client projects.',
-    back: 'Back to The Climb',
+    back: 'Back to home',
     download: 'Download PDF',
     work: 'Work',
     code: 'More projects',
@@ -167,9 +202,52 @@ export const profile = {
     title: 'Gaurav Thapa | Credits',
     description: 'The music, sounds, fonts, icons and software used in The Climb, with their authors and licences.',
     heading: 'Credits',
-    text: 'The mountain, the pictures and the trekker were made for this site. Everything below was made by other people. Thank you.',
+    text: 'The mountain, its pictures and the trekker were made for this site. The pictures of client and company work belong to their owners. Everything below was made by other people. Thank you.',
     privacy: 'Privacy',
-    privacyText: 'Vercel Web Analytics counts visits to this site without cookies. Your checkpoint and sound volumes are saved only in your own browser.',
+    privacyText: 'Visits to this site are counted without cookies or names. Your checkpoint and sound volumes are saved only in your own browser.',
+  },
+
+  privacyPage: {
+    title: 'Gaurav Thapa | Privacy',
+    description: 'What this site collects about a visit, why, and when it is deleted.',
+    heading: 'Privacy',
+    link: 'Read the privacy note',
+    text: 'I count visits to learn which links bring people here and what they look at. I do not try to find out who you are.',
+    sections: [
+      { title: 'What is saved', points: [
+        'The pages you open, and clicks on projects, resume, GitHub, LinkedIn and contact links',
+        'The site or app you came from, such as Instagram or LinkedIn',
+        'Your type of device, your browser and your country',
+        'A random number for the visit, which your browser forgets when you close the tab',
+        'A code made from your IP address and browser details. It changes every day, and the originals are never saved.',
+      ] },
+      { title: 'What is not', points: [
+        'No tracking cookies, no names or usernames from other apps, and no following you to other sites',
+      ] },
+      { title: 'How long', points: [
+        'Visit records are deleted automatically within 90 days',
+      ] },
+      { title: 'If you say hi', points: [
+        'The name and message you send come to me, with the date. They are stored apart from visit records, are not linked to them, and stay until I delete them.',
+      ] },
+      { title: 'Who handles it', points: [
+        'The site runs on Vercel, whose Web Analytics also counts visits without cookies. Records are stored with Upstash.',
+      ] },
+    ],
+    question: 'Questions, or want something deleted? Email me at',
+  },
+
+  hi: {
+    title: 'Say hi',
+    text: 'Optional. What you type here is sent to me, and is not linked to your visit.',
+    name: 'Name or Instagram handle',
+    message: 'Message (optional)',
+    send: 'Send',
+    sending: 'Sending...',
+    sent: 'Sent. Thank you for saying hi.',
+    failed: 'That did not send. Please try again, or email me.',
+    tooMany: 'That is enough for now. Please try again in an hour, or email me.',
+    dismiss: 'Hide the say hi box',
   },
 
   // The joke is the approved one from CLAUDE.md

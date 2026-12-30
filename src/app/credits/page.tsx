@@ -37,10 +37,21 @@ const GROUPS: [string, Row[]][] = [
     ["Partiels_Wind_Mountain_Drome", "Wind", "Partiels", "https://freesound.org/people/Partiels/sounds/688899/", "CC0"],
     ["A flag flapping in the wind, Assem Souk", "Prayer flags", "felix.blume", "https://freesound.org/people/felix.blume/sounds/154794/", "CC0"],
   ]],
+  ["Sky and ground", [
+    ["Kloppenheim 06 (Pure Sky)", "The sky in the game and its light", "Greg Zaal, sky edits by Jarod Guest, Poly Haven", "https://polyhaven.com/a/kloppenheim_06_puresky", "CC0"],
+    ["Rock Face 03", "Cliffs, boulders and far peaks. Changed: evened out and made smaller", "Dario Barresi, Rico Cilliers, Poly Haven", "https://polyhaven.com/a/rock_face_03", "CC0"],
+    ["Rocky Trail", "The path. Changed: evened out and made smaller", "Amal Kumar, Poly Haven", "https://polyhaven.com/a/rocky_trail", "CC0"],
+    ["Sparse Grass", "Ground under the grass. Changed: evened out and made smaller", "Amal Kumar, Poly Haven", "https://polyhaven.com/a/sparse_grass", "CC0"],
+    ["Weathered Planks", "Wood of houses and bridge. Changed: made smaller", "Dimitrios Savva, Dario Barresi, Poly Haven", "https://polyhaven.com/a/weathered_planks", "CC0"],
+    ["Medieval Red Brick", "Brick walls. Changed: made smaller", "Rob Tuytel, Poly Haven", "https://polyhaven.com/a/medieval_red_brick", "CC0"],
+    ["White Rough Plaster", "Whitewashed walls. Changed: made smaller", "Rob Tuytel, Poly Haven", "https://polyhaven.com/a/white_rough_plaster", "CC0"],
+    ["Clay Roof Tiles 03", "Roofs. Changed: made smaller", "Amal Kumar, Poly Haven", "https://polyhaven.com/a/clay_roof_tiles_03", "CC0"],
+    ["Castle Wall Slates", "Dry stone walls and bridge pillars. Changed: made smaller", "Rob Tuytel, Poly Haven", "https://polyhaven.com/a/castle_wall_slates", "CC0"],
+    ["Snow 010 A", "Snow. Changed: made smaller", "Lennart Demes, ambientCG", "https://ambientcg.com/view?id=Snow010A", "CC0"],
+  ]],
   ["Fonts and icons", [
-    ["Bricolage Grotesque", "All text", "Mathieu Triay", "https://fonts.google.com/specimen/Bricolage+Grotesque", "SIL Open Font License 1.1"],
+    ["Hanken Grotesk", "All text", "Alfredo Marco Pradil, Hanken Design Co.", "https://fonts.google.com/specimen/Hanken+Grotesk", "SIL Open Font License 1.1"],
     ["JetBrains Mono", "Trace panel at the bridge", "JetBrains", "https://fonts.google.com/specimen/JetBrains+Mono", "SIL Open Font License 1.1"],
-    ["IM Fell English", "The old leaves at each stop", "Igino Marini", "https://fonts.google.com/specimen/IM+Fell+English", "SIL Open Font License 1.1"],
     ["Figtree", "The resume PDF", "Erik Kennedy", "https://fonts.google.com/specimen/Figtree", "SIL Open Font License 1.1"],
     ["Lucide", "Icons", "Lucide contributors", "https://lucide.dev", "ISC"],
     ["Font Awesome 6 brand icons", "GitHub and LinkedIn logos, which belong to their owners", "Fonticons, Inc.", "https://fontawesome.com", "CC BY 4.0"],
@@ -76,7 +87,7 @@ export default function Credits() {
         ))}
         <section className={GRID}>
           <h2 className="mb-5 text-2xl font-extrabold tracking-tight">{copy.privacy}</h2>
-          <p>{copy.privacyText}</p>
+          <p>{copy.privacyText} <Link href="/privacy" className={LINK}>{profile.privacyPage.link}</Link></p>
         </section>
       </main>
     </div>

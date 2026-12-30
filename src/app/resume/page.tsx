@@ -1,39 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Download, Mail } from "lucide-react";
-import { FaGithub, FaLinkedin } from "react-icons/fa6";
+import { ArrowLeft, ArrowUpRight, Download } from "lucide-react";
 import { profile } from "@/content/profile";
+import ContactFooter, { Contacts, LINK } from "../_contact/ContactFooter";
 import wide from "../_start/wide.webp";
 
 const { contact, resumePage: copy } = profile;
 
 export const metadata: Metadata = { title: copy.title, description: copy.description };
-
-const LINK = "underline decoration-sun decoration-2 underline-offset-4 hover:decoration-4";
-
-function Paths() {
-  return (
-    <div className="flex flex-col gap-x-8 gap-y-5 sm:flex-row">
-      {[contact.hireMe, contact.startProject].map((path, i) => (
-        <div key={path.label} className="sm:max-w-56">
-          <a href={path.href} className={`btn block text-lg ${i ? "" : "btn-main"}`}>{path.label}</a>
-          <p className="mt-2 text-lilac">{path.text}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Contacts() {
-  return (
-    <ul className="flex flex-wrap gap-x-7 gap-y-3 font-medium">
-      <li><a className={`${LINK} inline-flex items-center gap-2`} href={`mailto:${contact.email}`}><Mail size={18} aria-hidden />{contact.email}</a></li>
-      <li><a className={`${LINK} inline-flex items-center gap-2`} href={contact.github}><FaGithub size={18} aria-hidden />GitHub</a></li>
-      <li><a className={`${LINK} inline-flex items-center gap-2`} href={contact.linkedin}><FaLinkedin size={18} aria-hidden />LinkedIn</a></li>
-    </ul>
-  );
-}
 
 function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
@@ -113,15 +88,7 @@ export default function Resume() {
         </div>
       </main>
 
-      <footer id="contact" className="bg-ink text-white">
-        <div className="mx-auto max-w-5xl px-6 py-16">
-          <h2 className="mb-2 text-4xl font-extrabold tracking-tight">{copy.contact}</h2>
-          <p className="mb-8 text-lg">{profile.availability}</p>
-          <Paths />
-          <div className="mt-10"><Contacts /></div>
-          <p className="mt-10"><Link href="/credits" className={LINK}>{profile.creditsPage.heading}</Link></p>
-        </div>
-      </footer>
+      <ContactFooter />
     </div>
   );
 }

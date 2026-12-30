@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { profile } from '../src/content/profile'
 
-const { start, contact } = profile
+const { start, contact, home } = profile
 const SIZES = [
   { width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1024, height: 768 },
   { width: 768, height: 1024 }, { width: 844, height: 390 }, { width: 390, height: 844 }, { width: 360, height: 560 },
@@ -27,8 +27,8 @@ test('first screen shows the approved copy at every size, with nothing cut off',
   await expect(page).toHaveTitle('Gaurav Thapa | Software Engineer')
   for (const size of SIZES) {
     await page.setViewportSize(size)
-    for (const text of [profile.name, start.title, start.lead, start.text, start.play, start.resume, start.contact]) {
-      const box = await page.getByText(text, { exact: true }).boundingBox()
+    for (const text of [profile.name, start.lead, start.work, start.play, home.nav.work, home.nav.resume, start.contact]) {
+      const box = await page.locator('.start').getByText(text, { exact: true }).boundingBox()
       const at = `${text} at ${size.width}x${size.height}`
       expect(box, at).not.toBeNull()
       expect(box!.x, at).toBeGreaterThanOrEqual(0)
@@ -44,9 +44,9 @@ test('stop labels never cover the text or each other', async ({ page }) => {
   for (const size of [{ width: 1280, height: 700 }, { width: 1440, height: 789 }, { width: 1440, height: 900 }, { width: 1536, height: 730 }, { width: 1920, height: 1080 }, { width: 2560, height: 1080 }]) {
     await page.setViewportSize(size)
     const hits = await page.evaluate(() => {
-      const boxes = [...document.querySelectorAll('.scene-pin > span, main > header > *, main > h1, main > p, main > div > a')]
+      const boxes = [...document.querySelectorAll('.scene-pin > span, .start nav > a, .start > h1, .start > p, .start > div > a')]
         .map((el) => { const r = document.createRange(); r.selectNodeContents(el); return { t: el.textContent, r: el.tagName === 'P' || el.tagName === 'H1' ? r.getBoundingClientRect() : el.getBoundingClientRect() } })
-      if (boxes.filter((b) => b.r.width).length < 12) return ['labels are missing']
+      if (boxes.filter((b) => b.r.width).length < 13) return ['labels are missing']
       return boxes.flatMap((a, i) => [
         ...(a.r.top < 0 || a.r.bottom > innerHeight || a.r.right > innerWidth ? [`${a.t} is cut off`] : []),
         ...boxes.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom).map((b) => `${a.t} / ${b.t}`),
@@ -59,7 +59,7 @@ test('stop labels never cover the text or each other', async ({ page }) => {
 test('the keyboard alone reaches the resume, contact and the way back', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  await tabTo(page, start.resume)
+  await tabTo(page, home.nav.resume)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL('/resume')
   await expect(page.getByRole('heading', { level: 1, name: profile.name })).toBeVisible()
@@ -68,12 +68,30 @@ test('the keyboard alone reaches the resume, contact and the way back', async ({
   await expect(page).toHaveURL('/')
   await tabTo(page, start.contact)
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL('/resume#contact')
+  await expect(page).toHaveURL('/#contact')
   await expect(page.getByRole('heading', { name: 'Contact' })).toBeInViewport()
+})
+
+test('the home page shows each piece of work with its picture and link', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: start.work }).click()
+  await expect(page.getByRole('heading', { name: home.work })).toBeInViewport()
+  for (const { title, alt, link } of profile.featured) {
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
+    const picture = page.getByAltText(alt!)
+    await picture.scrollIntoViewIfNeeded()
+    await expect.poll(() => picture.evaluate((el: HTMLImageElement) => el.naturalWidth), title).toBeGreaterThan(0)
+    if (link) await expect(page.getByRole('link', { name: link.label })).toHaveAttribute('href', link.href)
+  }
 })
 
 test.describe('with JavaScript off', () => {
   test.use({ javaScriptEnabled: false })
+  test('the home page still shows the work and both contact paths', async ({ page }) => {
+    await page.goto('/')
+    for (const { title } of profile.featured) await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
+    for (const path of [contact.hireMe, contact.startProject]) await expect(page.locator('#contact').getByRole('link', { name: path.label })).toHaveAttribute('href', path.href)
+  })
   test('start leads to the full resume and both contact paths', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('link', { name: start.play }).click()
@@ -94,13 +112,13 @@ test.describe('with JavaScript off', () => {
   })
 })
 
-test('reduced motion stops the scene and offers the resume first', async ({ page }) => {
+test('reduced motion stops the scene and offers the work first', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
   const top = async (name: string) => (await page.getByRole('link', { name }).boundingBox())!.y
-  expect(await top(start.resume)).toBeLessThan(await top(start.play))
+  expect(await top(start.work)).toBeLessThan(await top(start.play))
 })
 
 test('every page has its own title, description and share picture', async ({ page, request }) => {

@@ -6,9 +6,11 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { useGame } from '../../state/store'
 import { trekker } from '../../state/trekker'
-import { COLOURS, alive, box, flagRope, merge, part } from '../../world/build'
+import { phone } from '../../state/quality'
+import { COLOURS, GLOW, ROPE, alive, box, flagRope, merge, part, stone as pebble } from '../../world/build'
 import { hash, height } from '../../world/terrain'
 import Prop from '../../world/Prop'
+import { KIND } from '../../world/surface'
 import { SUMMIT } from '../../world/trail'
 
 const { stone, wood, gold, roof } = COLOURS
@@ -22,23 +24,36 @@ const ROPES = [62, 111, 160, 209, 258, 307].map((degrees) => {
   const a = (degrees * Math.PI) / 180, x = SUMMIT.x + Math.cos(a) * 8.5, z = SUMMIT.z + Math.sin(a) * 8.5
   return new THREE.Vector3(x, height(x, z) + 0.9, z)
 })
-const buildRopes = () => ROPES.map((end) => flagRope(new THREE.Vector3(SUMMIT.x, SUMMIT.y + 6.8, SUMMIT.z), end, 13, 1, 0.72))
+const buildRopes = () => ROPES.flatMap((end, i) => flagRope(ROPE.summit + i, new THREE.Vector3(SUMMIT.x, SUMMIT.y + 6.8, SUMMIT.z), end, 13, 1, 0.78))
+
+/** Flat stones laid ring on ring, each ring a little further in. A dark core keeps daylight out of the gaps. */
+function cairn() {
+  const big = phone() ? 0.44 : 0.33, high = phone() ? 0.42 : 0.32, pile = [part(new THREE.CylinderGeometry(0.35, 1.25, 1.9, 7), '#8f8a82', { at: [0, 0.35, 0] })]
+  for (let ring = 0, y = -0.35; y < 1.45; ring++, y += high) {
+    const r = 1.52 - (y + 0.35) * 0.62, many = Math.round((r * Math.PI * 2) / (big * 1.72))
+    for (let i = 0; i < many; i++) {
+      const own = ring * 31 + i, a = ((i + ring * 0.5 + (hash(own, 71) - 0.5) * 0.35) / many) * Math.PI * 2, s = big * (0.85 + hash(own, 72) * 0.45)
+      pile.push(part(pebble(s, own % 9, 1), ['#a39b90', '#8f8a82', '#aea69c'][own % 3], { at: [Math.cos(a) * r, y + (hash(own, 73) - 0.5) * 0.09, Math.sin(a) * r], turn: [(hash(own, 74) - 0.5) * 0.3, -a, (hash(own, 75) - 0.5) * 0.3], size: [0.95, 0.62, 1.15], of: 'stone' }))
+    }
+  }
+  return pile
+}
+/** How far below the bell's beam the ground is, under a point of its frame: `x` along the beam, `z` across it. */
+const footing = (x: number, z = 0) => HANG.y - height(HANG.x + Math.cos(BELL.turn) * x + Math.sin(BELL.turn) * z, HANG.z - Math.sin(BELL.turn) * x + Math.cos(BELL.turn) * z)
 
 function buildStill() {
   const at = (x: number, y: number, z: number): [number, number, number] => [SUMMIT.x + x, SUMMIT.y + y, SUMMIT.z + z]
   return merge([
-    part(new THREE.CylinderGeometry(1.2, 1.7, 1.2, 8), '#9b8790', { at: at(0, 0, 0) }),
-    part(new THREE.CylinderGeometry(0.8, 1.2, 0.7, 8), '#b7a3a6', { at: at(0, 0.95, 0) }),
-    ...Array.from({ length: 9 }, (_, i) => part(new THREE.DodecahedronGeometry(0.26 + hash(i, 71) * 0.2, 0), i % 2 ? stone : '#b7a3a6', { at: at(Math.cos(i * 0.7) * 1.75, -0.2, Math.sin(i * 0.7) * 1.75), turn: [i, i * 2, 0] })),
+    ...cairn().map((p) => p.translate(SUMMIT.x, SUMMIT.y, SUMMIT.z)),
     part(new THREE.CylinderGeometry(0.09, 0.12, 6.4, 6), TIMBER, { at: at(0, 3.8, 0) }),
     part(new THREE.CylinderGeometry(0.12, 0.16, 0.3, 6), gold, { at: at(0, 6.95, 0) }),
-    part(new THREE.OctahedronGeometry(0.55), [9, 6.6, 3], { at: at(0, 7.8, 0) }),
-    ...ROPES.flatMap(({ x, y, z }) => [part(new THREE.CylinderGeometry(0.06, 0.09, 1.5, 5), TIMBER, { at: [x, y - 0.6, z] }), part(new THREE.DodecahedronGeometry(0.3, 0), stone, { at: [x, y - 0.95, z] })]),
+    part(new THREE.OctahedronGeometry(0.55), GLOW.marker, { at: at(0, 7.8, 0) }),
+    ...ROPES.flatMap(({ x, y, z }) => [part(new THREE.CylinderGeometry(0.06, 0.09, 1.5, 5), TIMBER, { at: [x, y - 0.6, z] }), part(pebble(0.34, 3), stone, { at: [x, y - 0.95, z] })]),
     merge([
       ...[-0.85, 0.85].flatMap((k) => [
-        part(new THREE.CylinderGeometry(0.09, 0.12, 3.4, 6), TIMBER, { at: [k, -0.8, 0] }),
+        part(new THREE.CylinderGeometry(0.09, 0.12, footing(k) + 1.3, 7), TIMBER, { at: [k, 0.9 - (footing(k) + 1.3) / 2, 0] }),
         part(box(0.1, 0.55, 0.1), wood, { at: [k * 0.76, 0.55, 0], turn: [0, 0, k * 0.9] }),
-        part(new THREE.DodecahedronGeometry(0.27, 0), stone, { at: [k, -2.2, 0.1] }),
+        ...[0, 1, 2, 3].map((i) => [i, k + Math.cos(i * 1.7) * 0.26, Math.sin(i * 1.7) * 0.26]).map(([i, x, z]) => part(pebble(0.22 + hash(i, k) * 0.1, i + 2, 1), stone, { at: [x, 0.03 - footing(x, z), z], turn: [i, i * 2, 0], size: [1, 0.7, 1] })),
       ]),
       part(box(2.5, 0.18, 0.22), wood, { at: [0, 0.86, 0] }),
       part(new THREE.CylinderGeometry(0.06, 0.5, 0.34, 4).rotateY(Math.PI / 4), roof, { at: [0, 1.12, 0], size: [3.6, 1, 1] }),
@@ -56,12 +71,12 @@ const buildBell = () => merge([
 ])
 
 const unfurl = { value: 0 } // seconds since the bell first rang
-const bronze = (material: THREE.Material | null) => alive(material)
+const bronze = (material: THREE.Material | null) => alive(material, undefined, [KIND.metal, KIND.tile, KIND.woodY])
 const furls = (material: THREE.Material | null) => alive(material, unfurl)
 
 function Flags() {
   const rung = useGame((s) => s.bell !== 'quiet')
-  const { flags, bell } = useMemo(() => ({ flags: merge(buildRopes().flatMap(({ rope, flags }) => [rope, ...flags])), bell: buildBell() }), [])
+  const { flags, bell } = useMemo(() => ({ flags: merge(buildRopes()), bell: buildBell() }), [])
   const swing = useRef<THREE.Mesh>(null)
   const small = useRef<THREE.Group>(null)
   const since = useRef(99)
@@ -80,7 +95,7 @@ function Flags() {
   })
   return (
     <group ref={small}>
-      <mesh geometry={flags} castShadow={rung} receiveShadow><meshStandardMaterial ref={furls} vertexColors /></mesh>
+      <mesh geometry={flags} castShadow={rung} receiveShadow><meshLambertMaterial ref={furls} vertexColors /></mesh>
       <mesh ref={swing} geometry={bell} position={HANG} castShadow><meshStandardMaterial ref={bronze} vertexColors emissive="#c77a10" emissiveIntensity={0.15} /></mesh>
     </group>
   )

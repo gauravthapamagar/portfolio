@@ -3,11 +3,11 @@
 /** 0 low, 1 medium, 2 high. */
 export type Quality = 0 | 1 | 2
 
-/** `dpr`: most pixels per screen pixel, on a laptop and on a phone. `shadows`: size of the shadow picture, 0 for none. `reach`: how far shadows go, in metres each way, on a laptop and on a phone. `smooth`: edge smoothing samples. */
+/** `dpr`: most pixels per screen pixel, on a laptop and on a phone. `shadows`: size of the shadow picture, 0 for none. `reach`: how far shadows go, in metres each way, on a laptop and on a phone. `trees`: how far trees have real branches, further ones are flat pictures. `smooth`: edge smoothing samples. `deep`: contact shadows and sun shafts, on a laptop and on a phone. */
 export const LEVELS = [
-  { dpr: [1, 1], shadows: 0, reach: [0, 0], smooth: 0 },
-  { dpr: [1, 1.25], shadows: 1024, reach: [16, 16], smooth: 2 },
-  { dpr: [1.5, 1.5], shadows: 2048, reach: [22, 16], smooth: 4 },
+  { dpr: [1, 1], shadows: 0, reach: [0, 0], trees: [9, 6], smooth: 0, deep: [false, false] },
+  { dpr: [1, 1.25], shadows: 1024, reach: [16, 16], trees: [11, 8], smooth: 2, deep: [false, false] },
+  { dpr: [1.5, 1.5], shadows: 2048, reach: [22, 16], trees: [14, 9], smooth: 4, deep: [true, false] },
 ] as const
 
 /** Touch screens get simpler shapes at every level: fewer sides, less grass. */

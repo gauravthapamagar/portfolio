@@ -5,11 +5,11 @@
 @custom-variant short (@media (max-height: 500px) and (min-width: 640px));
 
 @theme {
-  --font-sans: var(--font-bricolage), sans-serif;
+  --font-sans: var(--font-hanken), sans-serif;
   --font-mono: var(--font-jetbrains), monospace;
-  --color-ink: #2a2340;
-  --color-muted: #5b5273;
-  --color-lilac: #dcd3ee;
+  --color-ink: #1e2a40;
+  --color-muted: #4d5a6f;
+  --color-frost: #d3deec;
   --color-sun: #ffc62e;
   --color-reply: #6fe3f2;
   --color-dirt: #e4b98a;
@@ -34,19 +34,19 @@
     transition: transform 0.15s, box-shadow 0.15s;
   }
   .btn-main { background: var(--color-sun); }
-  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgb(42 35 64 / 0.35); }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgb(30 42 64 / 0.35); }
   .btn:active { transform: none; box-shadow: none; }
   .btn:focus-visible { outline-color: #fff; }
 
   /* Start screen type. 1em is 16px on a 1440x900 window and shrinks with smaller ones. */
   .start { font-size: clamp(0.82rem, min(1.11vw, 1.86svh), 1rem); }
   /* One shade behind the text, a small one behind Contact */
-  .start-shade { background: radial-gradient(26rem 12rem at 100% 0, rgb(58 28 84 / 0.8), rgb(58 28 84 / 0.55) 50%, transparent), linear-gradient(100deg, rgb(58 28 84 / 0.86), rgb(58 28 84 / 0.76) 27%, transparent 50%); }
+  .start-shade { background: radial-gradient(46rem 17rem at 100% 0, rgb(22 36 58 / 0.76), rgb(22 36 58 / 0.68) 55%, transparent), linear-gradient(100deg, rgb(22 36 58 / 0.82), rgb(22 36 58 / 0.72) 32%, rgb(22 36 58 / 0.52) 43%, transparent 58%); }
 
   /* The still. The frame always covers the window, and everything on it is placed in % of the frame. */
-  .scene { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #6b4a86; }
+  .scene { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #5c7591; }
   .scene-frame {
-    --w: max(100cqw, 222.23cqh);
+    --w: max(100cqw, 222.23cqh, 222.23svh); /* svh: the home page shows a little less than a full window, at the same size */
     position: absolute;
     top: 0;
     left: calc(-1 * min(0.1 * var(--w), var(--w) - 100cqw));
@@ -71,16 +71,6 @@
     background: radial-gradient(rgb(255 214 130 / 0.95), rgb(255 184 77 / 0.35) 35%, transparent 70%);
     animation: glow 2.6s ease-in-out infinite alternate;
   }
-  .scene-smoke {
-    position: absolute;
-    width: 0.9%;
-    aspect-ratio: 1;
-    --blow: -180%;
-    background: #f3dcd8;
-    clip-path: polygon(28% 4%, 74% 0, 100% 38%, 86% 84%, 42% 100%, 4% 70%, 0 30%);
-    opacity: 0;
-    animation: smoke 6s linear infinite;
-  }
   .scene-trail {
     position: absolute;
     height: calc(var(--w) * 0.0035);
@@ -96,76 +86,29 @@
   /* Pins only where they cannot cover the text */
   @media (max-width: 1279px), (max-height: 699px), (max-aspect-ratio: 3/2) {
     .scene-pins { display: none; }
-    .start-shade { background: radial-gradient(26rem 12rem at 100% 0, rgb(58 28 84 / 0.8), rgb(58 28 84 / 0.55) 50%, transparent), linear-gradient(100deg, rgb(58 28 84 / 0.88), rgb(58 28 84 / 0.76) 42%, transparent 72%); }
+    .start-shade { background: radial-gradient(46rem 17rem at 100% 0, rgb(22 36 58 / 0.76), rgb(22 36 58 / 0.68) 55%, transparent), linear-gradient(100deg, rgb(22 36 58 / 0.88), rgb(22 36 58 / 0.8) 50%, rgb(22 36 58 / 0.62) 64%, transparent 88%); }
   }
 
   @media (max-aspect-ratio: 1/1) {
     .start { font-size: 1rem; }
-    .start-shade { background: linear-gradient(rgb(58 28 84 / 0.88), rgb(58 28 84 / 0.6) 38%, transparent 58%); }
+    .start-shade { background: linear-gradient(rgb(22 36 58 / 0.86), rgb(22 36 58 / 0.72) 42%, transparent 62%); }
     /* The summit is 27.7% down the picture. On short phones, move it below the text. */
     .scene-frame { --w: max(100cqw, 75.01cqh); left: calc((100cqw - var(--w)) / 2); top: max(0px, 15.75rem - 0.369 * var(--w)); aspect-ratio: 3 / 4; }
-    .scene { background: #565a9f; }
+    .scene { background: #c8dae8; } /* the sky at the top of the picture */
     .scene-wide { display: none; }
     .scene-phone { display: block; }
     .scene-lamp { width: 3%; }
     .scene-trail { height: calc(var(--w) * 0.0075); margin-top: calc(var(--w) * -0.00375); }
-    .scene-smoke { width: 1.6%; --blow: 180%; }
-  }
-
-  /* The old leaves. The stains, fibres and wood grain are drawn by the browser, not downloaded. */
-  .leaf, .leaf-bundle {
-    background:
-      url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27520%27%20height%3D%27520%27%3E%3Cfilter%20id%3D%27n%27%20x%3D%270%27%20y%3D%270%27%20width%3D%27100%25%27%20height%3D%27100%25%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.012%27%20numOctaves%3D%274%27%20seed%3D%277%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200.33%20%200%200%200%200%200.17%20%200%200%200%200%200.05%20%200%200%200%202.6%20-1.12%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url(%23n)%27%2F%3E%3C%2Fsvg%3E"),
-      url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27300%27%20height%3D%27300%27%3E%3Cfilter%20id%3D%27n%27%20x%3D%270%27%20y%3D%270%27%20width%3D%27100%25%27%20height%3D%27100%25%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.7%200.09%27%20numOctaves%3D%272%27%20seed%3D%277%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200.36%20%200%200%200%200%200.21%20%200%200%200%200%200.09%20%200%200%200%200.9%20-0.3%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url(%23n)%27%2F%3E%3C%2Fsvg%3E"),
-      radial-gradient(ellipse at 50% 45%, #f0d9a8 20%, #dfbd82 70%, #b98a4e);
-  }
-  .leaf { padding: 1.9rem 2.2rem 1.5rem; box-shadow: inset 0 0 46px rgb(84 44 12 / 0.6), inset 0 0 9px rgb(50 22 5 / 0.65); max-height: calc(100dvh - 5rem); display: flex; flex-direction: column; }
-  .leaf-page { position: relative; margin: 0 1.1rem; filter: drop-shadow(0 14px 16px rgb(10 4 2 / 0.55)); }
-  .leaf-rule { border-block: 5px double #a3392b; padding: 1.3rem 0.4rem; min-height: 0; overflow-y: auto; } /* only the words scroll, so the buttons are always in sight */
-  .leaf-hole { width: 2.9rem; aspect-ratio: 1; border-radius: 50%; border: 5px double #a3392b; background: radial-gradient(#2a1512 0 21%, #7d5a30 24%, transparent 32%); }
-  .leaf-ink path { stroke-dasharray: 1; }
-  .leaf-board {
-    position: relative; z-index: 1; height: 1.7rem; border-radius: 0.3rem;
-    background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27400%27%20height%3D%27400%27%3E%3Cfilter%20id%3D%27n%27%20x%3D%270%27%20y%3D%270%27%20width%3D%27100%25%27%20height%3D%27100%25%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.008%200.32%27%20numOctaves%3D%273%27%20seed%3D%277%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200.09%20%200%200%200%200%200.03%20%200%200%200%200%200.02%20%200%200%200%202.4%20-0.9%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url(%23n)%27%2F%3E%3C%2Fsvg%3E"), linear-gradient(#94532d, #6b331b 45%, #3d190d);
-    box-shadow: 0 8px 14px rgb(10 4 2 / 0.5), inset 0 1px 0 rgb(255 205 150 / 0.4), inset 0 0 0 3px rgb(212 160 58 / 0.28);
-  }
-  .leaf-stamp { min-height: 2.75rem; border-radius: 0.2rem; background: #8f2419; padding: 0.3rem 1.2rem; color: #fbecd0; box-shadow: inset 0 0 0 2px #8f2419, inset 0 0 0 3px rgb(251 236 208 / 0.55); }
-  .leaf-stamp:hover { background: #a63123; }
-  .leaf :focus-visible { outline-color: #2c1a10; }
-  .leaf-bundle {
-    position: absolute; bottom: 1.5rem; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 0.9rem;
-    padding: 0.7rem 1.5rem 0.7rem 0.9rem; color: #2c1a10; border-block: 7px solid #5e2c17; border-radius: 0.25rem;
-    box-shadow: 0 10px 22px rgb(20 8 4 / 0.5), inset 0 0 22px rgb(84 44 12 / 0.5); animation: found 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; transition: transform 0.15s;
-  }
-  .leaf-bundle:hover { transform: translateY(-3px); }
-  .leaf-bundle-again { padding: 0.35rem 1.1rem; border-block-width: 4px; }
-  @media (max-width: 639px) {
-    .leaf-bundle { left: 1rem; translate: none; padding: 0.5rem 0.9rem 0.5rem 0.6rem; gap: 0.6rem; }
-    .leaf { padding: 1.3rem 1.1rem 1rem; }
-    .leaf-page { margin: 0 0.4rem; }
-    .leaf-rule { padding: 0.8rem 0.1rem; }
-  }
-  @media (max-width: 639px) and (pointer: coarse) { .leaf-bundle { left: auto; right: 1rem; bottom: 7rem; max-width: max(10rem, 100vw - 10.5rem); } } /* above Jump, clear of the joystick and of the trail ahead, where people tap */
-  @media (max-height: 480px) {
-    .leaf { padding: 0.9rem 1.8rem 0.8rem; }
-    .leaf-rule { padding: 0.5rem 0.2rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .leaf-bundle { animation: none; transition: none; }
     .scene i { animation: none; }
     .btn { transition: none; }
     .btn:hover { transform: none; }
   }
 }
 
-@keyframes found { from { opacity: 0; transform: translateY(5rem) rotate(-4deg); } }
 @keyframes drift { from { transform: translateX(-2%); } to { transform: translateX(2.5%); } }
 @keyframes wave { to { transform: translateY(-100%); } }
 @keyframes climb { 0%, 100% { opacity: 0; } 3%, 72% { opacity: 1; } 80% { opacity: 0; } }
 @keyframes glow { from { opacity: 0.1; } to { opacity: 1; } }
-@keyframes smoke {
-  0% { opacity: 0; transform: scale(0.5); }
-  15% { opacity: 0.8; }
-  100% { opacity: 0; transform: translate(var(--blow), -520%) scale(2.2) rotate(70deg); }
-}

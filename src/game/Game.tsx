@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing'
 import { Physics, useRapier } from '@react-three/rapier'
-import { ToneMappingMode } from 'postprocessing'
+import { ToneMappingMode, type BloomEffect, type EffectComposer as Composer } from 'postprocessing'
 import { profile } from '@/content/profile'
 import Listener from './audio/Listener'
 import Player from './player/Player'
@@ -16,9 +16,9 @@ import { loadCheckpoint, useGame } from './state/store'
 import { newPayment } from './stops/bridge/payment'
 import Hud from './ui/Hud'
 import { stats } from './ui/stats'
-import { wind } from './world/surface'
 import { groundAt } from './world/terrain'
-import { tapTarget } from './world/trail'
+import { TRAIL_LENGTH, tapTarget, trailAt } from './world/trail'
+import Finish from './world/Finish'
 import World from './world/World'
 
 /**
@@ -87,19 +87,40 @@ function Pace() {
   return null
 }
 
-/** Prepares every material side by side before the first frame. Otherwise the first frame does it one at a time and freezes. */
+/** Prepares every material side by side before the first frame. Otherwise the first frame does it one at a time and freezes.
+ * Then draws everything once, unseen: the graphics card finishes a shader only when it first draws with it, which held a frame in the first run. */
 function Warm({ onDone }: { onDone: (warm: boolean) => void }) {
   const { gl, scene, camera } = useThree()
   useEffect(() => {
     let left = false
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) // materials differ by what they draw into, and the game draws into EffectComposer
     gl.setRenderTarget(target)
-    const done = () => { if (!left) onDone(true) }
+    const done = () => {
+      if (left) return
+      const skipped: THREE.Object3D[] = []
+      scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; skipped.push(o) } })
+      gl.setRenderTarget(target)
+      gl.render(scene, camera)
+      gl.setRenderTarget(null)
+      gl.info.reset()
+      for (const o of skipped) o.frustumCulled = true
+      onDone(true)
+    }
     gl.compileAsync(scene, camera).then(done, done)
     gl.setRenderTarget(null)
     return () => { left = true; target.dispose() }
   }, [gl, scene, camera, onDone])
   return null
+}
+
+/** Nobody reads the depth after the scene is drawn, so it is never copied out. */
+const shallow = (composer: Composer | null) => { if (composer) composer.inputBuffer.resolveDepthBuffer = false }
+/** Glow is soft anyway, so it is worked out on a picture half as wide and half as high. */
+function half(bloom: BloomEffect | null) {
+  if (!bloom) return
+  bloom.luminancePass.resolution.scale = 0.5
+  const blur = bloom.mipmapBlurPass, full = blur.setSize.bind(blur)
+  blur.setSize = (width, height) => full(width >> 1, height >> 1)
 }
 
 const watchTab = (changed: () => void) => {
@@ -126,15 +147,16 @@ function LostContext({ onFail }: { onFail: () => void }) {
 }
 
 // Set before the first render, so the trekker starts at the saved checkpoint
-const begin = () => { const checkpoint = loadCheckpoint(); useGame.setState({ quality: pinned(location.search) ?? newPace(phone()).quality, near: nearAt(CHECKPOINTS[checkpoint]), ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, map: false, bell: 'quiet', atBell: false, atLeaf: null, reading: false, checkpoint }) }
+const begin = () => { const checkpoint = loadCheckpoint(); useGame.setState({ quality: pinned(location.search) ?? newPace(phone()).quality, near: nearAt(CHECKPOINTS[checkpoint]), ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, map: false, bell: 'quiet', atBell: false, atStop: null, acting: null, reading: false, checkpoint }) }
 
 export default function Game({ onLeave, onFail, onReady }: { onLeave: () => void; onFail: () => void; onReady: () => void }) {
   useState(begin)
   const ready = useGame((s) => s.ready)
   const paused = useGame((s) => s.paused)
-  const { dpr, smooth } = LEVELS[useGame((s) => s.quality)]
+  const { dpr, smooth, deep } = LEVELS[useGame((s) => s.quality)]
   const [warm, setWarm] = useState(false)
   const shown = useSyncExternalStore(watchTab, () => !document.hidden)
+  const deeper = deep[Number(phone())]
   useKeys()
   useEffect(() => { if (ready) onReady() }, [ready, onReady])
   return (
@@ -142,7 +164,7 @@ export default function Game({ onLeave, onFail, onReady }: { onLeave: () => void
       <div className="absolute inset-0 touch-none" role="img" aria-label={profile.game.canvas}>
         <Canvas shadows="percentage" dpr={[1, dpr[Number(phone())]]} frameloop={warm && shown ? 'always' : 'never'} camera={{ fov: 50, near: 0.2, far: 700 }} onCreated={({ gl, get }) => {
           gl.info.autoReset = false
-          if (process.env.NEXT_PUBLIC_TEST === '1') Object.assign(window, { __still: { get, useGame, LEVELS, wind } }) // for scripts/stills.mjs
+          if (process.env.NEXT_PUBLIC_TEST === '1') Object.assign(window, { __still: { get, useGame, LEVELS, trailAt, TRAIL_LENGTH } }) // for scripts/stills.mjs
         }} gl={{ toneMappingExposure: 0.9, powerPreference: 'high-performance' }}>
           <Counter />
           <LostContext onFail={onFail} />
@@ -159,8 +181,9 @@ export default function Game({ onLeave, onFail, onReady }: { onLeave: () => void
             <Warm onDone={setWarm} />
           </Suspense>
           {/* Only lamps, windows and checkpoints are brighter than the threshold */}
-          <EffectComposer multisampling={smooth}>
-            <Bloom mipmapBlur luminanceThreshold={2} luminanceSmoothing={0.3} intensity={0.9} radius={0.68} levels={4} />
+          <EffectComposer ref={shallow} multisampling={smooth}>
+            <Finish key={Number(deeper)} deep={deeper} />
+            <Bloom ref={half} mipmapBlur luminanceThreshold={2} luminanceSmoothing={0.3} intensity={0.55} radius={0.68} levels={3} />
             <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
           </EffectComposer>
         </Canvas>

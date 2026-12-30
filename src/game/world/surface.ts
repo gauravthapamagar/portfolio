@@ -1,13 +1,17 @@
-// What things are made of. One small noise picture, made at start-up, gives every surface its grain, so nothing extra is downloaded.
+// What things are made of. Wood, brick, plaster, tiles and stone come from photos (scripts/ground.mjs). One small noise picture, made at start-up, wears them down and gives everything else its grain.
 import * as THREE from 'three'
+import { SUN, vec } from './air'
 import { hash } from './terrain'
 
 /** Written on every corner as `kind`. The three woods differ in the way their grain runs. */
-export const KIND = { plain: 0, woodX: 1, woodY: 2, woodZ: 3, brick: 4, tile: 5, stone: 6, plaster: 7, cloth: 8, metal: 9, skin: 10, dhaka: 11, leather: 12, needles: 13, petals: 14, peak: 15, water: 16, paper: 17 }
+export const KIND = { plain: 0, woodX: 1, woodY: 2, woodZ: 3, brick: 4, tile: 5, stone: 6, plaster: 7, cloth: 8, metal: 9, skin: 10, dhaka: 11, leather: 12, wall: 13, flag: 14, room: 15, rope: 16, paper: 17 }
 export type Kind = Exclude<keyof typeof KIND, 'woodX' | 'woodY' | 'woodZ'> | 'wood'
 
 /** Seconds, for everything that sways, flows or flickers. */
 export const wind = { value: 0 }
+
+/** `photo`: colours of rock, earth, meadow, wood, brick, plaster, tiles and dry stone wall, each 0.18 bright on average. `relief`: the same with snow after meadow, with the slope in red and green, height in blue and roughness in alpha. ground.ts fills them. */
+export const photos = { photo: { value: null as THREE.Texture | null }, relief: { value: null as THREE.Texture | null } }
 
 const SIDE = 128
 /** Red: soft clouds. Green: fine grain. Blue: cracks between cells. Alpha: clouds again, elsewhere. Repeats without a seam. */
@@ -59,60 +63,102 @@ export const BUMPS = /* glsl */ `
     vec2 rise = vec2(dFdx(high), dFdy(high));
     normal = normalize(abs(area) * normal - sign(area) * (rise.x * r1 + rise.y * r2)); }`
 
-/** Matte materials skip the reflected sky, so they get its colours here: warm from the horizon below, violet from above. */
-export const SKYLIGHT = '#include <emissivemap_fragment>\n#ifdef LAMBERT\ntotalEmissiveRadiance += diffuseColor.rgb * mix(vec3(.5, .25, .17), vec3(.21, .15, .21), .5 + .5 * dot(normal, viewMatrix[1].xyz));\n#endif'
+/** On the trekker, where two sides of the grain meet, a jump is not a ridge. */
+const STEADY = 'rise *= min(1., 1.5 * length(across) / (length(rise) + 1e-7));'
+
+/** Matte materials skip the reflected sky, so they get its colours here: light thrown back by the clouds from below, blue from above. */
+export const skylight = (normal: string) => `mix(vec3(.17, .15, .13), vec3(.19, .225, .285), .5 + .5 * dot(${normal}, viewMatrix[1].xyz))`
+export const SKYLIGHT = `#include <emissivemap_fragment>\n#ifdef LAMBERT\ntotalEmissiveRadiance += diffuseColor.rgb * ${skylight('normal')};\n#endif`
 
 const PAINT = /* glsl */ `
   int k = int(vKind + .5);
   vec3 face = normalize(vFace), tone = diffuseColor.rgb;
-  float away = length(vViewPosition), close = 1. - smoothstep(9., 40., away);
+  vec2 lean = vec2(0.), laid = vLay;
+  float away = length(vViewPosition), close = 1. - smoothstep(5., 24., away);
   bool lit = max(vColor.r, max(vColor.g, vColor.b)) > 1.5;
-  vec2 flat2 = lay(vAt, face), wall = vec2(dot(vAt.xz, normalize(vec2(-face.z, face.x) + 1e-5)), vAt.y / max(.35, length(face.xz)));
-  if (abs(face.y) > .95) wall = vAt.xz;
-  vec2 first = flat2 * .45, second = flat2 * 2.3;
-  if (k >= 1 && k <= 3) { vec3 p = vAt * 1.6; p[k - 1] *= .06; first = lay(p, face); second = first * 3.7; }
-  else if (k == 13) { float turn = atan(vAt.z, vAt.x); first = vec2(turn * 1.6, vEdge * .35 + vAt.y * .1); second = vec2(turn * 5., vEdge * .9); }
-  else if (k == 15) { first = lay(vAt, face) * .02; second = first * 4.3; }
-  else if (k == 16) { first = vAt.xz * .16 + vec2(0., -wind * .09); second = vAt.xz * .5 + vec2(.02, -wind * .22); }
-  vec4 a = texture2D(grain, first), b = texture2D(grain, second);
-  if (k <= 3 && k > 0) { // wood
-    tone *= .5 + .62 * a.r + .42 * b.g;
-    tone = mix(tone, tone * .35, smoothstep(.42, .3, b.r) * .7);
-    high = (a.r * .5 + b.r * .5) * .022;
-    rough = .78;
-  } else if (k == 4) { // brick, half a brick over in every other row
-    vec2 size = vec2(.26, .09), q = wall / size;
-    q.x += .5 * mod(floor(q.y), 2.);
-    vec2 f = fract(q), edge = min(f, 1. - f) * size;
-    float joint = 1. - smoothstep(.004, .013, min(edge.x, edge.y)), seen = 1. - smoothstep(.25, .8, fwidth(q.y));
-    float own = chance(floor(q));
-    tone = mix(tone, vec3(dot(tone, vec3(.34))), .3) * (.5 + .4 * a.r + mix(.2, own * .5, seen));
-    tone = mix(tone, vec3(.42, .33, .28) * (.8 + .4 * b.r), joint * seen * .85);
-    high = ((1. - joint) * .01 + b.r * .006) * seen;
-  } else if (k == 5) { // roof tiles in overlapping rows
-    vec2 size = vec2(.2, .24), q = wall / size;
-    q.x += .5 * mod(floor(q.y), 2.);
-    vec2 f = fract(q);
-    float seen = (1. - smoothstep(.25, .8, fwidth(q.y))) * step(-.05, face.y), own = chance(floor(q));
-    tone *= .74 + .3 * a.r + mix(.2, own * .5, seen);
-    tone *= 1. - seen * (.62 * smoothstep(.72, 1., f.y) + .4 * smoothstep(.1, 0., min(f.x, 1. - f.x)));
-    tone = mix(tone, vec3(.17, .2, .08), smoothstep(.55, .75, a.a) * .5);
-    high = seen * (sin(3.1416 * f.x) * .02 + (1. - f.y) * .03) + b.r * .006;
-    rough = .85;
-  } else if (k == 6) { // stone, with lichen
-    tone *= .5 + .75 * a.r + .28 * b.g;
-    tone *= mix(1., .55 + .45 * smoothstep(0., .1, a.b), smoothstep(.5, .7, b.a) * .8);
-    tone = mix(tone, vec3(.45, .43, .2), smoothstep(.56, .7, a.a) * .4);
-    high = a.r * .09 + b.r * .03 + b.g * .004;
-  } else if (k == 7) { // limewashed plaster
-    tone *= .74 + .36 * a.r + .1 * b.g;
-    tone = mix(tone, tone * vec3(.68, .56, .47), smoothstep(.52, .72, a.a) * .6);
-    high = a.r * .02 + b.r * .006;
+  vec2 flat2 = lay(vAt, face);
+  vec4 a = texture2D(grain, flat2 * .45), b = vec4(.5);
+  bool wood = k >= 1 && k <= 3, solid = wood || k == 4 || k == 5 || k == 6 || k == 7 || k == 13;
+  if (solid) {
+    float layer = wood ? 3. : k == 4 ? 4. : k == 7 ? 5. : k == 5 ? 6. : k == 13 ? 7. : 0.;
+    laid = k == 6 ? flat2 * .55 : vLay * (wood ? .55 : k == 7 ? .6 : k == 5 ? .52 : k == 13 ? .5 : .56);
+    laid.y = -laid.y;
+    vec3 pic = texture(photo, vec3(laid, layer), -.4).rgb / .18;
+    vec4 r = vec4(.5, .5, .5, .8);
+    if (away < 34.) r = mix(r, texture(relief, vec3(laid, k == 6 ? 0. : layer + 1.), -.4), smoothstep(34., 24., away)); // bumps are too small to see from further away
+    float grey = dot(pic, vec3(.2126, .7152, .0722));
+    lean = (r.rg * 2. - 1.) * vec2(1., -1.);
+    rough = .35 + .62 * r.a;
+    if (wood) { // old beams go grey and dry where the weather reaches them
+      tone = mix(tone, vec3(dot(tone, vec3(.4))) * vec3(1.1, 1., .88) + .02, .4 + .4 * smoothstep(.4, .7, a.r)) * mix(vec3(grey), pic, .4) * 1.15;
+      lean *= 1.3;
+    } else if (k == 4) { // brick, sooty and damp in patches
+      tone = mix(tone, vec3(dot(tone, vec3(.34))) * vec3(1.25, .95, .8), .55) * mix(vec3(grey), pic, .35) * (.62 + .5 * a.r);
+      lean *= 1.4;
+    } else if (k == 5) { // roof tiles
+      tone = mix(tone, vec3(dot(tone, vec3(.34))) * vec3(1.3, .95, .78), .5) * mix(vec3(grey), pic, .25) * (.5 + .7 * a.r);
+      tone = mix(tone, vec3(.1, .12, .045) * grey, smoothstep(.52, .72, a.a) * .6);
+      lean *= 1.6;
+    } else if (k == 7) { // limewash, worn through in places
+      tone *= mix(vec3(1.), pic, .42) * (.74 + .36 * a.r);
+      tone = mix(tone, tone * vec3(.72, .6, .5), smoothstep(.52, .72, a.a) * .6);
+    } else { // stone, single or laid dry
+      tone *= mix(vec3(grey), pic, .2) * (.62 + .7 * a.r);
+      tone = mix(tone, vec3(.3, .29, .13) * grey, smoothstep(.56, .7, a.a) * .35);
+      lean *= k == 6 ? .9 : 1.7;
+      float snow = smoothstep(27., 32., vAt.y + a.r * 3.) * smoothstep(.45, .75, face.y + (a.a - .5) * .7 + (.5 - r.b) * .4);
+      tone = mix(tone, vec3(.76, .81, .88), snow);
+    }
+    tone *= .55 + .9 * r.b;
+  } else if (k != 15) b = texture2D(grain, flat2 * 2.3);
+  if (k == 15) { // a room behind the pane: follow the eye through it to the wall it meets
+    vec3 across = dFdx(-vViewPosition), down = dFdy(-vViewPosition), eye = normalize(-vViewPosition);
+    vec2 u = dFdx(vLay), v = dFdy(vLay);
+    float turn = sign(u.x * v.y - u.y * v.x), seed = fract(abs(vRoom.z)), tent = step(1.5, vRoom.z);
+    vec3 ray = vec3(dot(eye, normalize((across * v.y - down * u.y) * turn)), dot(eye, normalize((down * u.x - across * v.x) * turn)), max(.05, abs(dot(eye, normalize(vNormal)))));
+    vec3 from = vec3(vLay, 0.), room = vec3(vRoom.x * 1.7 + .1, vRoom.y + .3, 1.3 + seed * .7);
+    vec3 far3 = vec3((sign(ray.x) * room.x - from.x) / ray.x, (sign(ray.y) * room.y - from.y) / ray.y, room.z / ray.z);
+    float reach = min(far3.x, min(far3.y, far3.z));
+    vec3 hit = from + ray * reach;
+    tone = vColor.rgb;
+    if (reach == far3.z) { // the back wall, with a shelf of pots and a hanging cloth
+      float shelf = hit.y - (seed - .5) * .3, pot = floor(hit.x * 7.);
+      tone *= 1. - .75 * step(abs(shelf), .025);
+      tone *= 1. - .6 * step(0., shelf) * step(shelf, .07 + .12 * chance(vec2(pot, seed))) * step(abs(fract(hit.x * 7.) - .5), .34) * step(.35, chance(vec2(pot, seed * 7.)));
+      vec2 rug = abs(hit.xy - vec2((.5 - seed) * room.x, -.32)) - vec2(.2, .17);
+      tone = mix(tone, vec3(.42, .06, .04) * (.7 + .5 * step(.5, fract(hit.y * 16.))), step(max(rug.x, rug.y), 0.) * (1. - tent));
+    } else if (reach == far3.y) tone *= vec3(.42, .3, .22) * (ray.y > 0. ? .55 + .45 * step(.3, fract(hit.z * 3.)) : 1.); // beams above, boards below
+    else tone *= .8;
+    vec3 lamp = vec3((seed - .5) * room.x * .9, room.y * .35, room.z * .55), gap = hit - lamp;
+    float glow = 1. / (.22 + dot(gap, gap) * 1.5), wake = seed < .1 ? .12 : 1.;
+    float flame = length(cross(lamp - from, normalize(ray)));
+    tone *= vec3(1.25, .74, .36) * glow * 1.9 * wake + .03;
+    tone += vec3(5., 2.5, .8) * smoothstep(.055, .025, flame) * wake + vec3(.9, .45, .15) * smoothstep(.45, .0, flame) * wake;
+    if (tent < .5 && seed > .3) { // a thin curtain, drawn to one side
+      float edge = vLay.x * (seed > .65 ? 1. : -1.) - vRoom.x * (.25 + .25 * seed);
+      tone = mix(tone, vec3(.5, .3, .17) * (.72 + .28 * sin(vLay.x * 85. + sin(vLay.y * 7.))) * (.3 + wake * 1.3), smoothstep(-.012, .012, edge));
+    }
+    if (vRoom.z < 0.) { // a carved lattice in front
+      vec2 bars = abs(fract(vec2(vLay.x + vLay.y, vLay.x - vLay.y) * 9.) - .5);
+      float seen = smoothstep(.55, .2, fwidth(vLay.x) * 9.), bar = mix(.5, smoothstep(.27, .33, max(bars.x, bars.y)), seen);
+      tone = mix(tone, vec3(.035, .02, .014), bar);
+    }
+    rough = .22;
+    lit = true;
   } else if (k == 8) { // woven cloth
-    float weave = sin(flat2.x * 420.) * sin(flat2.y * 420.) * (1. - smoothstep(2.5, 8., away));
+    float weave = sin(flat2.x * 1300.) * sin(flat2.y * 1300.) * (1. - smoothstep(1., 3., away));
     tone *= .76 + .4 * a.r + .1 * weave;
     high = a.r * .035 + b.r * .008 + weave * .0006;
     rough = .96;
+  } else if (k == 14) { // a prayer flag, printed with rows of script inside a border
+    vec2 q = vLay;
+    float ink = step(.42, fract(-q.y * 21.)) * step(.42, texture2D(grain, vec2(q.x * 3.1, floor(-q.y * 21.) * .37)).g) * step(abs(q.x), .17);
+    tone *= (.72 + .4 * a.r) * (1. - .5 * ink * close);
+    rough = .96;
+  } else if (k == 16) { // three strands, twisted
+    float strand = abs(sin(vLay.y * 38. + vLay.x * 3.1416));
+    tone *= .5 + .6 * strand * close + .3 * (1. - close) + .2 * b.g;
+    high = strand * .006;
   } else if (k == 9) { // gilded metal
     tone *= .72 + .45 * a.r;
     rough = .26 + .4 * b.r;
@@ -120,8 +166,45 @@ const PAINT = /* glsl */ `
     high = b.r * .004;
   } else if (k == 10) { // skin
     tone *= .9 + .16 * a.r;
-    rough = .56;
-    high = b.g * .0005;
+    rough = .52;
+    high = b.g * .0004;
+    vec3 q = vAt - vec3(0., 1.7, .005); // the face, in metres from the middle of the head: skull() in Trekker.tsx shapes it round the same places
+    if (q.y > -.13) {
+      float s = abs(q.x), px = fwidth(q.y) + .0003, front = smoothstep(.025, .045, q.z);
+      float hairs = texture2D(grain, vec2(q.x * 7. + q.z * 5., q.y * 1.6)).g, fuzz = texture2D(grain, q.xy * 6.).g;
+      tone *= mix(vec3(1.), vec3(1.1, .9, .86), front * (exp(-pow(length(vec2(s - .044, q.y + .018)) / .02, 2.)) + exp(-pow(length(vec2(s, q.y + .026)) / .013, 2.))) * .8); // warmth in cheeks and nose
+      tone *= 1. - .3 * front * exp(-pow(length(vec2((s - .03) * .8, q.y - .008)) / .014, 2.));
+      tone *= mix(vec3(1.), vec3(.62, .6, .62), smoothstep(-.03, -.05, q.y) * smoothstep(.0, .03, q.z) * (.25 + .5 * fuzz) * .62); // shaved this morning, almost
+      tone *= 1. - .55 * front * smoothstep(.0045, .001, length(vec2(s - .0078, (q.y + .0335) * 1.5))); // nostrils
+      // Lips
+      float m = q.y + .0535 - .09 * q.x * q.x * 40., mx = q.x / .0245, arc = max(0., 1. - mx * mx), mouth = front * smoothstep(px, -px, max(m - .0068 * arc * (1. - .3 * exp(-pow(q.x / .0045, 2.))), -m - .0088 * arc));
+      tone = mix(tone, vec3(.34, .125, .1) * (.85 + .3 * fuzz), mouth * .72);
+      tone *= 1. - .72 * front * smoothstep(.0011 + px, .0002, abs(m)) * smoothstep(1.1, .9, abs(mx));
+      rough = mix(rough, .4, mouth);
+      tone = mix(tone, vec3(.05, .032, .024), front * smoothstep(.35, .75, fuzz) * smoothstep(.0045, .001, abs(q.y + .0425 + s * .12)) * smoothstep(.028, .018, s) * .6); // thin moustache
+      // Brows
+      float bx = (s - .0335) / .0215, by = q.y - .0288 - .0042 * (1. - bx * bx) + .0012 * bx;
+      tone = mix(tone, vec3(.022, .015, .012), front * smoothstep(px, -px, abs(by) - .0034 * (1. - .45 * smoothstep(-.2, 1., bx))) * smoothstep(1.08, .9, abs(bx)) * (.62 + .38 * hairs));
+      tone = mix(tone, vec3(.05, .025, .016), front * smoothstep(.0021 + px, .0012, length(vec2(q.x - .0605, q.y + .021))) * .9); // the mole on the left cheek
+      tone = mix(tone, vec3(.05, .032, .024), front * smoothstep(.3, .7, fuzz) * smoothstep(1., .5, length(vec2(q.x / .0095, (q.y + .0745) / .0045))) * .55); // a little hair under the lip
+      // Eyes, open between two lids
+      float ex = (s - .0315) / .0148, lid = max(0., 1. - ex * ex), ey = q.y - .0105 - (s - .0315) * .05, top = .0062 * lid, low = -.0044 * lid;
+      float open = front * smoothstep(-px, px, min(top - ey, ey - low)) * step(.001, lid), iris = length(vec2(s - .0315, ey - .0008));
+      vec3 eye = vec3(.5, .44, .4) * (.45 + .55 * smoothstep(top, top - .005, ey)) * (1. - .4 * ex * ex);
+      eye = mix(eye, mix(vec3(.1, .045, .018), vec3(.03, .014, .008), smoothstep(.003, .0058, iris)), smoothstep(.0062, .0055, iris));
+      eye = mix(eye, vec3(.004), smoothstep(.0031, .0025, iris));
+      eye += .75 * smoothstep(.0014, .0005, length(vec2(q.x - sign(q.x) * .0315 - .0019, ey - .0026)));
+      tone = mix(tone, eye, open);
+      rough = mix(rough, .16, open);
+      float edge = step(abs(ex), 1.12) * front;
+      tone = mix(tone, vec3(.018, .012, .01), edge * smoothstep(.0013 + px, .0003, abs(ey - top - .0003)) * .92);
+      tone *= 1. - edge * (.38 * smoothstep(.0012 + px, .0002, abs(ey - top - .0042)) + .3 * smoothstep(.001 + px, .0002, abs(ey - low + .0003)));
+      // Black hair, short at the sides
+      float cut = (hairs - .5) * .016, hair = max(smoothstep(.06, .072, q.y + cut), smoothstep(.02, .008, q.z - max(0., q.y) * .35 + cut) * smoothstep(-.066, -.046, q.y + cut));
+      tone = mix(tone, vec3(.017, .013, .011) * (.6 + .9 * hairs), hair);
+      rough = mix(rough, .5, hair);
+      high += hair * hairs * .002;
+    }
   } else if (k == 11) { // Dhaka weave: rows of small stepped diamonds
     float turn = atan(vAt.z, vAt.x) * 5.1;
     vec2 q = vec2(turn, vAt.y * 25.), f = abs(fract(q + vec2(.5 * mod(floor(q.y), 2.), 0.)) - .5);
@@ -136,112 +219,52 @@ const PAINT = /* glsl */ `
     tone *= .7 + .5 * a.r + .16 * b.g;
     high = b.r * .004;
     rough = .6;
-  } else if (k == 13) { // pine needles: dark by the trunk, ragged at the tips
-    if (vEdge > .5 + .62 * b.r) discard;
-    tone *= mix(.3, 1.2, smoothstep(.05, .95, vEdge)) * (.55 + .8 * b.g);
-    tone = mix(tone, vec3(.86, .84, .9), smoothstep(18., 25., vTall) * smoothstep(.45, .7, a.a + vEdge * .25) * .85);
-    high = b.r * .09;
-  } else if (k == 14) { // rhododendron: red flower heads over dark leaves
-    float rim = abs(dot(normalize(vViewPosition), normalize(vNormal)));
-    if (rim < .62 * b.r + .14 * a.a - .02) discard;
-    vec4 leafy = texture2D(grain, flat2 * 1.7), heads = texture2D(grain, flat2 * .62 + 3.);
-    float bloom = smoothstep(.1, .3, heads.b) * smoothstep(.36, .5, heads.a + (leafy.r - .5) * .5);
-    vec3 leaf = vec3(.035, .1, .045) * (.6 + 1.3 * b.g);
-    tone = mix(leaf, tone * (.3 + 1.1 * leafy.r + .25 * b.g), bloom);
-    tone *= .62 + .5 * smoothstep(-.8, .9, face.y);
-    high = bloom * .06 + b.r * .12 + leafy.r * .08;
-  } else if (k == 15) { // far mountains
-    float lie = smoothstep(.3, .62, face.y + (a.r - .5) * .9 + (b.r - .5) * .5);
-    tone = mix(tone * (.62 + .6 * b.r) * mix(1., .7, lie), vec3(1., .93, .92) * (.86 + .18 * b.r), lie * smoothstep(8., 26., vAt.y + (a.a - .5) * 22.));
-    high = a.r * 5. + b.r * .5;
-  } else if (k == 16) { // the river
-    float foam = smoothstep(.56, .72, b.r * .6 + a.r * .5);
-    tone = mix(tone * vec3(.42, .4, .42), vec3(.8, .88, .9), foam * .5);
-    rough = mix(.12, .7, foam);
-    high = (a.r + b.r * .5) * .12;
   } else if (k == 17) { // old paper
     tone *= .72 + .42 * a.r + .1 * b.g;
     high = a.r * .008;
   }
   if (!lit) diffuseColor.rgb = tone;
-  if (k != 15) high *= close;`
+  high *= close;`
 
 /** Which surfaces a shape uses. */
 export const kindsOf = (g: THREE.BufferGeometry) => [...new Set(g.getAttribute('kind').array as Float32Array)].sort((a, b) => a - b)
 /** Graphics cards run every branch for every pixel here, so each shader keeps only the surfaces its shape uses. */
 const only = (kinds: number[]) => {
-  const has = (k: number) => kinds.includes(k), wood = has(1) || has(2) || has(3)
-  return PAINT.replace(/k == (\d+)/g, (test, k) => (has(Number(k)) ? test : 'false'))
-    .replace('k >= 1 && k <= 3', wood ? 'k >= 1 && k <= 3' : 'false').replace('k <= 3 && k > 0', wood ? 'k <= 3 && k > 0' : 'false')
+  const has = (k: number) => kinds.includes(k)
+  return PAINT.replace(/k == (\d+)/g, (test, k) => (has(Number(k)) ? test : 'false')).replace('k >= 1 && k <= 3', (test) => (has(1) || has(2) || has(3) ? test : 'false'))
 }
 
-/** Gives a standard material its surfaces. `move` is vertex code that may change `transformed`. */
-export function surface(material: THREE.Material | null, key: string, kinds: number[], move = '', uniforms: Record<string, THREE.IUniform> = {}) {
+/** Turns the slope of a photo into bumps, along the directions the photo is laid in. */
+const LEANS = /* glsl */ `
+  if (dot(lean, lean) > 0.) {
+    vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), p1 = cross(q1, normal), p0 = cross(normal, q0);
+    vec2 u0 = dFdx(laid), u1 = dFdy(laid);
+    vec3 t = p1 * u0.x + p0 * u1.x, w = p1 * u0.y + p0 * u1.y;
+    float most = max(dot(t, t), dot(w, w));
+    if (most > 0.) normal = normalize(normal + (t * lean.x + w * lean.y) * inversesqrt(most) * faceDirection);
+  }`
+
+/** Gives a standard material its surfaces. `bend` is vertex code that sets `moved`, in metres, and may turn `objectNormal`. */
+export function surface(material: THREE.Material | null, key: string, kinds: number[], bend = '', uniforms: Record<string, THREE.IUniform> = {}) {
   if (!material) return
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, { wind, grain: { value: grain.value } })
-    const vary = 'varying vec3 vAt;\nvarying vec3 vFace;\nvarying float vKind;\nvarying float vEdge;\nvarying float vTall;'
-    shader.vertexShader = `uniform float wind;\n${Object.keys(uniforms).map((name) => `uniform float ${name};`).join('\n')}\nattribute vec3 push;\nattribute float kind;\n${vary}\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vAt = position; vFace = normal; vKind = kind; vEdge = push.x; vTall = 0.;
+    Object.assign(shader.uniforms, uniforms, photos, { wind, grain: { value: grain.value } })
+    const vary = 'varying vec3 vAt;\nvarying vec3 vFace;\nvarying float vKind;\nvarying vec2 vLay;\nvarying vec3 vRoom;'
+    const own = Object.keys(uniforms).map((name) => `uniform highp ${name === 'cloth' ? 'sampler2D' : 'float'} ${name};`).join('\n')
+    shader.vertexShader = `uniform float wind;\n${own}\nattribute vec3 push;\nattribute float kind;\nattribute vec2 laid;\n${vary}\n${shader.vertexShader
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${bend}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vAt = position; vFace = normal; vKind = kind; vLay = laid; vRoom = push;
       #ifdef USE_INSTANCING
-        vTall = instanceMatrix[3].y;
+        if (kind < 13.5) vLay += vec2(.37, .61) * float(gl_InstanceID); // no two planks alike
       #endif
-      ${move}`)}`
-    shader.fragmentShader = `${vary}\n${SHARED}\n${shader.fragmentShader
+      ${bend && 'transformed += moved;'}`)}`
+    shader.fragmentShader = `precision highp sampler2DArray;\nuniform sampler2DArray photo, relief;\n${vary}\n${SHARED}\n${shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>\n${only(kinds)}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = min(roughness, rough);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max(metalness, shine);')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${BUMPS}`)
-      .replace('#include <emissivemap_fragment>', `${SKYLIGHT}\nif (lit) { totalEmissiveRadiance = vColor.rgb * (.72 + .4 * a.r); diffuseColor.rgb = vec3(0.); }`)}`
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${LEANS}\n${kinds.includes(10) ? BUMPS.replace(/(vec2 rise = .*)/, `$1\n${STEADY}`) : BUMPS}`)
+      .replace('#include <emissivemap_fragment>', `${SKYLIGHT}\nif (k == 14 || vRoom.x < -.5) totalEmissiveRadiance += tone * vec3(.75, .54, .38) * max(0., .15 - dot(face, ${vec(SUN)})); // thin cloth lets the sun through\nif (lit) { totalEmissiveRadiance = k == 15 ? tone : vColor.rgb * (.72 + .4 * a.r); diffuseColor.rgb = vec3(0.); }`)}`
   }
   material.customProgramCacheKey = () => `${key} ${kinds}`
-}
-
-/** The mountain itself: grass, worn earth, rock and snow, each fading raggedly into the next. */
-export function ground(material: THREE.Material | null) {
-  if (!material) return
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { wind, grain: { value: grain.value } })
-    const vary = 'varying vec3 vAt;\nvarying vec3 vFace;\nvarying vec2 vTrail;'
-    shader.vertexShader = `attribute vec2 trail;\n${vary}\n${shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vFace = normal; vTrail = trail;')}`
-    shader.fragmentShader = `${vary}\n${SHARED}\n${shader.fragmentShader
-      .replace('#include <color_fragment>', /* glsl */ `
-        vec3 round3 = normalize(vFace), cut = normalize(cross(dFdx(vAt), dFdy(vAt)));
-        if (dot(cut, round3) < 0.) cut = -cut;
-        float away = length(vViewPosition), close = 1. - smoothstep(14., 55., away);
-        vec4 a = texture2D(grain, vAt.xz * .06), b = texture2D(grain, vAt.xz * .41), c = texture2D(grain, vAt.xz * 1.9);
-        vec2 side = lay(vAt * vec3(1., 1.7, 1.), round3);
-        vec4 r = texture2D(grain, side * .13), s = texture2D(grain, side * .62);
-        float ragged = (a.r - .5) * .7 + (b.r - .5) * .9, up = mix(cut.y, round3.y, .65), patch2 = vTrail.y, y = vAt.y;
-        float rock = smoothstep(.8, .64, up + ragged * .16);
-        rock = max(rock, smoothstep(22., 29., y + patch2 * 5. + ragged * 7.) * .75);
-        vec3 grass = mix(vec3(.052, .115, .045), vec3(.155, .235, .052), smoothstep(.2, .65, patch2 + ragged * .5));
-        grass = mix(grass, vec3(.42, .27, .085), smoothstep(12., 25., y + patch2 * 8. + ragged * 6.) * .8);
-        grass *= .42 + .6 * c.g + .6 * b.r;
-        vec3 stone = mix(vec3(.15, .115, .15), vec3(.3, .235, .245), r.a * .7 + patch2 * .3) * (.45 + .9 * r.r + .35 * s.g);
-        float layer = texture2D(grain, vec2(side.x * .03, side.y * .55 + r.a * .25)).r; // beds in the rock
-        stone *= .68 + .6 * layer;
-        stone *= mix(1., .5 + .5 * smoothstep(0., .07, r.b), smoothstep(.45, .6, s.a) * .7);
-        diffuseColor.rgb = mix(grass, stone, rock);
-        high = mix(c.r * .05 + b.r * .05, r.r * .4 + layer * .1 + s.r * .1 + c.g * .01, rock);
-        // The path: packed earth with small stones, worn into the grass
-        bool gorge = abs(vAt.x - 18.) < 5. && vAt.z > 24.;
-        float path = gorge ? 0. : smoothstep(1.62, 1.12, vTrail.x + ragged * .75) * smoothstep(.62, .76, up);
-        float pebble = smoothstep(.42, .7, texture2D(grain, vAt.xz * .9).b) * smoothstep(.56, .74, texture2D(grain, vAt.xz * .9 * 9. / 128. * 3.).a);
-        vec3 earth = vec3(.43, .27, .15) * (.56 + .5 * b.r + .34 * c.g);
-        earth = mix(earth, vec3(.42, .34, .31) * (.7 + .5 * c.r), pebble * .6);
-        diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., .72, smoothstep(2.3, 1.5, vTrail.x) * (1. - rock)), earth, path);
-        high = mix(high, b.r * .035 + c.r * .012 + pebble * .012, path);
-        float snow = smoothstep(27., 32., y + patch2 * 7. + ragged * 5.) * smoothstep(.42, .66, up + ragged * .2);
-        snow *= mix(1., .55, path);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .9, .93) * (.9 + .12 * b.r), snow);
-        high = mix(high, b.r * .07 + a.r * .1, snow) * close;
-        rough = mix(.96, .55 + .3 * c.g, snow);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(normalize(mix(round3, cut, rock * (1. - snow) * .55)), 0.)).xyz);\n${BUMPS}`)
-      .replace('#include <emissivemap_fragment>', SKYLIGHT)
-      // Mist gathers where the slopes sink into the clouds
-      .replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.86, .6, .56), smoothstep(.5, -5.5, vAt.y + (a.r - .5) * 6. + (b.r - .5) * 2.) * .8);')}`
-  }
-  material.customProgramCacheKey = () => 'ground'
 }

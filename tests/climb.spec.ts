@@ -67,26 +67,67 @@ test('held keys run from the start to the summit, in view and inside the laptop 
   expect(errors).toEqual([])
 })
 
-test('an old leaf opens, links out, fits a sideways phone and stays found', async ({ page }) => {
-  test.setTimeout(90_000)
-  const { leaves } = profile, { leaf } = game
-  await page.setViewportSize({ width: 844, height: 390 }) // a phone on its side has the least room
-  await begin(page, 1)
-  await page.keyboard.press('KeyW', { delay: 60 })
-  await expect(page.getByText(leaf.sealed)).toBeVisible()
+const panel = (page: Page, stop: number) => page.getByRole('dialog', { name: profile.panels[stop].title })
+/** Everything the panel of a stop must show, and that the picture of the work was not loaded before it opened. */
+const shows = async (page: Page, stop: number, pictures: string[]) => {
+  const { meta, text, points, link, alt } = profile.panels[stop], box = panel(page, stop)
+  expect(pictures, 'no picture of the work before E').toEqual([])
   await page.keyboard.press('KeyE')
-  const open = (stop: number) => page.getByRole('dialog', { name: leaves[stop].title })
-  await expect(open(1)).toContainText(leaves[1].text)
-  for (const finding of leaves[1].findings) await expect(open(1)).toContainText(finding)
-  await expect(open(1).getByRole('link')).toHaveAttribute('href', leaves[1].link!.href)
-  await expect(open(1).getByRole('button', { name: leaf.close })).toBeFocused()
-  await expect(open(1).getByRole('button', { name: leaf.close })).toBeInViewport({ ratio: 1 })
-  await page.keyboard.press('Escape')
-  await expect(open(1)).toBeHidden()
-  await expect(page.getByRole('button', { name: leaf.again })).toBeVisible()
-  await begin(page) // loads the page again
+  await expect(box).toBeVisible({ timeout: 15_000 })
+  for (const line of [meta ?? text, text, ...points]) await expect(box).toContainText(line)
+  if (link) await expect(box.getByRole('link', { name: link.label })).toHaveAttribute('href', link.href)
+  else await expect(box.getByRole('link')).toHaveCount(0)
+  if (alt) await expect.poll(() => box.getByAltText(alt).evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
+  else await expect(box.getByRole('img')).toHaveCount(0)
+  const close = box.getByRole('button', { name: game.resume })
+  await expect(close).toBeFocused()
+  await expect(close).toBeInViewport({ ratio: 1 })
+}
+const watchPictures = (page: Page) => { const list: string[] = []; page.on('request', (r) => { if (/candeo|caregene/.test(r.url())) list.push(r.url()) }); return list }
+/** Starts the game at a stop without the home page, which shows the same pictures. */
+const beginAt = async (page: Page, stop: number) => {
+  await page.route(/candeo|caregene/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10"/>' }))
+  await begin(page, stop)
   await page.keyboard.press('KeyW', { delay: 60 })
-  await expect(page.getByRole('button', { name: leaf.again }), 'still found after a reload').toBeVisible({ timeout: 20_000 })
+}
+for (const stop of [0, 1, 2, 3, 4]) test(`stop ${stop + 1}: E does its thing, then a panel shows the work, with keys alone and on a sideways phone`, async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 }) // a phone on its side has the least room
+  await beginAt(page, stop)
+  await expect(page.getByRole('button', { name: game.prompts[stop] })).toBeVisible()
+  await shows(page, stop, watchPictures(page))
+  await page.keyboard.press('Escape')
+  await expect(panel(page, stop)).toBeHidden()
+  await expect(page.getByText(game.count(1))).toBeVisible()
+  await begin(page) // loads the page again
+  await expect(page.getByText(game.count(1)), 'still seen after a reload').toBeVisible({ timeout: 20_000 })
+  expect(errors).toEqual([])
+})
+test('with reduced motion every panel opens at once', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await begin(page)
+  for (const stop of [0, 1, 2, 3, 4]) {
+    await page.keyboard.press('KeyM')
+    await page.getByRole('dialog', { name: game.mapTitle }).getByRole('button', { name: stops[stop].name }).press('Enter')
+    await expect(page.getByRole('button', { name: game.prompts[stop] })).toBeVisible()
+    await page.keyboard.press('KeyE')
+    await expect(panel(page, stop)).toBeVisible({ timeout: 700 })
+    await page.keyboard.press('Enter') // the button that closes it has the focus
+    await expect(panel(page, stop)).toBeHidden()
+  }
+  expect(errors).toEqual([])
+})
+test('walking away from a falling tent opens no panel', async ({ page }) => {
+  await begin(page, 3)
+  await page.keyboard.press('KeyW', { delay: 60 })
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('button', { name: game.skip })).toBeVisible()
+  await page.keyboard.down('ShiftLeft')
+  await page.keyboard.down('KeyW')
+  await page.waitForTimeout(5000)
+  await page.keyboard.up('KeyW')
+  await page.keyboard.up('ShiftLeft')
+  await expect(panel(page, 3)).toBeHidden()
   expect(errors).toEqual([])
 })
 
@@ -103,9 +144,9 @@ test('the bridge breaks once, and ten retries with real keys move the money once
   await expect(page.getByText(bridge.goals.crashed)).toBeVisible()
   await page.keyboard.press('KeyE')
   await expect(page.getByText(bridge.paid)).toBeVisible()
-  // The bridge is whole again, so the leaf not read yet comes before another retry
+  // The bridge is whole again, so the panel not read yet comes before another retry
   await page.keyboard.press('KeyE')
-  await page.getByRole('dialog', { name: profile.leaves[2].title }).getByRole('button', { name: game.leaf.close }).click()
+  await panel(page, 2).getByRole('button', { name: game.resume }).click()
   for (let i = 1; i < 9; i++) await page.keyboard.press(i % 2 ? 'Enter' : 'KeyE')
   await page.getByRole('button', { name: bridge.again }).click()
   await expect(trace).toContainText(`attempt 11${bridge.sameKey}`)
@@ -273,7 +314,7 @@ test('jump, checkpoint key, pause menu and saved progress', async ({ page }) => 
   await page.keyboard.up('KeyW')
 
   await page.goBack() // the browser's Back button leaves the game
-  await expect(page.getByRole('heading', { name: start.title })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: profile.name })).toBeVisible()
   await page.reload()
   await page.getByRole('link', { name: start.play }).click()
   await page.waitForFunction(() => (window as TrekWindow).__trek?.grounded)
@@ -315,7 +356,7 @@ test.describe('on a phone', () => {
     await begin(page, 4)
     expect((await read(page)).quality, 'a phone starts on medium').toBe(1)
     await page.evaluate(() => { const w = window as TrekWindow; w.__log = []; setInterval(() => w.__log!.push(w.__trek!), 100) })
-    // Up the trail (above the leaf button on so small a screen), the rock on one side, the drop on the other, then the sky
+    // Up the trail (above the prompt on so small a screen), the rock on one side, the drop on the other, then the sky
     const places = [[100, 170], [185, 240], [100, 170], [15, 240], [100, 170], [100, 20]]
     for (let i = 0; (await read(page)).checkpoint < 5; i++) {
       const [x, y] = places[i % places.length]

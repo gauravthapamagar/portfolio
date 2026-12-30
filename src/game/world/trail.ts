@@ -12,6 +12,8 @@ const STEP = TRAIL_LENGTH / N
 
 export const SUMMIT = curve.getPoint(1)
 export const GORGE = { x: 18, halfWidth: 6.2 }
+/** The gorge winds: how far its middle is from `GORGE.x`. */
+export const bend = (z: number) => Math.sin(z * 0.16) * 1.4
 export const inGorge = (x: number, z: number, room = 0.4) => Math.abs(x - GORGE.x) < GORGE.halfWidth + room && z > 24
 
 export const BRIDGE = { from: new Vector3(10.6, 8.05, 29.85), to: new Vector3(25.4, 8.4, 28.1), halfWidth: 1.1, landing: 0.1 }

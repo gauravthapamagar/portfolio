@@ -37,7 +37,7 @@ export default function TrailMap() {
   return (
     <Dialog open={open} label={copy.mapTitle} className="w-[min(60rem,calc(100vw-2rem))]">
       <h2 className="text-2xl font-extrabold">{copy.mapTitle}</h2>
-      <p className="text-lilac">{copy.mapText}</p>
+      <p className="text-frost">{copy.mapText}</p>
       <div className="mt-4 grid items-center gap-5 sm:grid-cols-[1.35fr_1fr]">
         {/* The buttons beside it say the same, so screen readers skip the drawing */}
         <svg viewBox="-52 -1 102 66" className="w-full rounded-lg" aria-hidden>
@@ -46,14 +46,14 @@ export default function TrailMap() {
           <polygon points={MOUNTAIN} fill="#4f3f74" />
           <polygon points={MOUNTAIN} fill="#fff4f0" clipPath="url(#snow)" />
           <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points={TRAIL} stroke="#2a2340" strokeWidth="2.2" />
+            <polyline points={TRAIL} stroke="#1e2a40" strokeWidth="2.2" />
             <polyline points={TRAIL} stroke="#e4b98a" strokeWidth="1.2" />
             <polyline points={trail(0, here)} stroke="#ffc62e" strokeWidth="1.2" />
           </g>
           {PINS.map(([px, py], i) => (
             <g key={i} className="cursor-pointer" transform={`translate(${px} ${TOP - py})`} onClick={() => visit(i)}>
-              <rect x="-3" y="-3" width="6" height="6" rx="1.4" fill="#ffc62e" stroke="#2a2340" strokeWidth="0.7" />
-              <text y="1.45" textAnchor="middle" fontSize="4.2" fontWeight="800" fill="#2a2340">{i + 1}</text>
+              <rect x="-3" y="-3" width="6" height="6" rx="1.4" fill="#ffc62e" stroke="#1e2a40" strokeWidth="0.7" />
+              <text y="1.45" textAnchor="middle" fontSize="4.2" fontWeight="800" fill="#1e2a40">{i + 1}</text>
             </g>
           ))}
           <g transform={`translate(${x} ${TOP - y - 3.4})`}><path d="M0 2.2-2.1-1.4H2.1Z" fill="#e0342f" stroke="#fff" strokeWidth="0.6" /></g>
@@ -63,8 +63,8 @@ export default function TrailMap() {
             <li key={stop.name}>
               <button className="flex min-h-12 w-full items-center gap-3 rounded-lg bg-white/10 py-1.5 pr-3 pl-1.5 text-left leading-tight hover:bg-white/20" aria-current={i === checkpoint || undefined} onClick={() => visit(i)}>
                 <b className="grid size-9 shrink-0 place-items-center rounded-lg bg-sun text-lg font-extrabold text-ink">{i + 1}</b>
-                <span className="grow"><b className="block">{stop.name}</b><span className="block text-sm text-lilac">{stop.about} {'simulation' in stop && copy.simulation}</span></span>
-                {found.includes(i) && <span className="rounded bg-seal px-2 py-0.5 text-xs font-bold">{copy.leaf.found}</span>}
+                <span className="grow"><b className="block">{stop.name}</b><span className="block text-sm text-frost">{stop.about} {'simulation' in stop && copy.simulation}</span></span>
+                {found.includes(i) && <span className="rounded bg-white px-2 py-0.5 text-xs font-bold text-ink">{copy.seen}</span>}
               </button>
             </li>
           ))}

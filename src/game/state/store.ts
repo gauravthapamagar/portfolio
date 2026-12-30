@@ -12,7 +12,7 @@ const SAVE = 'the-climb:checkpoint'
 export const loadCheckpoint = () => { try { return parseSaved(localStorage.getItem(SAVE)) } catch { return 0 } }
 const save = (checkpoint: number) => { try { localStorage.setItem(SAVE, String(checkpoint)) } catch {} }
 
-const FOUND = 'the-climb:leaves'
+const FOUND = 'the-climb:leaves' // its first name, kept so nobody loses what they saw
 const loadFound = () => { try { return parseFound(localStorage.getItem(FOUND)) } catch { return [] } }
 const keepFound = (found: number[]) => { try { localStorage.setItem(FOUND, JSON.stringify(found)) } catch {} ; return found }
 
@@ -20,10 +20,14 @@ const VOLUMES = 'the-climb:volumes'
 const loadVolumes = () => { try { return parseVolumes(localStorage.getItem(VOLUMES)) } catch { return parseVolumes(null) } }
 
 /** With reduced motion the camera never sweeps. */
-const calm = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+export const calm = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** E means "retry" while the bridge is broken. Once it is whole, a leaf not read yet comes first. */
-export const retryFirst = ({ atBridge, payment, atLeaf, found }: Pick<State, 'atBridge' | 'payment' | 'atLeaf' | 'found'>) => atBridge && canRetry(payment) && (payment.step === 'crashed' || atLeaf === null || found.includes(atLeaf))
+/** E means "retry" while the bridge is broken. Once it is whole, a panel not read yet comes first. */
+export const retryFirst = ({ atBridge, payment, atStop, found }: Pick<State, 'atBridge' | 'payment' | 'atStop' | 'found'>) => atBridge && canRetry(payment) && (payment.step === 'crashed' || atStop === null || found.includes(atStop))
+
+const TAKES = [1.1, 1.2, 0, 4.4, 1.5]
+/** Seconds from E until a stop's panel opens, while its thing happens: doors, phone, tents, map. The doors and the map stay open once seen. */
+export const takes = (stop: number, found: number[]) => (found.includes(stop) && (stop === 0 || stop === 4) ? 0 : TAKES[stop])
 
 type State = {
   ready: boolean
@@ -45,11 +49,13 @@ type State = {
   bell: 'quiet' | 'ringing' | 'rung' | 'done'
   /** The trekker can reach the bell. */
   atBell: boolean
-  /** Stops whose leaf has been read. Saved. */
+  /** Stops whose panel has been read. Saved. */
   found: number[]
-  /** The stop whose leaf is within reach. */
-  atLeaf: number | null
-  /** A leaf is open. The game is paused too. */
+  /** The stop whose thing to do is within reach. */
+  atStop: number | null
+  /** The stop whose thing is happening right now. Its panel opens after it. */
+  acting: number | null
+  /** A stop's panel is open. The game is paused too. */
   reading: boolean
   /** Off until the visitor turns it on, on every visit. */
   sound: boolean
@@ -58,6 +64,8 @@ type State = {
   pay: (event: PaymentEvent) => void
   /** E, Enter, or a tap on the prompt. */
   use: () => void
+  /** Opens the panel of the stop in reach. */
+  read: () => void
   find: (stop: number) => void
   /** Straight to a stop, from the trail map. */
   visit: (stop: number) => void
@@ -82,7 +90,8 @@ export const useGame = create<State>()((set, get) => ({
   bell: 'quiet',
   atBell: false,
   found: loadFound(),
-  atLeaf: null,
+  atStop: null,
+  acting: null,
   reading: false,
   sound: false,
   volumes: loadVolumes(),
@@ -98,16 +107,19 @@ export const useGame = create<State>()((set, get) => ({
     set({ payment: now, message: event === 'halfway' ? broke : payment.step === 'crashed' ? paid : message })
   },
   use: () => {
-    const { atBell, atLeaf } = get()
-    if (atBell) { set({ bell: calm() ? 'rung' : 'ringing', message: '' }); get().find(CHECKPOINTS.length - 1) } // the summit's leaf is the panel with the links
+    const { atBell, atStop, acting, found } = get()
+    if (atBell) { set({ bell: calm() ? 'rung' : 'ringing', message: '' }); get().find(CHECKPOINTS.length - 1) } // the summit's panel is the one with the links
     else if (retryFirst(get())) get().pay('retry')
-    else if (atLeaf !== null) { set({ reading: true, paused: true, message: '' }); get().find(atLeaf) }
+    else if (atStop === null) return
+    else if (acting !== null || calm() || !takes(atStop, found)) get().read() // a second E does not wait
+    else set({ acting: atStop, message: '' })
   },
+  read: () => { const { atStop } = get(); if (atStop !== null) { set({ acting: null, reading: true, paused: true, message: '' }); get().find(atStop) } },
   find: (stop) => { const { found } = get(); if (!found.includes(stop)) set({ found: keepFound([...found, stop].sort()) }) },
   // The payment story starts over, so a parcel never follows the trekker off the bridge
-  visit: (stop) => { save(stop); set((s) => ({ checkpoint: stop, near: nearAt(CHECKPOINTS[stop]), payment: newPayment(), returns: s.returns + 1, moved: true, paused: false, map: false, message: '' })) },
+  visit: (stop) => { save(stop); set((s) => ({ checkpoint: stop, near: nearAt(CHECKPOINTS[stop]), payment: newPayment(), returns: s.returns + 1, moved: true, paused: false, map: false, acting: null, message: '' })) },
   arrive: (checkpoint) => { save(checkpoint); set({ checkpoint, message: checkpoint < CHECKPOINTS.length - 1 && get().found.includes(checkpoint) ? profile.game.reached : '' }) },
-  goBack: (message = '') => set((s) => ({ returns: s.returns + 1, paused: false, message })),
-  restart: () => { save(0); set((s) => ({ checkpoint: 0, payment: newPayment(), bell: 'quiet', found: keepFound([]), returns: s.returns + 1, paused: false, message: '' })) },
+  goBack: (message = '') => set((s) => ({ returns: s.returns + 1, paused: false, acting: null, message })),
+  restart: () => { save(0); set((s) => ({ checkpoint: 0, payment: newPayment(), bell: 'quiet', found: keepFound([]), returns: s.returns + 1, paused: false, acting: null, message: '' })) },
   say: (message) => set({ message }),
 }))
