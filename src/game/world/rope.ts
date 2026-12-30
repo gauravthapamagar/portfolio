@@ -18,6 +18,8 @@ export type Rope = {
   ties?: { at: Vec[]; long: number[] }
   /** The way the flags face, level. */
   face: [number, number]
+  /** Tied at its first point only, such as a scarf or the hem of a jacket: where that point was, and time not stepped yet. `clear` moves a point out of whatever it hangs against. */
+  loose?: { at: Vec; left: number; clear?: (now: Float32Array, k: number) => void }
 }
 
 /** Much faster than Math.hypot, and this runs thousands of times a frame. */
@@ -43,35 +45,62 @@ export function newRope(points: Vec[], high = 0, ties?: Vec[]): Rope {
 }
 
 export const STEP = 1 / 60
-const DOWN = 9.8 * STEP * STEP, KEEP = 0.985, FLAG_KEEP = 0.95
+const DOWN = 9.8 * STEP * STEP, KEEP = 0.985, FLAG_KEEP = 0.95, TAIL_KEEP = 0.962 // the last is for level movement only, or a scarf would stand straight up in a fall
 /** Which way the wind blows, level. Smoke drifts the same way. */
 export const WIND = { x: 0.93, z: -0.36 }
 /** Strength of the wind, 0 to about 1: it swells and dies down, and gusts travel with it. */
 export const gust = (seconds: number, x: number) => 0.52 + 0.3 * Math.sin(seconds * 0.7 - x * 0.12) + 0.18 * Math.sin(seconds * 1.9 - x * 0.3)
 
+/** Something soft that hangs from one moving point, such as a scarf. */
+export function newTail(links: number, long: number, clear?: (now: Float32Array, k: number) => void): Rope {
+  const rope = newRope(Array.from({ length: links + 1 }, (_, i) => ({ x: 0, y: -(long * i) / links, z: 0 })))
+  return { ...rope, face: [-WIND.z, WIND.x], loose: { at: { x: 0, y: 0, z: 0 }, left: 0, clear } }
+}
+/** Carries the tied end to a new place over `delta` seconds, and the rest follows. Each step puts it where it was at that moment, so the cloth moves the same at any frame rate. */
+export function tow(rope: Rope, x: number, y: number, z: number, delta: number, seconds: number) {
+  const { now, before, loose } = rope, { at } = loose!, dx = x - at.x, dy = y - at.y, dz = z - at.z
+  at.x = x; at.y = y; at.z = z
+  if (size(dx, dy, dz) > 1) { // back at a checkpoint: it comes along as it hangs
+    for (let k = 0; k <= rope.links * 3; k += 3) { now[k] += dx; now[k + 1] += dy; now[k + 2] += dz }
+    before.set(now)
+    return
+  }
+  for (loose!.left = Math.min(loose!.left + delta, STEP * 3); loose!.left >= STEP;) {
+    loose!.left -= STEP
+    const late = Math.min(1, loose!.left / delta)
+    before[0] = now[0] = x - dx * late; before[1] = now[1] = y - dy * late; before[2] = now[2] = z - dz * late
+    stepRope(rope, seconds - loose!.left)
+  }
+}
+
 /** One step of `STEP` seconds. */
 export function stepRope(rope: Rope, seconds: number) {
-  const { now, before, links, long, ties, high, face } = rope
+  const { now, before, links, long, ties, high, face, loose } = rope
   const facing = WIND.x * face[0] + WIND.z * face[1]
-  for (let row = 0; row < (high ? 3 : 1); row++) for (let i = row ? 0 : 1; i < links; i++) {
-    const k = (row * CORD + i) * 3, blow = gust(seconds, now[k]) * DOWN, keep = row ? FLAG_KEEP : KEEP
+  for (let row = 0; row < (high ? 3 : 1); row++) for (let i = row ? 0 : 1; i < links + Number(!!loose); i++) {
+    const k = (row * CORD + i) * 3, blow = gust(seconds, now[k]) * DOWN, keep = row ? FLAG_KEEP : loose ? TAIL_KEEP : KEEP
     // Flags take the wind on their flat side, and shake most at the hem
-    const push = row ? facing * 0.7 + Math.sin(seconds * (5 + hash(i, 5) * 3) + i * 1.9 - row) * 0.28 * row : Math.sin(seconds * 2.1 + i * 0.3) * 0.12
-    const pull = row ? 0.22 : 0.14
+    const push = row ? facing * 0.7 + Math.sin(seconds * (5 + hash(i, 5) * 3) + i * 1.9 - row) * 0.28 * row : loose ? Math.sin(seconds * 6.5 - i * 0.9) * 0.4 : Math.sin(seconds * 2.1 + i * 0.3) * 0.12
+    const pull = row ? 0.22 : loose ? 0.5 : 0.14
     const ax = (face[0] * push + WIND.x * pull) * blow, az = (face[1] * push + WIND.z * pull) * blow
     for (let c = 0; c < 3; c++) {
       const at = now[k + c]
-      now[k + c] = at + (at - before[k + c]) * keep + (c === 0 ? ax : c === 1 ? -DOWN : az)
+      now[k + c] = at + (at - before[k + c]) * (loose && c === 1 ? KEEP : keep) + (c === 0 ? ax : c === 1 ? -DOWN : az)
       before[k + c] = at
     }
   }
   for (let turn = 0; turn < 8; turn++) {
     for (let i = 0; i < links; i++) {
       const a = i * 3, b = a + 3, d = between(now, a, b) || 1, off = (d - long[i]) / d
-      const [left, right] = i === 0 ? [0, 1] : i === links - 1 ? [1, 0] : [0.5, 0.5] // the ends are tied
+      const [left, right] = i === 0 ? [0, 1] : i === links - 1 && !loose ? [1, 0] : [0.5, 0.5] // the ends are tied
       for (let c = 0; c < 3; c++) { const pull = (now[b + c] - now[a + c]) * off; now[a + c] += pull * left; now[b + c] -= pull * right }
     }
     if (ties) for (let i = 1; i < links; i++) hold(now, i * 3, ties.at[i].x, ties.at[i].y, ties.at[i].z, ties.long[i])
+    if (loose?.clear) for (let i = 1; i <= links; i++) {
+      const k = i * 3, x = now[k], y = now[k + 1], z = now[k + 2]
+      loose.clear(now, k)
+      if (now[k] !== x || now[k + 1] !== y || now[k + 2] !== z) for (let c = 0; c < 3; c++) before[k + c] = now[k + c] // it lies there, and is not thrown back
+    }
   }
   // Flags weigh nothing next to their rope, so they only follow it
   if (high) for (let i = 0; i < links; i++) {

@@ -9,11 +9,12 @@ import { groundAt as groundUnder } from '../audio/rules'
 import { audioState, heard, jump, land, step as footstep } from '../audio/sound'
 import { CHECKPOINTS, hasFallen, reach } from '../state/checkpoints'
 import { useGame } from '../state/store'
-import { trekker } from '../state/trekker'
+import { shutter, trekker } from '../state/trekker'
 import { groundAt, smooth, terrainAt } from '../world/terrain'
 import { SUMMIT, crossed, progressAt, steer, toCentre, trailAt } from '../world/trail'
+import { lift as leave, newFeet, plant } from './feet'
 import { cyclePerMetre, newPose, pose } from './pose'
-import Trekker, { apply, type Rig } from './Trekker'
+import Trekker, { apply, follow as drape, type Rig } from './Trekker'
 import { stats } from '../ui/stats'
 import { input } from './input'
 
@@ -30,6 +31,7 @@ const want = { x: 0, z: 0 }
 const toTrail = { x: 0, z: 0 }
 const tangent = { x: 0, z: 0 }
 const aimed = new THREE.Vector3()
+const eased = new THREE.Vector3(), aimedAt = new THREE.Vector3() // halfway between where the camera is and where it is going
 const turned = new THREE.Quaternion()
 const UP = new THREE.Vector3(0, 1, 0)
 const move = { forward: false, run: false, jump: false }
@@ -71,9 +73,10 @@ function aimSweep(seconds: number, portrait: boolean) {
 export default function Player() {
   const body = useRef<EcctrlHandle>(null)
   const figure = useRef<THREE.Group>(null)
-  const fast = useRef({ progress: 0, snap: 3, squash: 0, slope: 0, stiff: 12, air: 0, rising: false, foot: 0, still: 0, stuck: 0, cycle: 0, glide: 1, sweep: -1, calm: false })
+  const fast = useRef({ progress: 0, snap: 3, stiff: 12, air: 0, leap: 9, falling: 0, dip: 0, give: 0, yaw: 0, spin: 0, slow: 0, roll: 0, nod: 0, rising: false, foot: 0, still: 0, stuck: 0, cycle: 0, glide: 1, sweep: -1, calm: false })
   const rig = useRef<Rig | null>(null)
   const joints = useRef(newPose())
+  const feet = useRef(newFeet())
   const { world } = useRapier()
   const portrait = useThree((s) => s.size.width < s.size.height)
   const sideways = useThree((s) => s.size.width > s.size.height * 1.9) // a phone on its side: closer, or the trekker is tiny
@@ -112,7 +115,7 @@ export default function Player() {
     const f = fast.current
     const game = useGame.getState()
     if (!h || game.paused) return
-    const dt = Math.min(delta, 0.1)
+    const dt = Math.max(1e-5, Math.min(delta, 0.1)) // two frames can carry the same time, and speeds are divided by it
     const p = trekker.copy(h.currPos)
 
     f.progress = progressAt(p.x, p.y - STAND, p.z, f.progress)
@@ -162,32 +165,59 @@ export default function Player() {
     } else if (f.still < IDLE_SECONDS && (f.still += dt) >= IDLE_SECONDS) game.say(profile.game.idle)
 
 
-    // Body language: joints from pose.ts, and a squash on landing
-    if (figure.current) {
-      if (h.isOnGround && f.air > 0.25) {
-        land(f.air)
-        if (!f.calm) f.squash = 0.28
+    // Body language: joints from pose.ts, feet set on the ground by feet.ts, and cloth that follows
+    const vy = h.currLinVel.y, speed = h.moveSpeed
+    const facing = Math.atan2(2 * (h.currQuat.w * h.currQuat.y + h.currQuat.x * h.currQuat.z), 1 - 2 * (h.currQuat.y ** 2 + h.currQuat.x ** 2))
+    const spin = Math.atan2(Math.sin(facing - f.yaw), Math.cos(facing - f.yaw)) / dt
+    f.yaw = facing
+    f.spin += ((f.snap ? 0 : Math.max(-5, Math.min(5, spin))) - f.spin) * (1 - Math.exp(-7 * dt))
+    f.slow += (speed - f.slow) * (1 - Math.exp(-4.5 * dt)) // a moment behind, so the gap is how hard the trekker speeds up or brakes
+    const grounded = h.isOnGround || (vy <= 0 && p.y - STAND < groundAt(p.x, p.z) + 0.04) // falling fast, the body sinks in a little before the controller notices
+    if (grounded && f.air > 0.25) {
+      f.stiff = 110
+      land(f.air)
+      f.give -= Math.min(7, -f.falling) * 0.62 // the knees take it
+    }
+    f.falling = vy
+    // Walking up the steepest part rises at 3 m/s; only a jump is faster
+    const rising = vy > 4
+    if (rising && !f.rising) { jump(); f.leap = 0 }
+    f.rising = rising
+    f.leap += dt
+    f.air = grounded ? 0 : f.air + dt
+    for (let left = dt; left > 0; left -= 1 / 60) { // a spring that settles without bouncing twice
+      const part = Math.min(left, 1 / 60)
+      f.give += (-190 * f.dip - 17 * f.give) * part
+      f.dip += f.give * part
+    }
+    f.cycle += speed * dt * cyclePerMetre(speed)
+    const stride = Math.floor(f.cycle / Math.PI) // a foot lands every half turn
+    if (stride !== f.foot && f.air < 0.12 && speed > 0.5) footstep(groundUnder(p.x, p.y - STAND, p.z), speed)
+    f.foot = stride
+    if (rig.current) {
+      const pushing = f.leap < 0.09, air = !pushing && (f.air > 0.12 || f.leap < 0.3) // small bumps are not jumps
+      const out = pose(joints.current, { cycle: f.cycle, speed, air, rise: vy, time: state.clock.elapsedTime })
+      // Into the turn, forwards into a start and back against a stop
+      out.bank = Math.max(-0.17, Math.min(0.17, -speed * f.spin * 0.04))
+      out.tilt = air ? 0 : Math.max(-0.2, Math.min(0.2, (speed - f.slow) * 0.062))
+      out.twist += Math.max(-0.2, Math.min(0.2, f.spin * 0.07)) * (air ? 0 : 1)
+      out.head += Math.max(-0.45, Math.min(0.45, f.spin * 0.16)) // looks where it is going first
+      const crouch = f.leap < 0.2 ? -0.2 * Math.sin((Math.PI * f.leap) / 0.2) : 0, dip = f.dip + crouch
+      out.lean -= dip * 1.5
+      if (air) { leave(feet.current); out.hips = dip }
+      else {
+        out.spread -= dip * 1.6
+        out.armL += dip * 0.8; out.armR += dip * 0.8
+        plant(out, feet.current, { x: p.x, y: p.y - STAND, z: p.z, yaw: facing, cycle: f.cycle, speed, dip, dt, ground: groundAt })
       }
-      // Walking up the steepest part rises at 3 m/s; only a jump is faster
-      const rising = h.currLinVel.y > 4
-      if (rising && !f.rising) jump()
-      f.rising = rising
-      f.air = h.isOnGround ? 0 : f.air + dt
-      f.squash *= Math.exp(-9 * dt)
-      figure.current.scale.set(1 + f.squash * 0.5, 1 - f.squash, 1 + f.squash * 0.5)
-      f.cycle += h.moveSpeed * dt * cyclePerMetre(h.moveSpeed)
-      const foot = Math.floor(f.cycle / Math.PI) // a foot lands every half turn
-      if (foot !== f.foot && f.air < 0.12 && h.moveSpeed > 0.5) footstep(groundUnder(p.x, p.y - STAND, p.z), h.moveSpeed)
-      f.foot = foot
-      const air = f.air > 0.12 // small bumps are not jumps
-      const { x: vx, y: vy, z: vz } = h.currLinVel, across = Math.hypot(vx, vz)
-      f.slope += ((h.isOnGround && across > 0.8 ? Math.max(-0.5, Math.min(0.5, vy / across)) : 0) - f.slope) * (1 - Math.exp(-7 * dt))
       // Soft into a jump and out of it. In mid-stride the joints must follow closely, or a quick run is smoothed back into a shuffle.
-      f.stiff = air ? 12 : f.stiff + (70 - f.stiff) * (1 - Math.exp(-5 * dt))
-      if (rig.current) apply(rig.current, pose(joints.current, { cycle: f.cycle, speed: h.moveSpeed, air, rise: vy, time: state.clock.elapsedTime, slope: f.slope }), 1 - Math.exp(-f.stiff * dt))
+      f.stiff = pushing ? 40 : air ? 13 : f.stiff + (130 - f.stiff) * (1 - Math.exp(-6 * dt))
+      apply(rig.current, out, 1 - Math.exp(-f.stiff * dt))
+      drape(rig.current, dt, state.clock.elapsedTime)
     }
 
     // Camera
+    camera.position.y -= f.nod
     // Out only between the posts, so neither pair stands in front of the trekker for long
     const t = crossed(p.x, p.z), bridge = p.z > 24 ? smooth(0.1, 0.26, t) * (1 - smooth(0.8, 1.05, t)) : 0
     // After the crash, look over the trekker's head at the gap and the new planks
@@ -211,30 +241,39 @@ export default function Player() {
     }
     const skipped = f.sweep < SWEEP_SECONDS && game.bell !== 'ringing'
     if (f.sweep >= 0 && (skipped || move.forward || move.jump)) Object.assign(f, { sweep: -1, glide: 0 }) // eases back behind the trekker
+    // Turning tips the picture a little into the turn, and a landing sinks it. Not with reduced motion
+    const tip = f.sweep >= 0 ? 0.05 * Math.sin((Math.PI * Math.min(f.sweep, SWEEP_SECONDS)) / SWEEP_SECONDS) : Math.max(-0.035, Math.min(0.035, -speed * f.spin * 0.007))
+    f.roll += ((f.calm ? 0 : tip) - f.roll) * (1 - Math.exp(-3 * dt))
+    shutter.value = f.calm || f.snap ? 0 : f.sweep >= 0 ? smooth(0, 0.6, f.sweep) * smooth(SWEEP_SECONDS, SWEEP_SECONDS - 1, f.sweep) : smooth(3.4, 4.8, speed)
     if (f.sweep >= 0) {
       f.sweep += dt
       aimSweep(f.sweep, portrait)
       camera.position.copy(goal)
       aimed.copy(look)
+      eased.copy(goal); aimedAt.copy(look)
       camera.fov += (fov - camera.fov) * (1 - Math.exp(-3 * dt))
       if (f.sweep >= SWEEP_SECONDS && game.bell === 'ringing') useGame.setState({ bell: 'rung' })
     } else if (f.snap) {
       camera.position.copy(goal)
       aimed.copy(look)
+      eased.copy(goal); aimedAt.copy(look)
       camera.fov = fov
       f.snap-- // a few frames, until the physics has moved the body too
     } else {
-      camera.position.lerp(goal, 1 - Math.exp(-4 * f.glide * dt))
+      // Twice eased: the camera gathers speed and gives it up again, instead of jerking into motion
+      camera.position.lerp(eased.lerp(goal, 1 - Math.exp(-8.5 * f.glide * dt)), 1 - Math.exp(-8.5 * f.glide * dt))
       const wide = Math.hypot(camera.position.x - p.x, camera.position.z - p.z)
       if (f.glide < 1 && wide < 5.5) { // swing round the trekker, not through them
         camera.position.x = p.x + ((camera.position.x - p.x) / wide) * 5.5
         camera.position.z = p.z + ((camera.position.z - p.z) / wide) * 5.5
       }
       camera.position.y = Math.max(camera.position.y, terrainAt(camera.position.x, camera.position.z) + 0.8)
-      aimed.lerp(look, 1 - Math.exp(-6 * f.glide * dt))
+      aimed.lerp(aimedAt.lerp(look, 1 - Math.exp(-13 * f.glide * dt)), 1 - Math.exp(-13 * f.glide * dt))
       camera.fov += (fov - camera.fov) * (1 - Math.exp(-3 * dt))
     }
     camera.lookAt(aimed)
+    camera.rotateZ(f.roll)
+    camera.position.y += f.nod = f.calm || f.sweep >= 0 ? 0 : f.dip * 0.22
     camera.updateProjectionMatrix()
 
     stats.progress = f.progress

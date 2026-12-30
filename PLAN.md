@@ -97,8 +97,14 @@ tests/                  Playwright; unit tests sit beside the code they test
 - Far things draw last (`renderOrder`) and plants nearest first. Matte things use the Lambert material with `SKYLIGHT`. Together that took a frame from 20.5 to 17 ms.
 - Compare speed only by running old, new, old, new. The laptop slows by a third as it warms up.
 - The browser tests use the installed Chrome with the graphics card. On the processor the new scene is too slow for the timed checks.
-- E on the bridge means retry while it is broken, then the unread leaf, then retry again (`retryFirst` in `store.ts`).
+- E on the bridge means retry while it is broken, then the panel nobody has read yet, then retry again (`retryFirst` in `store.ts`).
 - Walking and running are foot paths in `pose.ts`; hips and knees bend to reach them. A run has each foot down for under half the cycle, so both feet leave the ground. `Object.values(bones)` is not in `JOINTS` order: build the skeleton from `JOINTS`.
+- Every stop works the same way: E starts its action (`acting` in `store.ts`), `TAKES` says how long it lasts, then the panel opens. E again skips to the panel. With reduced motion the panel opens at once. The words and links are in `panels` in `profile.ts`, and the picture card is `_work/Card.tsx`, the same one the home page uses.
+- Things with print on them (notice board, map, signs) use `world/Printed.tsx`. It draws them once at the start through `PrintsReady`, or the first look at a stop stutters.
+- The falling tents are cloth physics in `stops/camps/tent.ts`. Bending threads that always push are stronger than gravity and hold the cloth up in a dome: let them push only when a fold is nearly shut.
+- Snow blown over white ground is invisible in white. `world/Snow.tsx` gives each drift a warm top and a cool foot, and lifts it by its own height so it does not cut into the ground.
+- The ground falls away beside the trail. Give each post and stone its own height with `beside()` in `terrain.ts`, or it hangs in the air.
+- Two files whose names differ only in capitals are one file on Windows.
 - The resume PDF is made by `node scripts/resume-pdf.mjs` from `profile.ts`. Run it after every change to the facts. It copies the layout of Gaurav's own resume, and leaves out the phone number and places on purpose.
 - The trekker's face is Gaurav's, shaped in code in `Trekker.tsx` from his photo. The photo itself is not in the repo.
 - Do not edit `src/` or measure anything while the browser tests run. The dev server reloads the page and tests fail for no reason.
@@ -126,6 +132,15 @@ tests/                  Playwright; unit tests sit beside the code they test
 - `laid()` in `build.ts` gives walls and roofs their photo coordinates. The order of layers in `scripts/ground.mjs`, `ground.ts` and `surface.ts` must stay the same.
 - Comparing frame times: ask the card itself (`EXT_disjoint_timer_query_webgl2`), always run the old build against itself first, and swap which page goes first. Page order alone gave 0.4 ms. Never end such a script with `timeout`: it leaves Chrome processes behind that spoil later runs. Give the script its own limit.
 - The bell and summit flags are hidden while the trekker is below 20 m. A test camera that flies up alone sees neither.
+- The trekker, in order each frame: `pose.ts` says where joints and feet would like to be, `feet.ts` holds each boot where it landed, tilts it to the ground and bends the leg to reach it, `apply` in `Trekker.tsx` moves the joints, then `follow` swings scarf, coat hem and pack. All of it is one skeleton and one draw call.
+- Cloth on the trekker is a rope tied at one end (`newTail` and `tow` in `rope.ts`). Its tied end must be placed where it was at each physics step, not at each frame, or the scarf shakes at 144 fps. A point pushed out of the body must also lose its speed, or the scarf is thrown about.
+- Ease the height of the ground under a boot on the map, not inside the falling body: eased in the body, boots sink 20 cm into the ground on landing.
+- A boot rolls over the ball of the foot as the heel lifts. Turned about the ankle, the toe slides back 5 cm in every step.
+- The face is painted in the skin part of `surface.ts` (eyes, brows, lips, stubble, hairline), around the same middle point that `skull()` in `Trekker.tsx` shapes. Move both together.
+- In a test, after `setFrameloop('never')`, wait a moment and read `clock.elapsedTime` again before the first `advance`. The browser still owes one frame, and stepping from the old time makes the frame time negative: the trekker's numbers break, the trekker disappears and the frame looks far cheaper than it is. `Player.tsx` now never lets the frame time reach zero. Always check that the trekker is there before trusting a timing.
+- Motion blur is in `Finish.tsx`: it works out from the distance in alpha how far each point moved since the last frame, and leaves out what is near the trekker. `shutter` in `state/trekker.ts` turns it on. The last shader exists twice, with and without the blur (`MOVING`): the blur code costs 0.7 ms a frame even where a test skips it.
+- To see what a piece of shader code costs, cut it out in the test and check that the cut happened. The effects library renames variables (`blur` becomes `e0Blur`), so a cut by name can silently miss. Time two pages in both orders, because the page opened second is often slower.
+- To film the trekker from the side in a test, put the game's own camera back before each frame. Otherwise "forward" follows the test camera and the trekker walks into a wall. Film with real keys and exact steps of a sixtieth of a second, or two builds cannot be compared.
 
 ## Phases, one per session
 

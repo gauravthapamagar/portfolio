@@ -1,9 +1,10 @@
 'use client'
-// The last pass over the whole picture: contact shadows, sun shafts and colour grading.
+// The last pass over the whole picture: motion blur, contact shadows, sun shafts and colour grading.
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import { Effect, ShaderPass } from 'postprocessing'
+import { shutter, trekker } from '../state/trekker'
 import { SKY_FAR, SUN_SEEN } from './air'
 
 const GRADE = /* glsl */ `
@@ -15,10 +16,24 @@ const GRADE = /* glsl */ `
   }`
 const MAIN = (deep: boolean) => /* glsl */ `
   ${GRADE}
-  uniform sampler2D soft; uniform vec3 sun;
+  uniform sampler2D soft; uniform vec3 sun, who; uniform vec4 blur; uniform mat4 before;
   void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
     vec3 c = inputColor.rgb;
-    ${deep ? `vec2 s = texture2D(soft, uv).rg, off = (sun.xy - uv) * vec2(aspect, 1.);
+    ${deep ? `
+    #ifdef MOVING // how far each point moved since the last frame. The trekker moves with the camera and stays sharp
+      vec3 at = normalize(vec3((uv * 2. - 1.) * blur.xy, -1.)) * inputColor.a;
+      vec4 was = before * vec4(at, 1.);
+      vec2 trail = (uv - (was.xy / was.w * .5 + .5)) * blur.z * smoothstep(1., 1.9, distance(at, who));
+      trail *= min(1., .03 / (length(trail) + 1e-5));
+      float sum = 1.;
+      if (dot(trail, trail) > 1e-7) for (int i = 0; i < 6; i++) {
+        vec4 one = texture2D(inputBuffer, uv + trail * (float(i) - 2.5) / 5.);
+        float own = step(inputColor.a * .75, one.a); // nothing near is smeared over what is behind it
+        c += min(one.rgb, vec3(4.)) * own; sum += own;
+      }
+      c /= sum;
+    #endif
+    vec2 s = texture2D(soft, uv).rg, off = (sun.xy - uv) * vec2(aspect, 1.);
     if (max(c.r, c.g) < 1.8) c *= s.g;
     c += vec3(1., .74, .45) * s.r * exp(-dot(off, off) * 2.2) * sun.z;` : ''}
     outputColor = vec4(grade(c), 1.);
@@ -71,14 +86,16 @@ class FinishEffect extends Effect {
   target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false })
   material = softMaterial()
   pass = new ShaderPass(this.material)
+  last = new THREE.Matrix4()
+  ready = false
   constructor(readonly deep: boolean, readonly camera: THREE.Camera) {
-    super('Finish', MAIN(deep), { uniforms: new Map<string, THREE.Uniform>([['soft', new THREE.Uniform(null)], ['sun', new THREE.Uniform(new THREE.Vector3())]]) })
+    super('Finish', MAIN(deep), { uniforms: new Map<string, THREE.Uniform>([['soft', new THREE.Uniform(null)], ['sun', new THREE.Uniform(new THREE.Vector3())], ['who', new THREE.Uniform(new THREE.Vector3())], ['blur', new THREE.Uniform(new THREE.Vector4())], ['before', new THREE.Uniform(new THREE.Matrix4())]]) })
   }
   setSize(width: number, height: number) {
     this.target.setSize(Math.ceil(width / 2), Math.ceil(height / 2))
     this.material.uniforms.texel.value.set(1 / width, 1 / height)
   }
-  update(renderer: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget) {
+  update(renderer: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget, delta = 1 / 60) {
     if (!this.deep) return
     const { projectionMatrix: { elements }, position } = this.camera, { picture, lens, sun } = this.material.uniforms
     const facing = this.camera.getWorldDirection(ahead).dot(SUN_SEEN)
@@ -89,6 +106,19 @@ class FinishEffect extends Effect {
     this.pass.render(renderer, null, this.target)
     this.uniforms.get('sun')!.value.copy(sun.value)
     this.uniforms.get('soft')!.value = this.target.texture
+    // Two shaders: the blur costs 0.7 ms even where it does nothing. The first frame uses it, so it is built while the game loads
+    const moving = shutter.value > 0 || !this.ready
+    this.ready = true
+    if (moving !== this.defines.has('MOVING')) {
+      if (moving) this.defines.set('MOVING', '1')
+      else this.defines.delete('MOVING')
+      this.setChanged()
+    }
+    // As long as a shutter open for half of a sixtieth of a second, whatever the frame rate
+    this.uniforms.get('blur')!.value.set(lens.value.x, lens.value.y, shutter.value * Math.min(1, 0.5 / 60 / Math.max(delta, 0.001)), 0)
+    this.uniforms.get('who')!.value.copy(trekker).applyMatrix4(this.camera.matrixWorldInverse)
+    this.uniforms.get('before')!.value.multiplyMatrices(this.last, this.camera.matrixWorld)
+    this.last.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
   }
 }
 

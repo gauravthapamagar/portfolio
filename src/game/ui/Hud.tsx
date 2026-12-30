@@ -9,7 +9,7 @@ import { retryFirst, useGame } from '../state/store'
 import { input, pushStick } from '../player/input'
 import { AMOUNT, KEY } from '../stops/bridge/payment'
 import Dialog from './Dialog'
-import Leaf, { Bundle, fell } from './Leaf'
+import Panel from './Panel'
 import TrailMap from './TrailMap'
 import { stats } from './stats'
 
@@ -135,17 +135,17 @@ function Links() {
   const { email, github, linkedin, hireMe, startProject } = profile.contact
   const { links } = copy
   return (
-    <section aria-label={copy.summit} className="leaf absolute bottom-6 left-4 w-96 rounded-sm p-5! text-[#2c1a10] short:bottom-3 short:py-3! max-sm:right-4 max-sm:w-auto max-sm:p-4!">
-      <h2 className={`${fell.className} text-3xl text-seal max-sm:text-2xl`}>{copy.summit}</h2>
+    <section aria-label={copy.summit} className="absolute bottom-6 left-4 w-96 rounded-xl bg-paper p-5 text-ink short:bottom-3 short:py-3 max-sm:right-4 max-sm:w-auto max-sm:p-4 [&_:focus-visible]:outline-ink">
+      <h2 className="text-2xl font-extrabold tracking-tight">{copy.summit}</h2>
       <p className="font-medium">{profile.availability}</p>
       <div className="mt-3 grid grid-cols-2 gap-2.5">
         <a className="btn btn-main px-2!" href={hireMe.href}>{hireMe.label}</a>
         <a className="btn btn-main px-2!" href={startProject.href}>{startProject.label}</a>
-        <Link className="btn col-span-2" href="/resume">{start.resume}</Link>
+        <Link className="btn col-span-2 border border-ink/25" href="/resume">{start.resume}</Link>
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-5 font-semibold">
         {([[links.github, github, FaGithub], [links.linkedin, linkedin, FaLinkedin], [links.email, `mailto:${email}`, Mail]] as const).map(([label, href, Icon]) => (
-          <li key={label}><a className="inline-flex min-h-11 items-center gap-2 underline decoration-seal underline-offset-4 hover:decoration-2" href={href}><Icon size={18} aria-hidden />{label}</a></li>
+          <li key={label}><a className="inline-flex min-h-11 items-center gap-2 underline decoration-sun decoration-2 underline-offset-4 hover:decoration-4" href={href}><Icon size={18} aria-hidden />{label}</a></li>
         ))}
       </ul>
     </section>
@@ -201,7 +201,7 @@ export default function Hud({ onLeave }: { onLeave: () => void }) {
 }
 
 function Panels({ onLeave }: { onLeave: () => void }) {
-  const game = useGame(), { ready, moved, paused, checkpoint, atBridge, payment, bell, atBell, found } = game, retry = retryFirst(game)
+  const game = useGame(), { ready, moved, paused, checkpoint, atBridge, payment, bell, atBell, atStop, acting, found } = game, retry = retryFirst(game)
   const { bridge } = copy
   const touch = matchMedia('(pointer: coarse)').matches
   const { use, goBack } = useGame.getState()
@@ -216,7 +216,7 @@ function Panels({ onLeave }: { onLeave: () => void }) {
           <b className="grid size-9 shrink-0 place-items-center rounded-lg bg-sun text-lg font-extrabold text-ink">{(atBridge ? BRIDGE : checkpoint) + 1}</b>
           <span>
             <b className="block">{stop.name} {'simulation' in stop && <span className="font-medium text-lilac">{copy.simulation}</span>}</b>
-            <span className="block text-sm text-lilac">{summit ? copy.top : `${copy.next} ${stops[checkpoint + 1].name}`}, {copy.leaf.count(found.length)}</span>
+            <span className="block text-sm text-lilac">{summit ? copy.top : `${copy.next} ${stops[checkpoint + 1].name}`}, {copy.count(found.length)}</span>
           </span>
         </div>
         <p role="status" className={atBridge ? 'mt-2 pl-0.5 leading-snug' : 'sr-only'}>{atBridge && bridge.goals[payment.step]}</p>
@@ -233,9 +233,9 @@ function Panels({ onLeave }: { onLeave: () => void }) {
       {atBell && bell !== 'rung' && moved && <Prompts touch={touch} list={[['E', copy.ring, use]]} />}
       {atBell && bell === 'rung' && <Links />}
       {checkpoint === 0 && <p className="sr-only">{copy.sign.join(' ')}</p>}
-      {moved && !paused && !atBell && !retry && <Bundle touch={touch} />}
+      {moved && !paused && !atBell && !retry && atStop !== null && <Prompts touch={touch} list={[['E', acting === null ? copy.prompts[atStop] : copy.skip, use]]} />}
       <Message />
-      <Leaf />
+      <Panel />
       <Pause touch={touch} onLeave={onLeave} />
       <TrailMap />
     </div>

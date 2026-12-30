@@ -5,7 +5,7 @@ import { SHIN, STANCE, THIGH, cyclePerMetre, newPose, pose, type Pose } from './
 import { CHECKPOINTS, hasFallen, parseFound, parseSaved, reach } from './state/checkpoints'
 import { nearAt, type Area } from './state/near'
 import { judge, newPace, pinned, type Pace } from './state/quality'
-import { useGame } from './state/store'
+import { takes, useGame } from './state/store'
 import { groundAt } from './world/terrain'
 import { TRAIL_LENGTH, deckAt, progressAt, steer, tapTarget, trailAt } from './world/trail'
 
@@ -165,19 +165,19 @@ describe('bell and trail map', () => {
   })
 })
 
-describe('leaves', () => {
+describe('stops', () => {
   const game = useGame.getState
   it('ignores bad saves', () => {
     expect(parseFound('[4,1,1,9,"2"]')).toEqual([1, 4])
     for (const bad of [null, '', '3', '{}', 'x']) expect(parseFound(bad)).toEqual([])
   })
-  it('opens once per find, and lets the broken bridge go first', () => {
+  it('open their panel, and let the broken bridge go first', () => {
     game().restart()
-    useGame.setState({ atBell: false, atBridge: true, atLeaf: 2 })
+    useGame.setState({ atBell: false, atBridge: true, atStop: 2 })
     game().pay('pick up'); game().pay('halfway')
     game().use() // the bridge is broken
     expect(game()).toMatchObject({ reading: false, found: [], payment: { step: 'answered' } })
-    game().use() // whole again, and this leaf was never read
+    game().use() // whole again, and this panel was never read
     expect(game()).toMatchObject({ reading: true, paused: true, found: [2] })
     useGame.setState({ reading: false, paused: false })
     game().use()
@@ -187,6 +187,20 @@ describe('leaves', () => {
     expect(game()).toMatchObject({ reading: true, found: [2] })
     game().restart()
     expect(game().found).toEqual([])
+  })
+  it('do their thing first, and a second E does not wait for it', () => {
+    game().restart()
+    useGame.setState({ atBell: false, atBridge: false, atStop: 3, reading: false, paused: false })
+    game().use()
+    expect(game()).toMatchObject({ acting: 3, reading: false, paused: false })
+    game().use()
+    expect(game()).toMatchObject({ acting: null, reading: true, paused: true, found: [3] })
+    // The tents fall every time. The doors and the map stay open once seen
+    expect([0, 1, 2, 3, 4].map((stop) => takes(stop, [0, 1, 2, 3, 4]) > 0)).toEqual([false, true, false, true, false])
+    useGame.setState({ reading: false, paused: false })
+    game().use()
+    game().visit(1) // leaves in the middle of it
+    expect(game()).toMatchObject({ acting: null, reading: false })
   })
 })
 

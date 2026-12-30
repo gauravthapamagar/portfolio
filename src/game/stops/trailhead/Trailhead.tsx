@@ -1,15 +1,16 @@
 'use client'
-// Stop 1: a pagoda temple, two brick houses and a signpost.
-import { useEffect, useMemo } from 'react'
+// Stop 1: a pagoda temple, two brick houses and a signpost, and the notice board that says who Gaurav is.
 import * as THREE from 'three'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { profile } from '@/content/profile'
 import { useGame } from '../../state/store'
 import { COLOURS, box, merge, part, stone as pebble } from '../../world/build'
 import { facing, masonry, openWindow, pitched, type Pieces } from '../../world/house'
+import { Paper, print, usePrint } from '../../world/Printed'
 import Prop from '../../world/Prop'
 import Smoke, { chimney } from '../../world/Smoke'
 import { groundAt, height } from '../../world/terrain'
+import Notice, { NOTICE, buildNotice } from './Notice'
 
 const { brick, roof, wood, stone, gold } = COLOURS
 const TEMPLE = { x: -38.6, z: 28.6, turn: 0.15, size: 1.02 }
@@ -91,30 +92,21 @@ function buildVillage() {
     part(new THREE.CylinderGeometry(0, 0.16, 0.2, 6), roof, { at: [0, 2.48, 0] }),
     part(box(2.3, 0.94, 0.09), '#8d5533', { at: [0, 1.78, 0.09] }),
     ...[0, 1, 2, 3].map((i) => part(pebble(0.27, i, 1), stone, { at: [Math.cos(i * 1.6) * 0.24, 0, Math.sin(i * 1.6) * 0.24], turn: [i, i, 0] })),
-  ], { at: [SIGN.x, height(SIGN.x, SIGN.z), SIGN.z], turn: [0, SIGN.turn, 0] }))
+  ], { at: [SIGN.x, height(SIGN.x, SIGN.z), SIGN.z], turn: [0, SIGN.turn, 0] }), buildNotice())
   return merge(all)
 }
 
 /** The sign's words, drawn with the site's own font. Hud.tsx has the same words as real text for screen readers. */
-function drawSign() {
-  const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 384
-  const c = canvas.getContext('2d')!
+const drawSign = () => print(1024, 384, (c, font) => {
   c.fillStyle = '#f7ead6'
   c.fillRect(0, 0, 1024, 384)
   c.fillStyle = '#2b2440'
   c.textAlign = 'center'
-  const font = getComputedStyle(document.body).fontFamily
   c.font = `800 122px ${font}`
   c.fillText(profile.game.sign[0], 512, 168, 960)
   c.font = `700 74px ${font}`
   c.fillText(profile.game.sign[1], 512, 296, 960)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
-}
+})
 
 /** Things the trekker cannot walk through: [x, z, turn, width, height, depth] */
 const SOLID = [
@@ -122,19 +114,20 @@ const SOLID = [
   [TEMPLE.x, TEMPLE.z, TEMPLE.turn, 2.4, 8, 2.4],
   ...HOUSES.map((h) => [h.x, h.z, h.turn, 4.2 * h.size, 5 * h.size, 3.4 * h.size]),
   [SIGN.x, SIGN.z, SIGN.turn, 2.2, 2.6, 0.3],
+  [NOTICE.x, NOTICE.z, NOTICE.turn, 1.9, 2.6, 0.3],
 ]
 
 const CHIMNEYS = HOUSES.map(({ x, z, turn, size }) => chimney([1.3, 6.45, -0.7], { x, y: height(x, z) - 0.2, z, turn, size }))
 
 function Village() {
-  const sign = useMemo(() => drawSign(), [])
-  useEffect(() => () => sign.dispose(), [sign])
+  const sign = usePrint(drawSign)
   return (
     <>
       <Prop build={buildVillage} />
       <group position={[SIGN.x, height(SIGN.x, SIGN.z), SIGN.z]} rotation-y={SIGN.turn}>
-        <mesh position={[0, 1.78, 0.14]} receiveShadow><planeGeometry args={[2.2, 0.825]} /><meshStandardMaterial map={sign} roughness={0.9} /></mesh>
+        <mesh position={[0, 1.78, 0.14]} receiveShadow><planeGeometry args={[2.2, 0.825]} /><Paper map={sign} /></mesh>
       </group>
+      <Notice />
       <Smoke from={CHIMNEYS} />
     </>
   )

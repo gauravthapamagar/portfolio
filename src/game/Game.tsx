@@ -137,7 +137,7 @@ function LostContext({ onFail }: { onFail: () => void }) {
 }
 
 // Set before the first render, so the trekker starts at the saved checkpoint
-const begin = () => { const checkpoint = loadCheckpoint(); useGame.setState({ quality: pinned(location.search) ?? newPace(phone()).quality, near: nearAt(CHECKPOINTS[checkpoint]), ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, map: false, bell: 'quiet', atBell: false, atLeaf: null, reading: false, checkpoint }) }
+const begin = () => { const checkpoint = loadCheckpoint(); useGame.setState({ quality: pinned(location.search) ?? newPace(phone()).quality, near: nearAt(CHECKPOINTS[checkpoint]), ready: false, moved: false, paused: false, message: '', payment: newPayment(), atBridge: false, map: false, bell: 'quiet', atBell: false, atStop: null, acting: null, reading: false, checkpoint }) }
 
 export default function Game({ onLeave, onFail, onReady }: { onLeave: () => void; onFail: () => void; onReady: () => void }) {
   useState(begin)

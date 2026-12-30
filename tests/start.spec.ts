@@ -78,12 +78,11 @@ test('the home page shows each piece of work with its picture and link', async (
   await expect(page.getByRole('heading', { name: home.work })).toBeInViewport()
   for (const { title, alt, link } of profile.featured) {
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
-    const picture = page.getByAltText(alt)
+    const picture = page.getByAltText(alt!)
     await picture.scrollIntoViewIfNeeded()
     await expect.poll(() => picture.evaluate((el: HTMLImageElement) => el.naturalWidth), title).toBeGreaterThan(0)
     if (link) await expect(page.getByRole('link', { name: link.label })).toHaveAttribute('href', link.href)
   }
-  await expect(page.getByText(/^Concept, in development/)).toBeVisible()
 })
 
 test.describe('with JavaScript off', () => {

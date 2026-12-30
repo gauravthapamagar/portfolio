@@ -23,6 +23,7 @@ import { MIRRORED } from './River'
 import Hamlet from './Hamlet'
 import { RoomsReady } from './Prop'
 import Sky from './Sky'
+import Snow from './Snow'
 import { corners, groundAt } from './terrain'
 import Woods from './Woods'
 
@@ -93,6 +94,7 @@ export default function World() {
   const photos = useLoader(THREE.ImageLoader, useMemo(() => pictures(), []))
   useMemo(() => unpack(photos), [photos])
   const { shadows, reach } = LEVELS[useGame((s) => s.quality)], touch = Number(useMemo(() => phone(), []))
+  const snowy = useGame((s) => s.near.summit)
   useFrame((_, delta) => {
     wind.value += delta
     sway(delta)
@@ -113,6 +115,7 @@ export default function World() {
       <Summit />
       <Woods />
       <Discoveries />
+      {snowy && <Snow />}
       <TapMark />
     </>
   )

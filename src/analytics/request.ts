@@ -61,7 +61,7 @@ export function clickOf(href: string): { kind: 'project' | 'resume' | 'github' |
   const projects = [
     ...profile.work.map((w) => ({ title: w.title, link: w.link })),
     ...profile.codeProjects.map((c) => ({ title: c.title, link: c.link })),
-    ...profile.leaves.map((l) => ({ title: l.title, link: l.link })),
+    ...profile.panels.map((p) => ({ title: p.title, link: p.link })),
   ]
   const project = projects.find((p) => p.link && same(href, p.link.href))
   return project ? { kind: 'project', label: project.title } : null

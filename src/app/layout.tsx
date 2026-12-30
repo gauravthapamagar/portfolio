@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
+import { Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import Tracker from "@/analytics/Tracker";
 import { profile } from "@/content/profile";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
+const hanken = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"] });
 // Only the trace panel uses it, so the start screen does not wait for it
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], preload: false });
 
@@ -21,7 +21,7 @@ export const viewport: Viewport = { themeColor: "#2a2340" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${jetbrains.variable}`}>
+    <html lang="en" className={`${hanken.variable} ${jetbrains.variable}`}>
       <body className="antialiased">
         {children}
         {/* The script only exists on Vercel. Anywhere else it would be a 404. */}

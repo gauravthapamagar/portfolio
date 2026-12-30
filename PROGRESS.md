@@ -18,26 +18,95 @@
 | 12. Trees, flowers and grass | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
 | 13. Rock, ground, peaks and water | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
 | 14. Buildings, bridge and cloth | Built, 30 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
-| 15 to 17. The realistic mountain, see PLAN.md | Not started. Next: 15, trekker and camera |
+| 15. Trekker and camera | Built, 30 Dec 2026. Committed, not live. Gaurav still has to play it, look at the face and read the frame rate on his laptop and phone |
+| 16. Stops that show the work | Built, 30 Dec 2026. Committed, not live. Gaurav still has to confirm the new words, play it and read the frame rate on his laptop and phone |
+| 17. Phones, new pictures, launch check | Not started. Next |
 
 ## Next session, start here (30 Dec 2026)
 
 Paste this:
 
 ```
-/climb-phase 15
+/climb-phase 17
 
-Trekker and camera, from "Second round" in PLAN.md. Read "Learned so far" there first, and every row marked 15 in both tables of "Where each technique goes".
-Open the pictures in reference/look/. Match 8-movement.jpg (weight, lean, cloth that follows late), 9-snow-road.jpg (a scarf and coat pulled by the wind), 5-snow-rally.jpg (weight on snow) and the right half of 2-car-drift.jpg (a camera that eases and leans). Movement cannot be judged from one picture: compare rows of frames from a walk, a run, a turn, a jump and a stop. Copy nothing from them, and never commit them. We stay in morning sun.
+Phones, new pictures and the launch check, from "Second round" in PLAN.md. Read "Learned so far" there first, and "Before launch" and every "Open after" list in PROGRESS.md.
 Keep a production build of today's game before you change anything, to compare with.
-Then: a better body, face and clothes, a scarf, jacket hem and backpack that follow a moment late (use the ropes in rope.ts, do not write a second physics), leaning into turns, starts and stops, a quick crouch before a jump and knees that take the landing, boots that tilt to the stone or slope under them and do not slide, and a camera that eases and leans. Slight motion blur only in a run and the bell sweep, on the high level only. With reduced motion on: no camera lean, shake or blur.
-The jump must still answer the key at once, and the walk, run and jump speeds stay as they are. No new light, ground, trees or buildings.
-Do not go above today's frame time at any stop, 300,000 triangles and 150 draw calls on a laptop, 120,000 and 80 on a phone, or 15 MB and 6 MB before play. Phones have about 12,000 triangles and 5 draw calls left. Show me the trekker and all six stops before and after. Do not commit or push without asking. When phase 15 is done, stop and write the prompt for phase 16.
+First ask me for what only I can give: the frame rate and quality level from the debug panel on my laptop and Android phone at each stop, and a yes or a change for the new words of phases 10 and 16. Do the rest while you wait.
+Then: tune the quality levels from my numbers, not from a headless browser. Find why the first run after the start holds one frame for about 0.1 s. Take every picture of the game again from today's mountain: the start screen, the home page pictures, The Climb's card and the share picture. scripts/stills.mjs looks from far away, so raise LEVELS trees while taking them, and put it back. Match the site's purple to the new light and keep good contrast. At base camp on a phone held upright, show more of the two tents that move.
+Check Safari and Firefox if you can, a screen reader's reading order, keyboard alone, reduced motion, no WebGL, and JavaScript off on the home and resume pages. Delete what nothing uses any more, and show me the list before you delete a file.
+The trekker, the camera, the bridge physics, the stops and the walk, run and jump speeds stay as they are.
+Stay under 300,000 triangles and 150 draw calls on a laptop, 120,000 and 80 on a phone (sideways has 3 draw calls and about 9,700 triangles left), 15 MB and 6 MB before play, and 1 MB for the home and resume pages without the game. Do not go above today's frame time at any stop.
+Do not commit, push, merge, deploy or change DNS without asking. When all tests pass, give me the list to check by hand, then ask before going live.
 ```
 
-Waiting for Gaurav: confirm the new words in `profile.ts` (`home` and `featured`). Phases 10 to 14 and the visitor counting are committed on `the-climb`, not pushed.
+Waiting for Gaurav: confirm the new words in `profile.ts`: `home` and `featured` (phase 10), `panels`, `game.prompts`, `game.seen` and `game.count` (phase 16). Phases 10 to 16, the visitor counting, Ekchoti taken out of Selected work, and the new font (Hanken Grotesk, chosen by Gaurav on 30 Dec 2026) are committed on `the-climb`, not pushed.
 
 Phase 10 numbers, production build: the home page weighs 681 KB at 1440x900 and 584 KB at 390x844 with every picture seen. The home page pictures of the game, the first screen picture and the share picture still show the old look, and are taken again in phase 17.
+
+## Phase 16 numbers
+
+Time for a frame, processor and graphics card together, in ms on Gaurav's laptop, 1440x900. Phase 15 and phase 16 builds open together, taking turns, 24 turns of 16 frames, both page orders. The phase 15 build against itself gave a gap of 0.13.
+
+| | Trailhead | Teahouse | Bridge | Base camp | Candeo camp | Summit |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before, high | 11.49 | 10.93 | 10.66 | 13.43 | 10.24 | 10.38 |
+| Now, high | 9.72 | 9.50 | 9.06 | 11.92 | 9.26 | 9.26 |
+| Gap | -1.42 | -1.36 | -1.31 | -1.49 | -0.89 | -1.12 |
+| Medium, gap | | | | -1.65 | | -0.96 |
+
+Both builds draw the same kinds of things at the same size, with shadows. The scrolls are gone, but nobody has proved that they are the whole reason. While a stop's action runs, a frame takes about as long as before it, and about 1.8 ms more at base camp (one run).
+
+| Start to summit, real keys | 1440x900, high | 390x844, medium | 844x390, medium | Limit, laptop / phone |
+| --- | --- | --- | --- | --- |
+| Most triangles | 189,205 | 101,255 | 110,226 | 300,000 / 120,000 |
+| Most draw calls | 82 | 70 | 77 | 150 / 80 |
+| Download before play, now | 6.46 MB | 2.75 MB | 2.90 MB | 15 MB / 6 MB |
+| Download before play, phase 15 by the same script | 6.58 MB | 2.78 MB | 3.02 MB | |
+
+No picture of the work was loaded by the game in the whole walk, until a panel or the phone was opened.
+
+Open after phase 16:
+- On a phone held upright, the orange tent at base camp is half outside the picture. The one that goes up is in view.
+- The blowing snow is lighter than in `9-snow-road.jpg`, on purpose: "a little".
+- The map on the Candeo board is drawn by code. Its path is not a real trek.
+
+## Phase 15 numbers
+
+Time the graphics card needs for a frame, in ms on Gaurav's laptop, high level, 1440x900. Phase 14 and phase 15 builds open together, taking turns, 26 to 36 turns of 6 frames, once in each page order, and the two middles averaged. The phase 14 build against itself gave gaps up to 0.41, so read nothing into gaps under about 0.5.
+
+| | Trailhead | Teahouse | Bridge | Base camp | Candeo camp | Summit |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before | 12.55 | 12.19 | 11.68 | 14.05 | 11.73 | 11.50 |
+| Now | 12.22 | 12.29 | 11.78 | 14.35 | 11.42 | 11.78 |
+| Gap | -0.33 | +0.10 | +0.10 | +0.30 | -0.31 | +0.28 |
+| In a run, with blur, gap | +0.63 | | | +0.13 | | |
+| Medium, gap | -0.09 | | | | | -0.28 |
+
+Do not compare with the phase 14 table below. In this phase the old build gave about 4 to 6 ms, not 12, whenever the timing script broke the trekker by stepping the clock backwards. The low phase 14 times (6 to 8 ms) may have had the same fault. Nobody has checked that.
+
+| Start to summit, real keys | 1440x900, high | 390x844, medium | 844x390, medium | Limit, laptop / phone |
+| --- | --- | --- | --- | --- |
+| Most triangles | 190,459 | 99,928 | 108,528 | 300,000 / 120,000 |
+| Most draw calls | 79 | 69 | 75 | 150 / 80 |
+| Download before play | 6.30 MB | 2.86 MB | 2.93 MB | 15 MB / 6 MB |
+
+| Movement, exact steps of a sixtieth of a second | Before | Now |
+| --- | --- | --- |
+| Walk / run | 1.95 / 4.88 m/s | 1.95 / 4.89 m/s |
+| Jump leaves the ground after the key | frame 3 | frame 3 |
+| Jump height | 1.60 m | 1.60 m |
+| Planted boot slides, per frame: walk / run / stopping | 5.1 / 24.3 / 7.5 mm | 2.5 / 14.8 / 1.7 mm |
+| Boot sinks into the ground on landing | up to 0.20 m, about 10 frames | up to 0.13 m, about 3 frames |
+
+With reduced motion on, camera lean and blur measured 0 in a run, a turn and at the bell. Blur is only on the high level.
+
+Open after phase 15:
+- The first run after the game starts holds one frame for about 0.1 s. Phase 14 did the same. Cause not found: look at it in phase 17.
+- A running jump at base camp can be cut short on the slope. Phase 14 did the same.
+- In a run the planted boot still slides about 1.5 cm a frame, because the speed of the body is not quite the speed of the stride.
+- The scarf stands straight up for a moment when the trekker lands from a jump.
+- A sharp turn at full speed leans hard.
+- The face was shaped after the words and shapes already in the code, not from the photo again. Gaurav has to say if it still looks like him.
 
 ## Phase 14 numbers
 

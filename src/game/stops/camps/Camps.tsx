@@ -1,5 +1,5 @@
 'use client'
-// The teahouse, base camp, Candeo camp and the stupa. Buildings only: their interactive parts come in phase 9.
+// The teahouse, base camp, Candeo camp and the stupa. What moves there is in Phone.tsx, Pods.tsx and MapBoard.tsx.
 import * as THREE from 'three'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { useGame } from '../../state/store'
@@ -9,6 +9,10 @@ import { facing, masonry, openWindow, pitched, type Pieces } from '../../world/h
 import Smoke, { chimney } from '../../world/Smoke'
 import { groundAt, height } from '../../world/terrain'
 import Prop from '../../world/Prop'
+import MapBoard, { MAP, buildBoard } from './MapBoard'
+import Phone from './Phone'
+import Pods, { PLACES, SIZE } from './Pods'
+import { HALF, LONG, TALL, drape } from './tent'
 
 const { brick, wood, stone, gold, cloud } = COLOURS
 const CREAM = '#f7ead6', TIMBER = '#7a4a33'
@@ -48,24 +52,29 @@ function house(x: number, z: number, turn: number, size: number, roof: string, b
   ], { at: [x, height(x, z) - 0.15, z], turn: [0, turn, 0], size: [size, size, size] })
 }
 
-const buildTeahouse = () => {
-  const x = -20.2, z = 31.1, y = height(x, z)
-  return merge([
+const TABLE = { at: [-19.6, height(-19.6, 31.7), 31.7] as [number, number, number], turn: [0, -0.62, 0] as [number, number, number] }
+/** Where the phone stands on the table, leaning on the pot. */
+const PHONE = { at: new THREE.Vector3(-0.3, 0.885, 0.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), TABLE.turn[1]).add(new THREE.Vector3(...TABLE.at)), turn: -1.05 }
+/** A brass pot with a spout, a lid and a handle, and two cups. */
+const teaPot = () => [
+  part(new THREE.LatheGeometry([[0.001, 0], [0.09, 0], [0.13, 0.05], [0.135, 0.1], [0.1, 0.17], [0.06, 0.2], [0.05, 0.205], [0.02, 0.225], [0.02, 0.25], [0.001, 0.26]].map(([x, y]) => new THREE.Vector2(x, y)), 12), gold, { at: [-0.16, 0.765, 0] }),
+  part(new THREE.CylinderGeometry(0.012, 0.028, 0.17, 6), gold, { at: [-0.02, 0.89, 0], turn: [0, 0, -0.85] }),
+  part(new THREE.TorusGeometry(0.075, 0.011, 4, 9, Math.PI), wood, { at: [-0.16, 0.97, 0] }),
+  ...[[0.34, 0.12], [0.5, -0.14]].map(([x, z]) => part(new THREE.CylinderGeometry(0.045, 0.032, 0.075, 8), '#fff6ea', { at: [x, 0.8, z] })),
+]
+const buildTeahouse = () => merge([
     house(-23.5, 28.6, 0.12, 1.12, '#c4472f', true),
-    // a table and two benches in front
-    merge([part(box(1.5, 0.09, 0.7), TIMBER, { at: [0, 0.72, 0] }), ...[-0.55, 0.55].map((k) => part(box(0.1, 0.9, 0.5), wood, { at: [k, 0.28, 0] })), ...[-0.72, 0.72].map((k) => part(box(1.5, 0.45, 0.26), TIMBER, { at: [0, 0.16, k] })), part(new THREE.CylinderGeometry(0.13, 0.1, 0.2, 6), gold, { at: [0.2, 0.86, 0] })], { at: [x, y, z], turn: [0, 0.35, 0] }),
-  ])
-}
+    // a table with a tea pot, and two benches
+    merge([part(box(1.5, 0.09, 0.7), TIMBER, { at: [0, 0.72, 0] }), ...[-0.55, 0.55].map((k) => part(box(0.1, 0.9, 0.5), wood, { at: [k, 0.28, 0] })), ...[-0.72, 0.72].map((k) => part(box(1.5, 0.45, 0.26), TIMBER, { at: [0, 0.16, k] })), ...teaPot()], TABLE),
+])
 
-const TENTS = [[-8.5, 16.4, 0.3], [-4.4, 17.2, -0.15], [-0.2, 17.4, 0.2], [3.9, 17.6, -0.3]]
-const LONG = 2.7, TALL = 1.8, HALF = 1.42
-/** One side of a tent: cloth that sags between its ridge and its pegs, flares at the foot and breathes in the wind. */
+const TENTS = [[-4.4, 17.2, -0.15], [-0.2, 17.4, 0.2], [3.9, 17.6, -0.3]]
+/** One side of a tent: cloth that breathes in the wind. Its shape is in tent.ts. */
 function sheet(side: number, colour: string, seed: number) {
   const [nx, ny] = phone() ? [5, 3] : [9, 6], g = new THREE.PlaneGeometry(1, 1, nx, ny), p = g.getAttribute('position'), lift: number[] = []
   for (let k = 0; k < p.count; k++) {
-    const u = p.getX(k) + 0.5, down = 0.5 - p.getY(k), slack = Math.sin(Math.PI * u), belly = slack * Math.sin(Math.PI * Math.min(1, down * 1.05))
-    const ridge = TALL - 0.13 * slack, scallop = down === 1 ? Math.abs(Math.sin(u * Math.PI * 3)) * 0.09 : 0
-    p.setXYZ(k, side * (HALF * down ** 0.93 - belly * 0.1 + (down === 1 ? 0.07 : 0)), ridge * (1 - down) + scallop - belly * 0.03, (u - 0.5) * LONG * (1 + 0.05 * down) * side * -1)
+    const [x, y, z, belly] = drape(side, p.getX(k) + 0.5, 0.5 - p.getY(k))
+    p.setXYZ(k, x, y, -side * z)
     lift.push(belly)
   }
   g.computeVertexNormals()
@@ -73,34 +82,35 @@ function sheet(side: number, colour: string, seed: number) {
   order.forEach((from, k) => push.setXYZ(k, -1, lift[from] * 0.075, seed + side + p.getZ(from) * 0.8))
   return cloth
 }
-/** Four tents, the last one cyan as in the start picture. A lamp burns inside each. */
-const buildTents = () => merge(TENTS.map(([x, z, turn], i) => {
-  const cyan = i === 3, colour = cyan ? '#1f9fb8' : ['#d9731f', '#cf5f1c', '#dd8428'][i], room = cyan ? '#9fd6dd' : '#e0a060', trim = '#d8c3a0'
+/** Three tents that stay up, with a lamp in each, and the boards of the two that move. */
+const boards = (seed: number) => [part(masonry(3.4, 0.8, 3.4, 0.97, seed), '#aea69c', { at: [0, -0.2, 0], of: 'wall' }), part(box(3.1, 0.06, 3.1), TIMBER, { at: [0, 0.22, 0] })]
+const pitch = (x: number, z: number, turn: number) => ({ at: [x, height(x, z) - 0.1, z] as [number, number, number], turn: [0, turn, 0] as [number, number, number], size: [SIZE, SIZE, SIZE] as [number, number, number] })
+const buildTents = () => merge([...PLACES.map(([x, z, turn], i) => merge(boards(i + 6), pitch(x, z, turn))), ...TENTS.map(([x, z, turn], i) => {
+  const colour = ['#cf5f1c', '#dd8428', '#d9731f'][i], room = '#e0a060', trim = '#d8c3a0'
   const line = (a: [number, number, number], b: [number, number, number]) => {
     const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b)
     return part(new THREE.TubeGeometry(new THREE.LineCurve3(from, to), 1, 0.012, 3), trim, { of: 'rope' })
   }
   const ridge = part(new THREE.CylinderGeometry(0.02, 0.02, LONG + 0.5, 5).rotateX(Math.PI / 2), TIMBER, { at: [0, TALL + 0.24, 0] })
   return merge([
-    part(masonry(3.4, 0.8, 3.4, 0.97, i + 2), '#aea69c', { at: [0, -0.2, 0], of: 'wall' }),
-    part(box(3.1, 0.06, 3.1), TIMBER, { at: [0, 0.22, 0] }),
-    ...[-1, 1].map((side) => sheet(side, colour, i * 1.7).translate(0, 0.25, 0)), ridge,
+    ...boards(i + 3),
+    ...[-1, 1].map((side) => sheet(side, colour, i * 1.7)), ridge,
     ...bothSides([
       part(gable(HALF * 2 - 0.24, TALL - 0.1, 0.02), colour, { at: [0, 0.25, 1.2], of: 'cloth' }),
-      part(gable(1.05, 1.32, 0.01).translate(0, -0.62, 0), room, { at: [0, 0.89, 1.24], of: 'room', push: [0.52, 0.66, 2.3 + i * 0.13] }),
+      part(gable(1.05, 1.32, 0.01).translate(0, -0.62, 0), room, { at: [0, 0.89, 1.24], of: 'room', push: [0.52, 0.66, 2.43 + i * 0.13] }),
       ...[-1, 1].map((k) => part(new THREE.CylinderGeometry(0.05, 0.085, 1.36, 6), colour, { at: [k * 0.3, 0.88, 1.29], turn: [0, 0, k * 0.38], of: 'cloth' })), // the door, rolled to both sides
       ...[-1, 1].map((k) => part(new THREE.CylinderGeometry(0.028, 0.028, 2.36, 5), TIMBER, { at: [k * 0.7, 1.16, 1.4], turn: [0, 0, k * 0.655] })), // crossed poles
       line([0, TALL + 0.22, 1.5], [0.12, 0.2, 2.5]), line([-HALF, 0.36, 0.9], [-1.95, 0.05, 1.2]), line([HALF, 0.36, 0.9], [1.95, 0.05, 1.2]),
     ]),
-  ], { at: [x, height(x, z) - 0.1, z], turn: [0, turn, 0], size: [1.15, 1.15, 1.15] })
-}))
+  ], pitch(x, z, turn))
+})])
 
 const above = (x: number, up: number, z: number) => new THREE.Vector3(x, height(x, z) + up, z)
 const pole = (x: number, z: number, high = 3.2) => part(new THREE.CylinderGeometry(0.07, 0.1, high, 6), TIMBER, { at: [x, height(x, z) + high / 2 - 0.2, z] })
 
 const buildCandeo = () => merge([
   house(-22.5, 12.6, 0.35, 0.82, '#2f8f83'),
-  pole(-19, 12.5), pole(-25.6, 10.4),
+  pole(-19, 12.5), pole(-25.6, 10.4), buildBoard(),
   ...flagRope(ROPE.candeo, above(-19, 2.9, 12.5), above(-25.6, 2.9, 10.4), 13, 0.7, 0.5),
 ])
 
@@ -137,7 +147,9 @@ const SOLID = [
   [-23.5, 28.6, 0.12, 5.1, 6, 5],
   [-22.5, 12.6, 0.35, 3.8, 3.2, 3.2],
   [30, 9.8, 0, 4.4, 4, 4.4],
-  ...TENTS.map(([x, z, turn]) => [x, z, turn, 3.6, 2, 3.6]),
+  ...[...TENTS, ...PLACES].map(([x, z, turn]) => [x as number, z as number, turn as number, 3.6, 2, 3.6]),
+  [TABLE.at[0], TABLE.at[2], TABLE.turn[1], 1.5, 1, 1.6],
+  [MAP.x, MAP.z, MAP.turn, 2.2, 2.6, 0.3],
 ]
 
 const TEAHOUSE = [chimney([1.3, 5.75, -0.6], { x: -23.5, y: height(-23.5, 28.6) - 0.15, z: 28.6, turn: 0.12, size: 1.12 })]
@@ -149,9 +161,9 @@ export default function Camps() {
       <RigidBody type="fixed" colliders={false}>
         {SOLID.map(([x, z, turn, w, h, d], i) => <CuboidCollider key={i} position={[x, groundAt(x, z) + h / 2 - 0.3, z]} rotation={[0, turn, 0]} args={[w / 2, h / 2, d / 2]} />)}
       </RigidBody>
-      {near.teahouse && <><Prop build={buildTeahouse} /><Smoke from={TEAHOUSE} /></>}
-      {near.tents && <Prop build={buildTents} />}
-      {near.candeo && <><Prop build={buildCandeo} /><Smoke from={CANDEO} /></>}
+      {near.teahouse && <><Prop build={buildTeahouse} /><Phone at={PHONE.at} turn={PHONE.turn} /><Smoke from={TEAHOUSE} /></>}
+      {near.tents && <><Prop build={buildTents} /><Pods /></>}
+      {near.candeo && <><Prop build={buildCandeo} /><MapBoard /><Smoke from={CANDEO} /></>}
       {near.stupa && <Prop build={buildStupa} />}
     </>
   )

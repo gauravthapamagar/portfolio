@@ -1,16 +1,11 @@
-import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { profile } from "@/content/profile";
 import { LINK } from "../_contact/ContactFooter";
 import { StartButton } from "../_start/Play";
-import bridge from "./bridge.webp";
-import candeo from "./candeo.webp";
-import caregene from "./caregene.webp";
-import climb from "./climb.webp";
+import Card from "./Card";
 
 const { home } = profile;
-const PICTURES: Record<string, StaticImageData> = { candeo, caregene, climb, ekchoti: bridge };
 const H2 = "text-3xl font-extrabold tracking-tight sm:text-4xl";
 
 /** Everything on the home page between the first screen and the contact part. */
@@ -22,15 +17,10 @@ export default function Work() {
           <h2 className={H2}>{home.work}</h2>
           <ul className="mt-8 grid gap-x-10 gap-y-14 md:grid-cols-2">
             {profile.featured.map((p) => (
-              <li key={p.id}>
-                <Image src={PICTURES[p.id]} alt={p.alt} sizes="(max-width: 767px) 100vw, 29rem" className="aspect-8/5 w-full rounded-xl object-cover" />
-                <h3 className="mt-5 text-2xl font-extrabold tracking-tight">{p.title}</h3>
-                <p className="font-medium text-muted">{p.meta}</p>
-                <p className="mt-3">{p.text}</p>
-                <ul className="mt-3 list-disc space-y-1 pl-5 marker:text-dirt">{p.points.map((point) => <li key={point}>{point}</li>)}</ul>
-                {p.tech && <p className="mt-3 text-sm font-semibold text-muted">{p.tech.join(", ")}</p>}
-                {p.link && <a href={p.link.href} className={`${LINK} mt-3 inline-flex items-center gap-1 font-bold`}>{p.link.label}<ArrowUpRight size={18} aria-hidden /></a>}
-                {p.id === "climb" && <StartButton className={`${LINK} mt-3 inline-block font-bold`}>{home.playNow}</StartButton>}
+              <li key={p.id} className="md:last:odd:col-span-2 md:last:odd:grid md:last:odd:grid-cols-2 md:last:odd:items-center md:last:odd:gap-x-10">
+                <Card piece={p} sizes="(max-width: 767px) 100vw, 29rem">
+                  {p.id === "climb" && <StartButton className={`${LINK} mt-3 inline-block font-bold`}>{home.playNow}</StartButton>}
+                </Card>
               </li>
             ))}
           </ul>

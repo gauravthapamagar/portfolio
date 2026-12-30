@@ -9,7 +9,7 @@ Audience, both equally: companies hiring for remote roles, and clients who need 
 - Bold line: "Software engineer. I take ideas all the way to launch."
 - Buttons: "View my work" and "Play The Climb". Links in the top corner: "Work", "Resume", "Contact".
 - Browser tab title: "Gaurav Thapa | Software Engineer", so his name is what search engines show.
-- The top of "Selected work" shows at the bottom of the first screen. Below it: four pieces of work with real pictures, more projects, experience, contact.
+- The top of "Selected work" shows at the bottom of the first screen. Below it: three pieces of work with real pictures, more projects, experience, contact.
 
 ## Humour
 Light and dry, inside the game only. One short joke per stop at most, never hiding what the stop shows, and it must make sense to someone who is not a developer. Joke about bugs, servers and trekking. Never joke about clients, employers, health or Gaurav's skill. The resume, contact and CareGene parts stay serious.
@@ -74,7 +74,7 @@ The "Upgrade" and "Add" versions were installed together with pnpm on 23 Dec 202
 
 - Do not carry over the old look: no ParticleField, cursor glow, orbs, beams, morphing text, tilt cards, or dark green and cyan theme.
 - One animation system: GSAP for camera and panels, CSS for small hovers. Do not mix in Framer Motion.
-- Fonts: Bricolage Grotesque for text and JetBrains Mono for the trace panel, both through `next/font/google`.
+- Fonts: Hanken Grotesk for text and JetBrains Mono for the trace panel, both through `next/font/google`.
 
 ### Structure
 - `src/app/page.tsx`: home page as server-rendered HTML; the game loads only when asked for

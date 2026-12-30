@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CORD, STEP, newRope, shake, stepRope } from './rope'
+import { CORD, STEP, newRope, shake, stepRope, newTail, tow } from './rope'
 
 const line = (links: number, sag: number, wide = 8) => Array.from({ length: links + 1 }, (_, i) => ({ x: (i / links) * wide, y: 5 - Math.sin((i / links) * Math.PI) * sag, z: 0 }))
 const far = (p: Float32Array, a: number, b: number) => Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2])
@@ -39,5 +39,29 @@ describe('ropes and flags', () => {
     run(rope, 5)
     expect(height()).toBeCloseTo(1.2, 3)
     expect(Math.abs(rope.now[32])).toBeLessThan(0.7)
+  })
+})
+
+describe('a scarf', () => {
+  const swept = (speed: number, fps: number) => {
+    const tail = newTail(8, 0.9)
+    for (let i = 1; i <= fps * 2; i++) tow(tail, 0, 0, (-speed * i) / fps, 1 / fps, 0)
+    return tail
+  }
+  it('keeps its length, hangs down when still and streams out behind a runner', () => {
+    const still = swept(0, 60).now, run = swept(5, 60).now, e = 24
+    expect(still[e + 1] - still[1]).toBeLessThan(-0.7)
+    expect(run[e + 2] - run[2], 'behind').toBeGreaterThan(0.45)
+    for (let k = 0; k < e; k += 3) expect(Math.hypot(run[k + 3] - run[k], run[k + 4] - run[k + 1], run[k + 5] - run[k + 2])).toBeCloseTo(0.9 / 8, 1)
+  })
+  it('looks the same at 30, 60 and 144 frames a second', () => {
+    const [a, b, c] = [30, 60, 144].map((fps) => { const { now } = swept(5, fps); return now[26] - now[2] })
+    expect(Math.abs(a - b)).toBeLessThan(0.03)
+    expect(Math.abs(c - b)).toBeLessThan(0.03)
+  })
+  it('comes along when the trekker is put back at a checkpoint', () => {
+    const tail = swept(5, 60), before = tail.now[25] - tail.now[1]
+    tow(tail, 50, 9, 50, 1 / 60, 0)
+    expect(tail.now[0]).toBeCloseTo(50); expect(tail.now[25] - tail.now[1]).toBeCloseTo(before, 3)
   })
 })

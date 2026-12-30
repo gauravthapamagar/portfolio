@@ -37,6 +37,10 @@ export function height(x: number, z: number) {
   // the rock never pokes up through the bridge
   return Math.min(cut, (deckAt(x, z, 0.9) ?? Infinity) - 0.12)
 }
+/** The ground beside a thing, over the ground under its middle. `x` and `z` turn with the thing. */
+export const beside = (at: { x: number; z: number; turn: number }, x: number, z: number) =>
+  height(at.x + Math.cos(at.turn) * x + Math.sin(at.turn) * z, at.z - Math.sin(at.turn) * x + Math.cos(at.turn) * z) - height(at.x, at.z)
+
 
 export const SIZE = 150
 export const CELLS = 200

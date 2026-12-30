@@ -63,6 +63,9 @@ export const BUMPS = /* glsl */ `
     vec2 rise = vec2(dFdx(high), dFdy(high));
     normal = normalize(abs(area) * normal - sign(area) * (rise.x * r1 + rise.y * r2)); }`
 
+/** On the trekker, where two sides of the grain meet, a jump is not a ridge. */
+const STEADY = 'rise *= min(1., 1.5 * length(across) / (length(rise) + 1e-7));'
+
 /** Matte materials skip the reflected sky, so they get its colours here: light thrown back by the clouds from below, blue from above. */
 export const skylight = (normal: string) => `mix(vec3(.17, .15, .13), vec3(.19, .225, .285), .5 + .5 * dot(${normal}, viewMatrix[1].xyz))`
 export const SKYLIGHT = `#include <emissivemap_fragment>\n#ifdef LAMBERT\ntotalEmissiveRadiance += diffuseColor.rgb * ${skylight('normal')};\n#endif`
@@ -143,7 +146,7 @@ const PAINT = /* glsl */ `
     rough = .22;
     lit = true;
   } else if (k == 8) { // woven cloth
-    float weave = sin(flat2.x * 420.) * sin(flat2.y * 420.) * (1. - smoothstep(2.5, 8., away));
+    float weave = sin(flat2.x * 1300.) * sin(flat2.y * 1300.) * (1. - smoothstep(1., 3., away));
     tone *= .76 + .4 * a.r + .1 * weave;
     high = a.r * .035 + b.r * .008 + weave * .0006;
     rough = .96;
@@ -163,8 +166,45 @@ const PAINT = /* glsl */ `
     high = b.r * .004;
   } else if (k == 10) { // skin
     tone *= .9 + .16 * a.r;
-    rough = .56;
-    high = b.g * .0005;
+    rough = .52;
+    high = b.g * .0004;
+    vec3 q = vAt - vec3(0., 1.7, .005); // the face, in metres from the middle of the head: skull() in Trekker.tsx shapes it round the same places
+    if (q.y > -.13) {
+      float s = abs(q.x), px = fwidth(q.y) + .0003, front = smoothstep(.025, .045, q.z);
+      float hairs = texture2D(grain, vec2(q.x * 7. + q.z * 5., q.y * 1.6)).g, fuzz = texture2D(grain, q.xy * 6.).g;
+      tone *= mix(vec3(1.), vec3(1.1, .9, .86), front * (exp(-pow(length(vec2(s - .044, q.y + .018)) / .02, 2.)) + exp(-pow(length(vec2(s, q.y + .026)) / .013, 2.))) * .8); // warmth in cheeks and nose
+      tone *= 1. - .3 * front * exp(-pow(length(vec2((s - .03) * .8, q.y - .008)) / .014, 2.));
+      tone *= mix(vec3(1.), vec3(.62, .6, .62), smoothstep(-.03, -.05, q.y) * smoothstep(.0, .03, q.z) * (.25 + .5 * fuzz) * .62); // shaved this morning, almost
+      tone *= 1. - .55 * front * smoothstep(.0045, .001, length(vec2(s - .0078, (q.y + .0335) * 1.5))); // nostrils
+      // Lips
+      float m = q.y + .0535 - .09 * q.x * q.x * 40., mx = q.x / .0245, arc = max(0., 1. - mx * mx), mouth = front * smoothstep(px, -px, max(m - .0068 * arc * (1. - .3 * exp(-pow(q.x / .0045, 2.))), -m - .0088 * arc));
+      tone = mix(tone, vec3(.34, .125, .1) * (.85 + .3 * fuzz), mouth * .72);
+      tone *= 1. - .72 * front * smoothstep(.0011 + px, .0002, abs(m)) * smoothstep(1.1, .9, abs(mx));
+      rough = mix(rough, .4, mouth);
+      tone = mix(tone, vec3(.05, .032, .024), front * smoothstep(.35, .75, fuzz) * smoothstep(.0045, .001, abs(q.y + .0425 + s * .12)) * smoothstep(.028, .018, s) * .6); // thin moustache
+      // Brows
+      float bx = (s - .0335) / .0215, by = q.y - .0288 - .0042 * (1. - bx * bx) + .0012 * bx;
+      tone = mix(tone, vec3(.022, .015, .012), front * smoothstep(px, -px, abs(by) - .0034 * (1. - .45 * smoothstep(-.2, 1., bx))) * smoothstep(1.08, .9, abs(bx)) * (.62 + .38 * hairs));
+      tone = mix(tone, vec3(.05, .025, .016), front * smoothstep(.0021 + px, .0012, length(vec2(q.x - .0605, q.y + .021))) * .9); // the mole on the left cheek
+      tone = mix(tone, vec3(.05, .032, .024), front * smoothstep(.3, .7, fuzz) * smoothstep(1., .5, length(vec2(q.x / .0095, (q.y + .0745) / .0045))) * .55); // a little hair under the lip
+      // Eyes, open between two lids
+      float ex = (s - .0315) / .0148, lid = max(0., 1. - ex * ex), ey = q.y - .0105 - (s - .0315) * .05, top = .0062 * lid, low = -.0044 * lid;
+      float open = front * smoothstep(-px, px, min(top - ey, ey - low)) * step(.001, lid), iris = length(vec2(s - .0315, ey - .0008));
+      vec3 eye = vec3(.5, .44, .4) * (.45 + .55 * smoothstep(top, top - .005, ey)) * (1. - .4 * ex * ex);
+      eye = mix(eye, mix(vec3(.1, .045, .018), vec3(.03, .014, .008), smoothstep(.003, .0058, iris)), smoothstep(.0062, .0055, iris));
+      eye = mix(eye, vec3(.004), smoothstep(.0031, .0025, iris));
+      eye += .75 * smoothstep(.0014, .0005, length(vec2(q.x - sign(q.x) * .0315 - .0019, ey - .0026)));
+      tone = mix(tone, eye, open);
+      rough = mix(rough, .16, open);
+      float edge = step(abs(ex), 1.12) * front;
+      tone = mix(tone, vec3(.018, .012, .01), edge * smoothstep(.0013 + px, .0003, abs(ey - top - .0003)) * .92);
+      tone *= 1. - edge * (.38 * smoothstep(.0012 + px, .0002, abs(ey - top - .0042)) + .3 * smoothstep(.001 + px, .0002, abs(ey - low + .0003)));
+      // Black hair, short at the sides
+      float cut = (hairs - .5) * .016, hair = max(smoothstep(.06, .072, q.y + cut), smoothstep(.02, .008, q.z - max(0., q.y) * .35 + cut) * smoothstep(-.066, -.046, q.y + cut));
+      tone = mix(tone, vec3(.017, .013, .011) * (.6 + .9 * hairs), hair);
+      rough = mix(rough, .5, hair);
+      high += hair * hairs * .002;
+    }
   } else if (k == 11) { // Dhaka weave: rows of small stepped diamonds
     float turn = atan(vAt.z, vAt.x) * 5.1;
     vec2 q = vec2(turn, vAt.y * 25.), f = abs(fract(q + vec2(.5 * mod(floor(q.y), 2.), 0.)) - .5);
@@ -223,7 +263,7 @@ export function surface(material: THREE.Material | null, key: string, kinds: num
       .replace('#include <color_fragment>', `#include <color_fragment>\n${only(kinds)}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = min(roughness, rough);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max(metalness, shine);')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${LEANS}\n${BUMPS}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${LEANS}\n${kinds.includes(10) ? BUMPS.replace(/(vec2 rise = .*)/, `$1\n${STEADY}`) : BUMPS}`)
       .replace('#include <emissivemap_fragment>', `${SKYLIGHT}\nif (k == 14 || vRoom.x < -.5) totalEmissiveRadiance += tone * vec3(.75, .54, .38) * max(0., .15 - dot(face, ${vec(SUN)})); // thin cloth lets the sun through\nif (lit) { totalEmissiveRadiance = k == 15 ? tone : vColor.rgb * (.72 + .4 * a.r); diffuseColor.rgb = vec3(0.); }`)}`
   }
   material.customProgramCacheKey = () => `${key} ${kinds}`
