@@ -16,9 +16,8 @@ import { loadCheckpoint, useGame } from './state/store'
 import { newPayment } from './stops/bridge/payment'
 import Hud from './ui/Hud'
 import { stats } from './ui/stats'
-import { wind } from './world/surface'
 import { groundAt } from './world/terrain'
-import { tapTarget } from './world/trail'
+import { TRAIL_LENGTH, tapTarget, trailAt } from './world/trail'
 import Finish from './world/Finish'
 import World from './world/World'
 
@@ -88,14 +87,25 @@ function Pace() {
   return null
 }
 
-/** Prepares every material side by side before the first frame. Otherwise the first frame does it one at a time and freezes. */
+/** Prepares every material side by side before the first frame. Otherwise the first frame does it one at a time and freezes.
+ * Then draws everything once, unseen: the graphics card finishes a shader only when it first draws with it, which held a frame in the first run. */
 function Warm({ onDone }: { onDone: (warm: boolean) => void }) {
   const { gl, scene, camera } = useThree()
   useEffect(() => {
     let left = false
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) // materials differ by what they draw into, and the game draws into EffectComposer
     gl.setRenderTarget(target)
-    const done = () => { if (!left) onDone(true) }
+    const done = () => {
+      if (left) return
+      const skipped: THREE.Object3D[] = []
+      scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; skipped.push(o) } })
+      gl.setRenderTarget(target)
+      gl.render(scene, camera)
+      gl.setRenderTarget(null)
+      gl.info.reset()
+      for (const o of skipped) o.frustumCulled = true
+      onDone(true)
+    }
     gl.compileAsync(scene, camera).then(done, done)
     gl.setRenderTarget(null)
     return () => { left = true; target.dispose() }
@@ -154,7 +164,7 @@ export default function Game({ onLeave, onFail, onReady }: { onLeave: () => void
       <div className="absolute inset-0 touch-none" role="img" aria-label={profile.game.canvas}>
         <Canvas shadows="percentage" dpr={[1, dpr[Number(phone())]]} frameloop={warm && shown ? 'always' : 'never'} camera={{ fov: 50, near: 0.2, far: 700 }} onCreated={({ gl, get }) => {
           gl.info.autoReset = false
-          if (process.env.NEXT_PUBLIC_TEST === '1') Object.assign(window, { __still: { get, useGame, LEVELS, wind } }) // for scripts/stills.mjs
+          if (process.env.NEXT_PUBLIC_TEST === '1') Object.assign(window, { __still: { get, useGame, LEVELS, trailAt, TRAIL_LENGTH } }) // for scripts/stills.mjs
         }} gl={{ toneMappingExposure: 0.9, powerPreference: 'high-performance' }}>
           <Counter />
           <LostContext onFail={onFail} />

@@ -20,28 +20,56 @@
 | 14. Buildings, bridge and cloth | Built, 30 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
 | 15. Trekker and camera | Built, 30 Dec 2026. Committed, not live. Gaurav still has to play it, look at the face and read the frame rate on his laptop and phone |
 | 16. Stops that show the work | Built, 30 Dec 2026. Committed, not live. Gaurav still has to confirm the new words, play it and read the frame rate on his laptop and phone |
-| 17. Phones, new pictures, launch check | Not started. Next |
+| 17. Phones, new pictures, launch check | Mostly built, 30 Dec 2026. Not committed, not live. Open: Gaurav's frame rates, his yes to the new words and to the delete list, then the quality levels |
 
 ## Next session, start here (30 Dec 2026)
 
-Paste this:
+Phase 17 waits for Gaurav. When his answers are there:
+1. Tune `LEVELS` and `FLOOR` in `quality.ts` from his frame rates. They were not touched, because a test browser cannot say how fast a real phone is.
+2. Change the words he wants changed. Run `node scripts/resume-pdf.mjs` if a fact on the resume changes.
+3. Delete what he agrees to from the list under "Phase 17 numbers".
+4. Run all checks, commit, then ask before going live.
 
-```
-/climb-phase 17
+Waiting for Gaurav: confirm the new words in `profile.ts`: `home` and `featured` (phase 10), `panels`, `game.prompts`, `game.seen` and `game.count` (phase 16). Phases 10 to 16, the visitor counting, Ekchoti taken out of Selected work, and the new font (Hanken Grotesk, chosen by Gaurav on 30 Dec 2026) are committed on `the-climb`, not pushed. Phase 17 is not committed yet.
 
-Phones, new pictures and the launch check, from "Second round" in PLAN.md. Read "Learned so far" there first, and "Before launch" and every "Open after" list in PROGRESS.md.
-Keep a production build of today's game before you change anything, to compare with.
-First ask me for what only I can give: the frame rate and quality level from the debug panel on my laptop and Android phone at each stop, and a yes or a change for the new words of phases 10 and 16. Do the rest while you wait.
-Then: tune the quality levels from my numbers, not from a headless browser. Find why the first run after the start holds one frame for about 0.1 s. Take every picture of the game again from today's mountain: the start screen, the home page pictures, The Climb's card and the share picture. scripts/stills.mjs looks from far away, so raise LEVELS trees while taking them, and put it back. Match the site's purple to the new light and keep good contrast. At base camp on a phone held upright, show more of the two tents that move.
-Check Safari and Firefox if you can, a screen reader's reading order, keyboard alone, reduced motion, no WebGL, and JavaScript off on the home and resume pages. Delete what nothing uses any more, and show me the list before you delete a file.
-The trekker, the camera, the bridge physics, the stops and the walk, run and jump speeds stay as they are.
-Stay under 300,000 triangles and 150 draw calls on a laptop, 120,000 and 80 on a phone (sideways has 3 draw calls and about 9,700 triangles left), 15 MB and 6 MB before play, and 1 MB for the home and resume pages without the game. Do not go above today's frame time at any stop.
-Do not commit, push, merge, deploy or change DNS without asking. When all tests pass, give me the list to check by hand, then ask before going live.
-```
+Phase 10 numbers, production build: the home page weighs 681 KB at 1440x900 and 584 KB at 390x844 with every picture seen.
 
-Waiting for Gaurav: confirm the new words in `profile.ts`: `home` and `featured` (phase 10), `panels`, `game.prompts`, `game.seen` and `game.count` (phase 16). Phases 10 to 16, the visitor counting, Ekchoti taken out of Selected work, and the new font (Hanken Grotesk, chosen by Gaurav on 30 Dec 2026) are committed on `the-climb`, not pushed.
+## Phase 17 numbers
 
-Phase 10 numbers, production build: the home page weighs 681 KB at 1440x900 and 584 KB at 390x844 with every picture seen. The home page pictures of the game, the first screen picture and the share picture still show the old look, and are taken again in phase 17.
+Time for a frame in ms on Gaurav's laptop, processor and graphics card together. The build from before phase 17 and the new one open together, taking turns, 14 to 16 turns of 16 frames. Swings of about 0.4 ms are noise.
+
+| | Trailhead | Teahouse | Bridge | Base camp | Candeo camp | Summit |
+| --- | --- | --- | --- | --- | --- | --- |
+| High, 1440x900, before | 7.55 | 8.94 | 16.70 | 11.51 | 9.31 | 9.08 |
+| High, now | 7.63 | 8.84 | 15.48 | 11.64 | 9.28 | 8.86 |
+| Gap | +0.03 | +0.18 | -0.46 | +0.38 | +0.22 | -0.25 |
+| Gap, pages opened the other way round | -0.04 | | | -0.24 | -0.12 | |
+| Medium, 390x844, gap | +0.16 | | | +0.01 | | |
+
+| Start to summit, real keys | 1440x900, high | 390x844, medium | 844x390, medium | Limit, laptop / phone |
+| --- | --- | --- | --- | --- |
+| Most triangles | 189,659 | 99,158 | 106,768 | 300,000 / 120,000 |
+| Most draw calls | 82 | 72 | 77 | 150 / 80 |
+| Download before play | 6.23 MB | 2.50 MB | 2.70 MB | 15 MB / 6 MB |
+| Home page, every picture seen | 637 KB | 572 KB | 572 KB | 1 MB |
+| Resume page | 326 KB | 278 KB | 278 KB | 1 MB |
+
+- The held frame in the first run: two shaders were drawn for the first time 1 s and 2.8 s after the start. Measured as 25 to 47 ms, not the 0.1 s of phase 15. Now everything is drawn once behind the loading screen, and in two runs no shader was used for the first time after the start. The game starts as fast as before (processor slowed 4 times, phone size: 8.7 to 9.2 s before, 8.6 to 8.7 s now).
+- White text over the pictures has a contrast of at least 5.3 at nine window sizes, brightest pixel behind each line. The old shade gave 1.5 on the new, brighter sky.
+- The site's purple is now a deep slate blue, from the shadows in the game (`globals.css`, `icon.svg`, the browser bar, the map).
+- A screen reader now hears the name before the picture and the stop labels on the home page.
+- Firefox 162 and WebKit 27, the engine of Safari, on this laptop: home, resume, credits and 404 pages, a run, the map and the base camp panel, without errors. This is not Safari on a real iPhone or Mac.
+
+Nothing uses these any more. Not deleted, waiting for a yes:
+- `src/app/_work/bridge.webp` (158 KB), and its name in `ASSETS.md`
+- `public/avatar.jpg`
+- `start.text` in `profile.ts` ("Play The Climb, or take the shortcut to my resume. No oxygen needed.")
+- The packages `gsap` and `three-custom-shader-material`. No code imports them. `@react-three/drei` is not used by our code either, but a part of ecctrl asks for it, so it stays.
+
+Open after phase 17:
+- Quality levels on a real Android phone and in normal use on the laptop.
+- The smoke in the still pictures stands still.
+- Next to `7-himalayan-town.jpg` our peaks have fewer fine ridges and our houses cleaner edges. Next to `1-path-in-low-sun.jpg` our grass is shorter.
 
 ## Phase 16 numbers
 
@@ -66,7 +94,6 @@ Both builds draw the same kinds of things at the same size, with shadows. The sc
 No picture of the work was loaded by the game in the whole walk, until a panel or the phone was opened.
 
 Open after phase 16:
-- On a phone held upright, the orange tent at base camp is half outside the picture. The one that goes up is in view.
 - The blowing snow is lighter than in `9-snow-road.jpg`, on purpose: "a little".
 - The map on the Candeo board is drawn by code. Its path is not a real trek.
 
@@ -101,7 +128,6 @@ Do not compare with the phase 14 table below. In this phase the old build gave a
 With reduced motion on, camera lean and blur measured 0 in a run, a turn and at the bell. Blur is only on the high level.
 
 Open after phase 15:
-- The first run after the game starts holds one frame for about 0.1 s. Phase 14 did the same. Cause not found: look at it in phase 17.
 - A running jump at base camp can be cut short on the slope. Phase 14 did the same.
 - In a run the planted boot still slides about 1.5 cm a frame, because the speed of the body is not quite the speed of the stride.
 - The scarf stands straight up for a moment when the trekker lands from a jump.
@@ -133,7 +159,6 @@ Open after phase 14:
 - The rooms behind the windows are painted by one rule: a lamp, a curtain, a shelf. From very near they repeat.
 - Houses have clean, straight edges. The town in `7-himalayan-town.jpg` is more crooked and worn.
 - Before the bell rings, the summit flags are rolled so thin that they look like coloured rope.
-- `scripts/stills.mjs` still looks for the old smoke and flags. Mend it in phase 17, before new pictures are taken.
 
 ## Phase 13 numbers
 
@@ -209,7 +234,6 @@ What paid for it: the glow at half size, no copy of the depth, shapes that share
 Open after phase 11:
 - Contact shadows and sun shafts are for laptops at the high level only.
 - Pebbles still speckle close up. Phase 13 replaces them.
-- The home page pictures, the start screen and the loading screen still show the old violet look until phase 17.
 
 ## Before that (24 Dec 2026)
 
@@ -392,7 +416,7 @@ Run from start to summit, shadows included, in Chrome with a GPU.
 
 - Gaurav to confirm two new lines in `profile.ts`: "For a remote software engineering role." and "For a website or app you need built."
 - `public/avatar.jpg` is no longer used. It was not on the delete list, so it is still there.
-- The start screen and share pictures come from `scripts/stills.mjs`, which photographs the real game. Run it after the look of the mountain changes. `smoke`, `stops` and `trail` in `positions.json` are kept as they are.
+- The start screen and share pictures come from `scripts/stills.mjs`, which photographs the real game. Run it after the look of the mountain changes. `stops` in `positions.json` are placed by hand.
 
 ## Decisions, 23 Dec 2026
 

@@ -11,7 +11,7 @@ import { DeleteMessage, ExcludeDevice, SignIn, SignOut } from "./Controls";
 export const metadata: Metadata = { title: "Analytics", description: null, robots: { index: false, follow: false } };
 
 const PAGE = "/admin/analytics";
-const CARD = "min-w-0 rounded-xl border border-lilac bg-white p-5";
+const CARD = "min-w-0 rounded-xl border border-frost bg-white p-5";
 const TAB = "grid min-h-11 place-items-center rounded-lg px-4 font-semibold aria-[current]:bg-ink aria-[current]:text-white";
 const time = new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, month: "short", day: "numeric" });
@@ -53,7 +53,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   return (
     <Shell action={<SignOut />}>
       <nav aria-label="Filters" className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="flex rounded-lg border border-lilac bg-white">
+        <div className="flex rounded-lg border border-frost bg-white">
           {RANGES.map(([name, label]) => (
             <Link key={name} href={link(name, instagramOnly)} prefetch={false} aria-current={range.name === name ? "true" : undefined} className={TAB}>{label}</Link>
           ))}
@@ -62,11 +62,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <input type="hidden" name="range" value="custom" />
           {instagramOnly && <input type="hidden" name="instagram" value="1" />}
           {([["from", "From", from], ["to", "To", to]] as const).map(([name, label, value]) => (
-            <input key={name} type="date" name={name} aria-label={label} required defaultValue={value} min={dayOf(now - (KEEP_DAYS - 1) * DAY)} max={dayOf(now)} className="min-h-11 rounded-lg border border-lilac bg-white px-2" />
+            <input key={name} type="date" name={name} aria-label={label} required defaultValue={value} min={dayOf(now - (KEEP_DAYS - 1) * DAY)} max={dayOf(now)} className="min-h-11 rounded-lg border border-frost bg-white px-2" />
           ))}
-          <button className={`${TAB} cursor-pointer border border-lilac bg-white`} aria-current={range.name === "custom" ? "true" : undefined}>Show</button>
+          <button className={`${TAB} cursor-pointer border border-frost bg-white`} aria-current={range.name === "custom" ? "true" : undefined}>Show</button>
         </form>
-        <Link href={link(range.name, !instagramOnly)} prefetch={false} role="switch" aria-checked={instagramOnly} className={`${TAB} border border-lilac bg-white aria-checked:bg-ink aria-checked:text-white`}>Instagram only</Link>
+        <Link href={link(range.name, !instagramOnly)} prefetch={false} role="switch" aria-checked={instagramOnly} className={`${TAB} border border-frost bg-white aria-checked:bg-ink aria-checked:text-white`}>Instagram only</Link>
       </nav>
 
       <Suspense key={`${from}${to}${instagramOnly}`} fallback={<Loading />}>
@@ -127,7 +127,7 @@ async function Report({ range, instagramOnly }: { range: Range; instagramOnly: b
           </div>
           <section className={CARD}>
             <h2 className="text-lg font-bold">Recent visits</h2>
-            <ul className="mt-2 divide-y divide-lilac">
+            <ul className="mt-2 divide-y divide-frost">
               {s.recent.map((v) => (
                 <li key={v.id} className="py-2.5 wrap-anywhere">
                   {v.text}, <time dateTime={new Date(v.time).toISOString()} className="whitespace-nowrap text-muted">{range.days.length > 1 && `${date.format(v.time)}, `}{time.format(v.time)}</time>
@@ -163,8 +163,8 @@ function OverTime({ slots }: { slots: Count[] }) {
       <p className="text-sm text-muted">Most: {most}</p>
       <div aria-hidden className="mt-3 flex h-40 gap-px border-b border-muted sm:gap-0.5">
         {slots.map((s, i) => (
-          <div key={s.name} className="group relative flex h-full flex-1 items-end hover:bg-lilac/40">
-            <div className="mx-auto w-full max-w-8 rounded-t bg-[#6b4a86]" style={{ height: `${(s.count / most) * 100}%` }} />
+          <div key={s.name} className="group relative flex h-full flex-1 items-end hover:bg-frost/40">
+            <div className="mx-auto w-full max-w-8 rounded-t bg-[#46678d]" style={{ height: `${(s.count / most) * 100}%` }} />
             <span className={`pointer-events-none absolute top-0 z-10 hidden rounded bg-ink px-2 py-1 text-sm whitespace-nowrap text-white group-hover:block ${i < slots.length / 2 ? "left-0" : "right-0"}`}>{label(s.name)}: {s.count}</span>
           </div>
         ))}
@@ -191,7 +191,7 @@ function Bars({ title, unit, rows }: { title: string; unit: string; rows: Count[
         {rows.map((r) => (
           <li key={r.name}>
             <div className="flex justify-between gap-4"><span className="wrap-anywhere">{r.name}</span><b>{r.count}</b></div>
-            <div aria-hidden className="mt-1 h-2 rounded-r bg-[#6b4a86]" style={{ width: `${(r.count / most) * 100}%` }} />
+            <div aria-hidden className="mt-1 h-2 rounded-r bg-[#46678d]" style={{ width: `${(r.count / most) * 100}%` }} />
           </li>
         ))}
       </ul>
@@ -207,7 +207,7 @@ async function Messages() {
       <h2 className="text-lg font-bold">Say hi messages</h2>
       <p className="text-sm text-muted">Self-reported, unverified. Not linked to any visit.</p>
       {messages.length === 0 && <p className="mt-3">No messages yet.</p>}
-      <ul className="mt-2 divide-y divide-lilac">
+      <ul className="mt-2 divide-y divide-frost">
         {messages.map((m) => (
           <li key={m.id} className="flex items-start justify-between gap-4 py-2.5">
             <div className="min-w-0 wrap-anywhere">

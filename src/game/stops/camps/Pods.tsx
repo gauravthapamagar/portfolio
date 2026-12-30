@@ -4,13 +4,16 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { profile } from '@/content/profile'
+import { phone } from '../../state/quality'
 import { calm, useGame } from '../../state/store'
 import { alive, gable, part } from '../../world/build'
 import { height } from '../../world/terrain'
 import { ALONG, DOWN, HALF, LONG, STAND, TALL, drape, newPod, point, ridgeAt, settle, shift, stepPod, still, turn, type Pod } from './tent'
 
-/** [x, z, turn, colour]. Both stay in view from the checkpoint, also on an upright phone. */
-export const PLACES: [number, number, number, string][] = [[-9.8, 15.3, 0.3, '#d9731f'], [-13.8, 14.4, 0.42, '#1f9fb8']]
+/** [x, z, turn, colour]. Phones have them 1.8 m further up the trail, or an upright one cuts the first in half. */
+export const PLACES: [number, number, number, string][] = phone()
+  ? [[-11.6, 14.7, 0.3, '#d9731f'], [-15.6, 13.65, 0.42, '#1f9fb8']]
+  : [[-9.8, 15.3, 0.3, '#d9731f'], [-13.8, 14.4, 0.42, '#1f9fb8']]
 export const SIZE = 1.15
 const TIMBER = '#7a4a33', TRIM = '#d8c3a0', FOOT = 0.224, SPREAD = 1.419
 const PAUSE = 1.5 // seconds from the fall until the next tent goes up

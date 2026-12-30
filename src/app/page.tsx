@@ -14,12 +14,6 @@ export default function Home() {
     <main>
       {/* A little shorter than the window, so the work below shows */}
       <section className="start relative isolate flex min-h-[91svh] flex-col overflow-hidden px-[1.375rem] py-6 text-white landscape:px-16 landscape:py-[3.4em]">
-        <div className="absolute inset-0 -z-10">
-          <Scene />
-          <div className="start-shade absolute inset-0" />
-          <Stops />
-        </div>
-
         <header>
           <nav aria-label={home.nav.label} className="flex justify-end gap-6 text-lg font-bold landscape:gap-[1.8em] landscape:text-[1.25em]">
             <a href="#work" className={NAV}>{home.nav.work}</a>
@@ -34,6 +28,13 @@ export default function Home() {
         <div className="mt-auto flex flex-col gap-2.5 pt-8 text-lg landscape:mt-0 landscape:flex-row landscape:gap-3 landscape:pt-[1.3em] landscape:text-[1.25em]">
           <a href="#work" className="btn btn-main">{start.work}</a>
           <StartButton className="btn" />
+        </div>
+
+        {/* Behind the text, and last, so a screen reader starts with the name */}
+        <div className="absolute inset-0 -z-10">
+          <Scene />
+          <div className="start-shade absolute inset-0" />
+          <Stops />
         </div>
       </section>
       <Work />

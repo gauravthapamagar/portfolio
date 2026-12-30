@@ -14,7 +14,7 @@ function Paths() {
       {[contact.hireMe, contact.startProject].map((path, i) => (
         <div key={path.label} className="sm:max-w-56">
           <a href={path.href} className={`btn block text-lg ${i ? "" : "btn-main"}`}>{path.label}</a>
-          <p className="mt-2 text-lilac">{path.text}</p>
+          <p className="mt-2 text-frost">{path.text}</p>
         </div>
       ))}
     </div>

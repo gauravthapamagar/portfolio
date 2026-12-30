@@ -36,9 +36,6 @@ function Life({ at, flags }: { at: typeof positions.phone; flags: StaticImageDat
       {at.lamps.map((lamp, i) => (
         <i key={i} className="scene-lamp" style={{ ...place(lamp), animationDelay: `${-((i * 0.83) % 5.2)}s` }} />
       ))}
-      {[0, 1.5, 3, 4.5].map((delay) => (
-        <i key={delay} className="scene-smoke" style={{ ...place(at.smoke), animationDelay: `${-delay}s` }} />
-      ))}
     </>
   );
 }
@@ -84,7 +81,7 @@ export function Stops() {
               <b className="grid size-8 place-items-center rounded-lg bg-sun font-extrabold text-ink">{i + 1}</b>
               <span>
                 <b className="block text-[1.0625rem]">{stop.name}</b>
-                <span className="block text-sm text-lilac">{stop.about}</span>
+                <span className="block text-sm text-frost">{stop.about}</span>
               </span>
             </span>
           </li>

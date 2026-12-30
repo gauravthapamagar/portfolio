@@ -119,7 +119,7 @@ tests/                  Playwright; unit tests sit beside the code they test
 - Leaves, needles and grass are cards cut out of one picture, drawn by code at the start (`leaves.ts`). Its smaller copies are made by hand so that leaves keep their size far away. three's own copies make trees thin out and speckle.
 - Leaf edges use `alphaToCoverage`, but alpha also carries distance for `Finish.tsx`. So whole pixels write distance and only edge pixels write how much they cover.
 - All light on leaves (sun, shadow, light through the leaf, sky, haze) is worked out per corner, not per pixel. That is what made real leaves as cheap as the old cones. Sharper picture lookups on snowy trees cost 0.6 to 1 ms, so only grass has them.
-- Trees have real boughs only within `LEVELS[q].trees` metres (`quality.ts`). Beyond that they are flat pictures, photographed from the real trees at the start. `scripts/stills.mjs` looks from far away, so in phase 17 raise that number while taking the pictures.
+- Trees have real boughs only within `LEVELS[q].trees` metres (`quality.ts`). Beyond that they are flat pictures, photographed from the real trees at the start. `scripts/stills.mjs` looks from far away, so it raises that number while taking the pictures.
 - Phones draw the leaf pictures at half size (`scale()` in `leaves.ts`). At full size a slow phone started a second later.
 - The ground, boulders and far peaks are one shader family in `ground.ts`. `scripts/ground.mjs` packs the photo textures and `scripts/peaks.mjs` shapes the far peaks (bent ridge noise, then rain that cuts gullies). Run them by hand after a change. `HIGH` and `LOW` must match in `peaks.mjs` and `ground.ts`, or the tops are cut flat.
 - What costs time on this laptop: 20,000 to 30,000 more triangles about 0.6 ms, haze per pixel about 1 ms (it is now per corner), anisotropy on array textures, and a second rock photo. Look up close detail only where it is near.
@@ -141,6 +141,12 @@ tests/                  Playwright; unit tests sit beside the code they test
 - Motion blur is in `Finish.tsx`: it works out from the distance in alpha how far each point moved since the last frame, and leaves out what is near the trekker. `shutter` in `state/trekker.ts` turns it on. The last shader exists twice, with and without the blur (`MOVING`): the blur code costs 0.7 ms a frame even where a test skips it.
 - To see what a piece of shader code costs, cut it out in the test and check that the cut happened. The effects library renames variables (`blur` becomes `e0Blur`), so a cut by name can silently miss. Time two pages in both orders, because the page opened second is often slower.
 - To film the trekker from the side in a test, put the game's own camera back before each frame. Otherwise "forward" follows the test camera and the trekker walks into a wall. Film with real keys and exact steps of a sixtieth of a second, or two builds cannot be compared.
+- The graphics card finishes a shader only when it first draws with it, even after `compileAsync`. `Warm` in `Game.tsx` therefore draws the whole mountain once, unseen, behind the loading screen. Without it a building surface and the river held a frame 1 s and 2.8 s into the first run.
+- `scripts/stills.mjs` takes every picture of the game: start screen, lamps, flags, trail, The Climb's card. Then build again and run it with `--share`, which photographs the finished home page. It raises `LEVELS` trees inside the test browser only, so `quality.ts` never changes. The far camera needs the haze moved back, or the whole mountain looks washed out.
+- The cloud mask comes from two photos, one with a white cloud sea and one with a black one. Where they differ, the sea shows. The flags loop because the end of the film is faded into its start.
+- White text over the bright sky needs the shade in `.start-shade`. Hide the text, photograph the page and take the brightest pixel behind each line: judging by eye missed 1.5 to 1.
+- On Windows, a copy of `.next` cannot replace files that a running `next start` holds open, and says nothing. Stop the server and use a fresh folder, or you test the old build.
+- Phones have the two moving tents 1.8 m further up the trail (`PLACES` in `Pods.tsx`), because an upright phone cut the first one in half.
 
 ## Phases, one per session
 

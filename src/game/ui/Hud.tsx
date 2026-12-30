@@ -23,7 +23,7 @@ function Controls({ touch }: { touch: boolean }) {
       {(touch ? copy.touchControls : copy.controls).map(([keys, action]) => (
         <div key={keys} className="contents">
           <dt><kbd className="inline-block rounded-md bg-white px-2 py-0.5 font-sans text-sm font-extrabold text-ink">{keys}</kbd></dt>
-          <dd className="text-lilac">{action}</dd>
+          <dd className="text-frost">{action}</dd>
         </div>
       ))}
     </dl>
@@ -84,9 +84,9 @@ function Pause({ touch, onLeave }: { touch: boolean; onLeave: () => void }) {
         <Volumes />
         <div className="col-span-2 grid gap-1 text-left font-semibold">
           {([[copy.back, () => goBack()], [copy.restart, restart], [copy.leave, onLeave]] as const).map(([label, action]) => (
-            <button key={label} className="min-h-11 text-left underline decoration-lilac underline-offset-4 hover:decoration-sun" onClick={action}>{label}</button>
+            <button key={label} className="min-h-11 text-left underline decoration-frost underline-offset-4 hover:decoration-sun" onClick={action}>{label}</button>
           ))}
-          <Link className="min-h-11 underline decoration-lilac underline-offset-4 hover:decoration-sun" href="/credits">{profile.creditsPage.heading}</Link>
+          <Link className="min-h-11 underline decoration-frost underline-offset-4 hover:decoration-sun" href="/credits">{profile.creditsPage.heading}</Link>
         </div>
       </div>
     </Dialog>
@@ -181,11 +181,11 @@ function Trace() {
   if (step === 'waiting') return null
   return (
     <section aria-label={words.trace} className={`${panel} absolute top-20 right-4 w-88 px-4 py-3 short:w-80 short:py-2 max-sm:top-42 max-sm:left-4 max-sm:w-auto`}>
-      <h2 className="font-extrabold">{words.trace} <span className="font-medium text-lilac">{copy.simulation}</span></h2>
+      <h2 className="font-extrabold">{words.trace} <span className="font-medium text-frost">{copy.simulation}</span></h2>
       <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-[0.8rem] leading-relaxed compact:text-xs">
         {list.map(([name, value, colour = '']) => <div key={name} className={`contents ${name === rows.result ? 'compact:hidden' : ''}`}><dt>{name}</dt><dd className={colour}>{value}</dd></div>)}
       </dl>
-      <p className="mt-1.5 text-sm text-lilac compact:mt-0.5 compact:text-xs">{words.status}</p>
+      <p className="mt-1.5 text-sm text-frost compact:mt-0.5 compact:text-xs">{words.status}</p>
     </section>
   )
 }
@@ -215,8 +215,8 @@ function Panels({ onLeave }: { onLeave: () => void }) {
         <div className="flex items-center gap-3">
           <b className="grid size-9 shrink-0 place-items-center rounded-lg bg-sun text-lg font-extrabold text-ink">{(atBridge ? BRIDGE : checkpoint) + 1}</b>
           <span>
-            <b className="block">{stop.name} {'simulation' in stop && <span className="font-medium text-lilac">{copy.simulation}</span>}</b>
-            <span className="block text-sm text-lilac">{summit ? copy.top : `${copy.next} ${stops[checkpoint + 1].name}`}, {copy.count(found.length)}</span>
+            <b className="block">{stop.name} {'simulation' in stop && <span className="font-medium text-frost">{copy.simulation}</span>}</b>
+            <span className="block text-sm text-frost">{summit ? copy.top : `${copy.next} ${stops[checkpoint + 1].name}`}, {copy.count(found.length)}</span>
           </span>
         </div>
         <p role="status" className={atBridge ? 'mt-2 pl-0.5 leading-snug' : 'sr-only'}>{atBridge && bridge.goals[payment.step]}</p>
