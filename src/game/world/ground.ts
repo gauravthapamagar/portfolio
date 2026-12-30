@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { phone } from '../state/quality'
 import { SUN, vec } from './air'
-import { SKYLIGHT, grain } from './surface'
+import { SKYLIGHT, grain, photos } from './surface'
 import peaksLaptop from './photos/peaks-laptop.webp'
 import peaksPhone from './photos/peaks-phone.webp'
 import photoLaptop from './photos/photo-laptop.webp'
@@ -13,8 +13,7 @@ import reliefPhone from './photos/relief-phone.webp'
 /** Two pictures from scripts/ground.mjs and one from scripts/peaks.mjs. */
 export const pictures = () => (phone() ? [photoPhone.src, reliefPhone.src, peaksPhone.src] : [photoLaptop.src, reliefLaptop.src, peaksLaptop.src])
 
-/** `photo`: colours of rock, earth and meadow, each 0.18 bright on average. `relief`: rock, earth, meadow and snow, with the slope in red and green, height in blue and roughness in alpha. */
-const uniforms = { photo: { value: null as THREE.Texture | null }, relief: { value: null as THREE.Texture | null }, grain: { get value() { return grain.value } } }
+const uniforms = { ...photos, grain: { get value() { return grain.value } } }
 
 /** The far ranges seen from above: which way each point leans in red and green, height in blue, and in alpha how deep it lies in a gully. */
 const ranges = { value: null as THREE.DataTexture | null }
@@ -45,10 +44,10 @@ function layers(data: Uint8Array<ArrayBuffer>, side: number, count: number) {
 /** Hands the loaded pictures to every material below. Call it before the first frame. */
 export function unpack([photo, relief, far]: HTMLImageElement[]) {
   if (uniforms.photo.value) return
-  uniforms.photo.value = layers(pixels(photo), photo.naturalWidth, 3)
+  uniforms.photo.value = layers(pixels(photo), photo.naturalWidth, 8)
   uniforms.photo.value.colorSpace = THREE.SRGBColorSpace
-  uniforms.relief.value = layers(pack(relief), relief.naturalWidth / 4, 4)
-  uniforms.relief.value.minFilter = THREE.LinearMipmapNearestFilter // half the reads, and nobody sees the steps in slopes
+  uniforms.relief.value = layers(pack(relief), relief.naturalWidth / 4, 9)
+  uniforms.photo.value.minFilter = uniforms.relief.value.minFilter = THREE.LinearMipmapNearestFilter // half the reads, and nobody sees the steps
   ranges.value = new THREE.DataTexture(pack(far), far.naturalHeight, far.naturalHeight)
   Object.assign(ranges.value, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, needsUpdate: true })
 }

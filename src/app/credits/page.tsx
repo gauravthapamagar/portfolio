@@ -42,6 +42,11 @@ const GROUPS: [string, Row[]][] = [
     ["Rock Face 03", "Cliffs, boulders and far peaks. Changed: evened out and made smaller", "Dario Barresi, Rico Cilliers, Poly Haven", "https://polyhaven.com/a/rock_face_03", "CC0"],
     ["Rocky Trail", "The path. Changed: evened out and made smaller", "Amal Kumar, Poly Haven", "https://polyhaven.com/a/rocky_trail", "CC0"],
     ["Sparse Grass", "Ground under the grass. Changed: evened out and made smaller", "Amal Kumar, Poly Haven", "https://polyhaven.com/a/sparse_grass", "CC0"],
+    ["Weathered Planks", "Wood of houses and bridge. Changed: made smaller", "Dimitrios Savva, Dario Barresi, Poly Haven", "https://polyhaven.com/a/weathered_planks", "CC0"],
+    ["Medieval Red Brick", "Brick walls. Changed: made smaller", "Rob Tuytel, Poly Haven", "https://polyhaven.com/a/medieval_red_brick", "CC0"],
+    ["White Rough Plaster", "Whitewashed walls. Changed: made smaller", "Rob Tuytel, Poly Haven", "https://polyhaven.com/a/white_rough_plaster", "CC0"],
+    ["Clay Roof Tiles 03", "Roofs. Changed: made smaller", "Amal Kumar, Poly Haven", "https://polyhaven.com/a/clay_roof_tiles_03", "CC0"],
+    ["Castle Wall Slates", "Dry stone walls and bridge pillars. Changed: made smaller", "Rob Tuytel, Poly Haven", "https://polyhaven.com/a/castle_wall_slates", "CC0"],
     ["Snow 010 A", "Snow. Changed: made smaller", "Lennart Demes, ambientCG", "https://ambientcg.com/view?id=Snow010A", "CC0"],
   ]],
   ["Fonts and icons", [

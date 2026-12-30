@@ -7,8 +7,11 @@ import { CuboidCollider, RigidBody, TrimeshCollider } from '@react-three/rapier'
 import { CHECKPOINTS } from '../../state/checkpoints'
 import { useGame } from '../../state/store'
 import { trekker } from '../../state/trekker'
-import { COLOURS, GLOW, alive, box, flagRope, merge, part } from '../../world/build'
+import { COLOURS, GLOW, ROPE, alive, box, flagRope, merge, part, strung } from '../../world/build'
+import { hang, ropes } from '../../world/cloth'
+import { masonry, slates } from '../../world/house'
 import Prop from '../../world/Prop'
+import { shake } from '../../world/rope'
 import { hash, height, smooth } from '../../world/terrain'
 import { BRIDGE, crossed, deckHeight, progressAt, trailAt } from '../../world/trail'
 
@@ -48,25 +51,37 @@ function strip(a: number, b: number) {
   return args
 }
 
-/** Posts, cables, the prayer flags and the stand on the far side. */
+const LINKS = 20, railUp = (t: number) => 1.25 + 0.7 * (t * 2 - 1) ** 2
+/** Pillars, cables, the prayer flags and the stand on the far side. The rails hang free between their pillars and lean on the deck through their hangers. */
 function buildStill() {
-  const cable = '#55485c', pieces: THREE.BufferGeometry[] = []
-  const tube = (points: THREE.Vector3[], r: number, colour: string) => pieces.push(part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 22, r, 4), colour))
-  const steps = Array.from({ length: 21 }, (_, i) => i / 20)
-  const railUp = (t: number) => 1.25 + 0.7 * (t * 2 - 1) ** 2
-  for (const s of [-1, 1]) {
-    tube(steps.map((t) => at(t, s * 0.98, -0.04)), 0.05, cable)
-    tube(steps.map((t) => at(t, s * 0.98, railUp(t))), 0.065, cable)
-    for (const t of steps) pieces.push(part(new THREE.CylinderGeometry(0.025, 0.025, railUp(t), 3, 1, true), cable, { at: at(t, s * 0.98, railUp(t) / 2).toArray() }))
+  const cable = '#6d6256', pieces: THREE.BufferGeometry[] = []
+  const steps = Array.from({ length: LINKS + 1 }, (_, i) => i / LINKS)
+  const tube = (points: THREE.Vector3[], r: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), LINKS * 2, r, 5)
+  ;[-1, 1].forEach((s, side) => {
+    const row = side ? ROPE.railRight : ROPE.railLeft, rail = steps.map((t) => at(t, s * 0.98, railUp(t))), deck = steps.map((t) => at(t, s * 0.98, -0.04))
+    hang(row, rail, 0, deck)
+    pieces.push(part(tube(deck, 0.045), cable, { of: 'rope' }))
+    const shape = tube(rail, 0.05), ring = Array.from(shape.index!.array, (k) => Math.floor(k / 6) / (LINKS * 2))
+    pieces.push(strung(part(shape, cable, { of: 'rope' }), row, LINKS, (k) => ring[k]))
+    steps.forEach((t, i) => {
+      const hanger = part(new THREE.CylinderGeometry(0.018, 0.018, railUp(t), 4, 1, true), cable, { at: at(t, s * 0.98, railUp(t) / 2).toArray(), of: 'rope' }), p = hanger.getAttribute('position'), push = hanger.getAttribute('push')
+      for (let k = 0; k < p.count; k++) if (p.getY(k) > rail[i].y - railUp(t) / 2) push.setXYZ(k, row + 1, Math.min(LINKS - 0.001, i), 0) // its top goes with the rail
+      pieces.push(hanger)
+    })
     for (const t of [0, 1]) {
-      pieces.push(part(box(0.5, 3.9, 0.5), COLOURS.stone, { at: at(t, s * 1.2, 0.8).toArray(), turn: [0, YAW, 0] }))
-      pieces.push(part(box(0.66, 0.22, 0.66), COLOURS.roof, { at: at(t, s * 1.2, 2.8).toArray(), turn: [0, YAW, 0] }))
+      const [x, y, z] = at(t, s * 1.27).toArray(), seed = t * 2 + side
+      pieces.push(
+        part(masonry(0.74, 3.9, 0.74, 0.76, seed + 1), '#857d74', { at: [x, y + 0.8, z], turn: [0, YAW, 0], of: 'wall' }),
+        part(masonry(0.98, 1.1, 0.98, 0.9, seed + 5), '#7b746d', { at: [x, y - 0.35, z], turn: [0, YAW, 0], of: 'wall' }),
+        merge(slates(0.62, seed), { at: [x, y + 2.79, z], turn: [0, YAW, 0] }),
+        // Where the rail is tied on
+        ...[0, 1, 2].map((k) => part(new THREE.TorusGeometry(0.45, 0.028, 4, 4).rotateX(Math.PI / 2).rotateY(Math.PI / 4), cable, { at: [x, y + railUp(t) - 0.06 + k * 0.055, z], turn: [0, YAW, 0], of: 'rope' })),
+      )
     }
-  }
-  const { rope, flags } = flagRope(at(0, -1.2).setY(from.y + 2.75), at(1, -1.2).setY(to.y + 2.75), 26, 1.35, 0.46)
-  pieces.push(rope, ...flags)
+  })
+  pieces.push(...flagRope(ROPE.bridge, at(0, -1.2).setY(from.y + 2.75), at(1, -1.2).setY(to.y + 2.75), 26, 1.35, 0.5))
   const y = height(STAND.x, STAND.z)
-  pieces.push(part(box(0.75, 0.9, 0.75), COLOURS.stone, { at: [STAND.x, y + 0.3, STAND.z], turn: [0, YAW, 0] }), part(box(0.95, 0.14, 0.95), COLOURS.gold, { at: [STAND.x, y + 0.8, STAND.z], turn: [0, YAW, 0] }))
+  pieces.push(part(masonry(0.8, 1.1, 0.8, 0.9), '#857d74', { at: [STAND.x, y + 0.2, STAND.z], turn: [0, YAW, 0], of: 'wall' }), part(box(0.95, 0.14, 0.95), COLOURS.gold, { at: [STAND.x, y + 0.8, STAND.z], turn: [0, YAW, 0] }))
   return merge(pieces)
 }
 
@@ -128,7 +143,7 @@ function Planks() {
   })
   return (
     <instancedMesh ref={mesh} args={[plank, undefined, PLANKS.length]} castShadow receiveShadow boundingSphere={AROUND}>
-      <meshStandardMaterial ref={grained} vertexColors />
+      <meshLambertMaterial ref={grained} vertexColors />
     </instancedMesh>
   )
 }
@@ -151,18 +166,23 @@ function Parcel() {
     else m.position.lerp(goal, 1 - Math.exp((step === 'delivered' ? -4 : -14) * Math.min(delta, 0.1)))
     m.rotation.y = step === 'delivered' ? YAW : clock.elapsedTime * 0.7
   })
-  return <mesh ref={mesh} geometry={geometry} position={PICK_UP}><meshStandardMaterial ref={grained} vertexColors /></mesh>
+  return <mesh ref={mesh} geometry={geometry} position={PICK_UP}><meshLambertMaterial ref={grained} vertexColors /></mesh>
 }
 
+const last = new THREE.Vector3()
 export default function Bridge() {
   const down = useGame((s) => s.payment.step === 'crashed'), near = useGame((s) => s.near.bridge)
   const strips = useMemo(() => [strip(-landing, BREAK_FROM), strip(BREAK_TO, 1), strip(BREAK_FROM, BREAK_TO)], [])
   useFrame(() => {
     const game = useGame.getState()
-    const s = progressAt(trekker.x, trekker.y - 1, trekker.z), t = crossed(trekker.x, trekker.z)
+    const progress = progressAt(trekker.x, trekker.y - 1, trekker.z), s = progress, t = crossed(trekker.x, trekker.z)
     const here = s > NEAR_END && s < FAR_END + 9 && trekker.y > 6.5
     if (here !== game.atBridge) useGame.setState({ atBridge: here })
     if (!here) return
+    // Steps on the deck shake the rails
+    const pace = Math.hypot(trekker.x - last.x, trekker.z - last.z)
+    last.copy(trekker)
+    if (t > 0 && t < 1 && pace > 0.004 && pace < 0.3) for (const row of [ROPE.railLeft, ROPE.railRight]) shake(ropes[row]!, trekker.x, trekker.z, Math.sin(progress * 4) * 0.003)
     if (game.payment.step === 'waiting' && Math.hypot(trekker.x - PICK_UP.x, trekker.z - PICK_UP.z) < 1.2) game.pay('pick up')
     else if (game.payment.step === 'carrying' && t > HALFWAY && t < 1) game.pay('halfway')
     else if (game.payment.step === 'answered' && t > 1) game.pay('arrive')

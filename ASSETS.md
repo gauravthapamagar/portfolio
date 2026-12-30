@@ -15,6 +15,11 @@ Every model, font, sound and picture on the site, with its source and licence.
 | The same files, earth | The path. Changed in the same way | https://polyhaven.com/a/rocky_trail | Amal Kumar, Poly Haven | CC0 |
 | The same files, meadow | Ground under the grass. Changed in the same way | https://polyhaven.com/a/sparse_grass | Amal Kumar, Poly Haven | CC0 |
 | The same files, snow | Snow: height, slope and roughness only. Changed in the same way | https://ambientcg.com/view?id=Snow010A | Lennart Demes, ambientCG | CC0 |
+| The same files, wood | Beams, windows, doors, bridge planks and posts. Changed in the same way | https://polyhaven.com/a/weathered_planks | Dimitrios Savva, Dario Barresi, Poly Haven | CC0 |
+| The same files, brick | Walls and chimneys. Changed in the same way | https://polyhaven.com/a/medieval_red_brick | Rob Tuytel, Poly Haven | CC0 |
+| The same files, plaster | Whitewashed walls and the stupa. Changed in the same way | https://polyhaven.com/a/white_rough_plaster | Rob Tuytel, Poly Haven | CC0 |
+| The same files, roof tiles | Roofs. Changed in the same way | https://polyhaven.com/a/clay_roof_tiles_03 | Amal Kumar, Poly Haven | CC0 |
+| The same files, dry stone wall | Bridge pillars, plinths and steps. Changed in the same way | https://polyhaven.com/a/castle_wall_slates | Rob Tuytel, Poly Haven | CC0 |
 | `src/game/world/photos/peaks-*.webp` | Shape of the far peaks. Made by our own code, `scripts/peaks.mjs` | Our own code | Made for this site | Own work |
 | Needles, leaves, petals, grass and bark pictures in the game | Trees, rhododendron, flowers and grass. Drawn by code when the game starts (`src/game/world/leaves.ts`), so there is no file | Our own code | Made for this site | Own work |
 | Figtree | The resume PDF | https://fonts.google.com/specimen/Figtree | Erik Kennedy | SIL Open Font License 1.1 |

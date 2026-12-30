@@ -4,6 +4,7 @@ import { useEffect, useImperativeHandle, useMemo } from 'react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { alive, box, merge, part } from '../world/build'
+import { kindsOf } from '../world/surface'
 import { phone } from '../state/quality'
 import type { Kind } from '../world/surface'
 import type { Pose } from './pose'
@@ -149,7 +150,7 @@ function build() {
   const geometry = merge([body, shade])
   geometry.setDrawRange(0, size)
   const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true }))
-  alive(mesh.material)
+  alive(mesh.material, undefined, kindsOf(mesh.geometry))
   const bones = {} as Record<Joint, THREE.Bone>
   for (const [name, [parent, x, y, z]] of Object.entries(PLACES) as [Joint, (typeof PLACES)[Joint]][]) {
     const bone = (bones[name] = new THREE.Bone())

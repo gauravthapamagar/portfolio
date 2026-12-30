@@ -107,7 +107,8 @@ const SWELL = /* glsl */ `
     return pow(big, 1.4) * 21. - 8. + abs(small - .5) * 13.;
   }`
 
-const MIST = {
+/** Soft cards that hide nothing behind them. Smoke.tsx uses the same blending. */
+export const MIST = {
   transparent: true, depthWrite: false,
   // Its alpha must not touch the distances kept there, see Finish.tsx
   blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,

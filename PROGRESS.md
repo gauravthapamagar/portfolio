@@ -17,26 +17,54 @@
 | 11. Light and air | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
 | 12. Trees, flowers and grass | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
 | 13. Rock, ground, peaks and water | Built, 29 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
-| 14 to 17. The realistic mountain, see PLAN.md | Not started. Next: 14, buildings, bridge and cloth |
+| 14. Buildings, bridge and cloth | Built, 30 Dec 2026. Committed, not live. Gaurav still has to look at it and read the frame rate on his laptop and phone |
+| 15 to 17. The realistic mountain, see PLAN.md | Not started. Next: 15, trekker and camera |
 
-## Next session, start here (29 Dec 2026)
+## Next session, start here (30 Dec 2026)
 
 Paste this:
 
 ```
-/climb-phase 14
+/climb-phase 15
 
-Buildings, bridge and cloth, from "Second round" in PLAN.md. Read "Learned so far" there first, and every row marked 14 in both tables of "Where each technique goes".
-Open the pictures in reference/look/. Match 7-himalayan-town.jpg (stacked houses with deep lit windows), 4-night-city.jpg (rooms with depth, warm lamps against cool air, moving cloth), 6-yatra.jpg (Nepali buildings and stupa in natural light), 9-snow-road.jpg (cloth pulled by the wind) and the right half of 2-car-drift.jpg (real materials, smoke with body). Compare our result side by side with all five before you call phase 14 done. Copy nothing from them, and never commit them. We stay in morning sun.
+Trekker and camera, from "Second round" in PLAN.md. Read "Learned so far" there first, and every row marked 15 in both tables of "Where each technique goes".
+Open the pictures in reference/look/. Match 8-movement.jpg (weight, lean, cloth that follows late), 9-snow-road.jpg (a scarf and coat pulled by the wind), 5-snow-rally.jpg (weight on snow) and the right half of 2-car-drift.jpg (a camera that eases and leans). Movement cannot be judged from one picture: compare rows of frames from a walk, a run, a turn, a jump and a stop. Copy nothing from them, and never commit them. We stay in morning sun.
 Keep a production build of today's game before you change anything, to compare with.
-Then: worn wood, brick and plaster from CC0 photo textures (in ASSETS.md first), carved windows with a lit room behind them instead of flat yellow panes, prayer flags and bridge ropes that hang and swing by simple Verlet physics, tents that breathe in the wind, and chimney smoke with body. Add one small far hillside village, instanced and stacked by a simple fixed rule. It is the first thing to drop if triangles or draw calls run short.
-Fix what phase 13 left: the smooth grey cairn at the summit, the foot stone and post of the bell frame that hang in the air, and the bridge pillars, which look plain beside the new rock. No new light, ground or trees.
-Do not go above today's frame time at any stop, 300,000 triangles and 150 draw calls on a laptop, 120,000 and 80 on a phone, or 15 MB and 6 MB before play. Phones have about 20,000 triangles and 11 draw calls left. Show me all six stops before and after. Do not commit or push without asking. When phase 14 is done, stop and write the prompt for phase 15.
+Then: a better body, face and clothes, a scarf, jacket hem and backpack that follow a moment late (use the ropes in rope.ts, do not write a second physics), leaning into turns, starts and stops, a quick crouch before a jump and knees that take the landing, boots that tilt to the stone or slope under them and do not slide, and a camera that eases and leans. Slight motion blur only in a run and the bell sweep, on the high level only. With reduced motion on: no camera lean, shake or blur.
+The jump must still answer the key at once, and the walk, run and jump speeds stay as they are. No new light, ground, trees or buildings.
+Do not go above today's frame time at any stop, 300,000 triangles and 150 draw calls on a laptop, 120,000 and 80 on a phone, or 15 MB and 6 MB before play. Phones have about 12,000 triangles and 5 draw calls left. Show me the trekker and all six stops before and after. Do not commit or push without asking. When phase 15 is done, stop and write the prompt for phase 16.
 ```
 
-Waiting for Gaurav: confirm the new words in `profile.ts` (`home` and `featured`). Phases 10 to 13 and the visitor counting are committed on `the-climb`, not pushed.
+Waiting for Gaurav: confirm the new words in `profile.ts` (`home` and `featured`). Phases 10 to 14 and the visitor counting are committed on `the-climb`, not pushed.
 
 Phase 10 numbers, production build: the home page weighs 681 KB at 1440x900 and 584 KB at 390x844 with every picture seen. The home page pictures of the game, the first screen picture and the share picture still show the old look, and are taken again in phase 17.
+
+## Phase 14 numbers
+
+Time the graphics card needs for a frame, in ms on Gaurav's laptop, high level, 1440x900. Phase 13 and phase 14 builds open together, taking turns, middle of 30 turns of 8 frames. The phase 13 build against itself gave gaps of -0.45 and -0.77, so read nothing into gaps under about 0.8.
+
+| | Trailhead | Teahouse | Bridge | Base camp | Candeo camp | Summit |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before | 6.32 | 8.26 | 7.67 | 8.31 | 6.95 | 7.32 |
+| Now | 6.26 | 7.25 | 7.32 | 7.88 | 7.72 | 7.20 |
+| Gap | -0.06 | -1.01 | -0.35 | -0.43 | +0.77 | -0.13 |
+| Medium, gap | +0.13 | | +0.22 | | | +0.11 |
+
+Candeo camp was measured twice more: +0.79, and with the two pages the other way round the new build was 0.13 slower. So it may be a few tenths slower there. Hiding any new part at Candeo changed nothing beyond the noise. The game's own code takes 0 to 0.26 ms more a frame on high and up to 0.38 on medium, for the ropes and smoke. Phase 13's table timed something else, so do not compare the two.
+
+| Start to summit, real keys | 1440x900, high | 390x844, medium | 844x390, medium | Limit, laptop / phone |
+| --- | --- | --- | --- | --- |
+| Most triangles | 182,655 | 99,192 | 107,542 | 300,000 / 120,000 |
+| Most draw calls | 79 | 69 | 75 | 150 / 80 |
+| Download before play | 6.29 MB | 2.85 MB | 2.92 MB | 15 MB / 6 MB |
+
+Open after phase 14:
+- The game starts about 0.7 s later on a slow phone (processor slowed 4 times, middle of four runs: 5.8 s before, 6.5 s now). Not measured on a real phone.
+- The far village is boxes with painted windows. It holds up in the haze, not close.
+- The rooms behind the windows are painted by one rule: a lamp, a curtain, a shelf. From very near they repeat.
+- Houses have clean, straight edges. The town in `7-himalayan-town.jpg` is more crooked and worn.
+- Before the bell rings, the summit flags are rolled so thin that they look like coloured rope.
+- `scripts/stills.mjs` still looks for the old smoke and flags. Mend it in phase 17, before new pictures are taken.
 
 ## Phase 13 numbers
 

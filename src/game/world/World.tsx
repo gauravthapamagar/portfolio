@@ -15,10 +15,13 @@ import Summit from '../stops/summit/Summit'
 import Trailhead from '../stops/trailhead/Trailhead'
 import { stats } from '../ui/stats'
 import { wind } from './build'
+import { sway } from './cloth'
 import { SUN } from './air'
 import { ground, pictures, unpack } from './ground'
 import { buildLand } from './land'
 import { MIRRORED } from './River'
+import Hamlet from './Hamlet'
+import { RoomsReady } from './Prop'
 import Sky from './Sky'
 import { corners, groundAt } from './terrain'
 import Woods from './Woods'
@@ -92,6 +95,7 @@ export default function World() {
   const { shadows, reach } = LEVELS[useGame((s) => s.quality)], touch = Number(useMemo(() => phone(), []))
   useFrame((_, delta) => {
     wind.value += delta
+    sway(delta)
     const { near } = useGame.getState(), next = nearAt(stats.progress, near)
     if (next !== near) useGame.setState({ near: next })
   })
@@ -100,6 +104,8 @@ export default function World() {
       <fog attach="fog" args={['#fff']} />{/* see air.ts */}
       <Light key={shadows} shadows={shadows} reach={reach[touch]} />
       <Sky />
+      <Hamlet />
+      <RoomsReady />
       <Terrain />
       <Bridge />
       <Trailhead />

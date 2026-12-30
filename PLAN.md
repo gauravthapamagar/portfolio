@@ -121,6 +121,11 @@ tests/                  Playwright; unit tests sit beside the code they test
 - A mask that looks full on screen can be 0.3 in the shader, because the screen brightens dark values. Test it with steps such as `x > .7`.
 - For a dent such as a boot print, use a soft bowl. A flat bottom only shows its edge, as a ring.
 - To try shader changes without a build, swap text in `gl.shaderSource` from the test browser.
+- Ropes, flags and tents: `rope.ts` moves the ropes in plain TypeScript, `cloth.ts` writes them into one small picture, and the card bends every flag and rope from it. One draw call however many flags.
+- A shader pays for every kind of surface it knows, on every pixel. So each mesh names the kinds it uses, and gold and lit windows are a mesh of their own (`Prop.tsx`). Walls use the plain Lambert light, which looked the same and was faster.
+- `laid()` in `build.ts` gives walls and roofs their photo coordinates. The order of layers in `scripts/ground.mjs`, `ground.ts` and `surface.ts` must stay the same.
+- Comparing frame times: ask the card itself (`EXT_disjoint_timer_query_webgl2`), always run the old build against itself first, and swap which page goes first. Page order alone gave 0.4 ms. Never end such a script with `timeout`: it leaves Chrome processes behind that spoil later runs. Give the script its own limit.
+- The bell and summit flags are hidden while the trekker is below 20 m. A test camera that flies up alone sees neither.
 
 ## Phases, one per session
 

@@ -2,9 +2,11 @@
 // What waits at every stop: a ring of stones with butter lamps, and a sealed leaf until it has been read.
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { phone } from '../state/quality'
 import { useFrame } from '@react-three/fiber'
 import { CHECKPOINTS } from '../state/checkpoints'
+import { kindsOf } from '../world/surface'
 import { useGame } from '../state/store'
 import { trekker } from '../state/trekker'
 import { COLOURS, GLOW, alive, flickers, merge, part, stone } from '../world/build'
@@ -35,24 +37,34 @@ const buildScroll = () => merge([
 ])
 
 const place = new THREE.Object3D()
-const dressed = (material: THREE.Material | null) => alive(material)
+const SEEN = 38 // metres
+/** These are always there, so each has its own small shader. */
+const dressed = (shape: THREE.BufferGeometry) => { const kinds = kindsOf(shape); return (material: THREE.Material | null) => alive(material, undefined, kinds) }
 export default function Discoveries() {
   const saved = useGame((s) => s.checkpoint), found = useGame((s) => s.found)
-  const { ring, scroll } = useMemo(() => ({ ring: buildRing(), scroll: buildScroll() }), [])
+  const { ring, scroll, stony, papery } = useMemo(() => { const ring = mergeVertices(buildRing()), scroll = buildScroll(); return { ring, scroll, stony: dressed(ring), papery: dressed(scroll) } }, [])
   useEffect(() => () => { ring.dispose(); scroll.dispose() }, [ring, scroll])
-  const rings = useRef<THREE.InstancedMesh>(null), flames = useRef<THREE.InstancedMesh>(null), scrolls = useRef<THREE.InstancedMesh>(null)
+  const shown = useRef(-1), rings = useRef<THREE.InstancedMesh>(null), flames = useRef<THREE.InstancedMesh>(null), scrolls = useRef<THREE.InstancedMesh>(null)
   useLayoutEffect(() => {
     SPOTS.forEach((p, i) => {
-      rings.current!.setMatrixAt(i, place.matrix.makeTranslation(p.x, p.y, p.z))
       LAMPS.forEach((a, k) => {
         const x = p.x + Math.cos(a) * 1.28, z = p.z + Math.sin(a) * 1.28, lit = i <= saved ? 1 : 0.0001
         flames.current!.setMatrixAt(i * 4 + k, place.matrix.makeScale(lit, lit * 1.9, lit).setPosition(x, p.y + 0.27, z))
       })
     })
-    rings.current!.instanceMatrix.needsUpdate = flames.current!.instanceMatrix.needsUpdate = true
+    flames.current!.instanceMatrix.needsUpdate = true
   }, [saved])
   useFrame(({ clock, camera }) => {
     const game = useGame.getState(), t = clock.elapsedTime
+    // Rings too far away to see are left out
+    let n = 0, key = 0
+    SPOTS.forEach((p, i) => {
+      if (camera.position.distanceToSquared(p) > SEEN * SEEN) return
+      rings.current!.setMatrixAt(n++, place.matrix.makeTranslation(p.x, p.y, p.z))
+      key += 1 << i
+    })
+    rings.current!.count = n
+    if (key !== shown.current) { shown.current = key; rings.current!.instanceMatrix.needsUpdate = true }
     // The nearest leaf in reach. The summit's is the panel that opens when the bell rings.
     let near: number | null = null
     SPOTS.forEach((p, i) => { if (i !== SUMMIT && Math.hypot(p.x - trekker.x, p.z - trekker.z) < REACH && Math.abs(trekker.y - p.y) < 3) near = i })
@@ -70,12 +82,12 @@ export default function Discoveries() {
   })
   return (
     <>
-      <instancedMesh ref={rings} args={[ring, undefined, SPOTS.length]} receiveShadow frustumCulled={false}><meshStandardMaterial ref={dressed} vertexColors /></instancedMesh>
+      <instancedMesh ref={rings} args={[ring, undefined, SPOTS.length]} receiveShadow frustumCulled={false}><meshStandardMaterial ref={stony} vertexColors /></instancedMesh>
       <instancedMesh ref={flames} args={[undefined, undefined, SPOTS.length * 4]} frustumCulled={false}>
         <sphereGeometry args={[0.04, 7, 5]} /><meshBasicMaterial ref={flickers} color={GLOW.lamp} />
       </instancedMesh>
-      <instancedMesh ref={scrolls} args={[scroll, undefined, SPOTS.length]} visible={found.length < SPOTS.length} frustumCulled={false}>
-        <meshStandardMaterial ref={dressed} vertexColors emissive="#ff9a3c" emissiveIntensity={0.55} />
+      <instancedMesh ref={scrolls} args={[scroll, undefined, SPOTS.length]} instanceMatrix-usage={THREE.DynamicDrawUsage} visible={found.length < SPOTS.length} frustumCulled={false}>
+        <meshStandardMaterial ref={papery} vertexColors emissive="#ff9a3c" emissiveIntensity={0.55} />
       </instancedMesh>
     </>
   )
